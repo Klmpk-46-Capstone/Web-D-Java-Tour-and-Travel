@@ -111,44 +111,36 @@
                 {{-- Dropdown Panel --}}
                 <div
                     id="adminNotifDropdown"
-                    class="hidden absolute right-0 top-full mt-2 w-[380px] sm:w-[420px] max-w-[calc(100vw-1.5rem)] bg-white border border-slate-200/90 rounded-2xl shadow-2xl z-50 overflow-hidden text-left transition-all duration-200"
+                    class="hidden absolute right-0 top-full mt-2 w-96 max-w-[calc(100vw-1.5rem)] bg-white border border-slate-200 rounded-xl shadow-xl z-50 overflow-hidden text-left"
                 >
                     {{-- Header --}}
-                    <div class="px-4 py-3.5 bg-gradient-to-r from-slate-900 via-slate-800 to-teal-950 text-white flex items-center justify-between gap-3">
-                        <div class="flex items-center gap-2.5 min-w-0">
-                            <span class="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-teal-500/20 text-teal-300 ring-1 ring-teal-400/30">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
-                            </span>
-                            <div class="min-w-0">
-                                <div class="text-xs font-black tracking-wide uppercase text-white flex items-center gap-2">
-                                    <span class="whitespace-nowrap">Notifikasi Admin</span>
-                                    @if ($totalAdminNotifs > 0)
-                                        <span class="inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-black bg-rose-500 text-white shrink-0">
-                                            {{ $totalAdminNotifs }} Action
-                                        </span>
-                                    @endif
-                                </div>
-                                <p class="text-[10px] text-slate-300 font-medium truncate">Pusat Peringatan &amp; Operasional</p>
-                            </div>
+                    <div class="px-4 py-3 bg-white border-b border-slate-200 flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="text-sm font-extrabold text-slate-900 whitespace-nowrap">Notifikasi Admin</span>
+                            @if ($totalAdminNotifs > 0)
+                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-700 text-white shrink-0">
+                                    {{ $totalAdminNotifs }} Action
+                                </span>
+                            @endif
                         </div>
-                        <span class="shrink-0 whitespace-nowrap text-[10px] font-semibold text-slate-300 bg-white/10 px-2.5 py-1 rounded-full backdrop-blur-xs border border-white/10">
+                        <span class="shrink-0 whitespace-nowrap text-xs font-medium text-slate-500">
                             {{ now()->timezone('Asia/Jakarta')->translatedFormat('d M Y') }}
                         </span>
                     </div>
 
                     {{-- Quick Summary Bar --}}
                     @if ($totalAdminNotifs > 0)
-                        <div class="px-4 py-2 bg-slate-50 border-b border-slate-100 flex items-center justify-between text-[11px] gap-2">
-                            <span class="text-slate-500 font-medium whitespace-nowrap">Perlu tindakan operasional:</span>
+                        <div class="px-4 py-2 bg-slate-50 border-b border-slate-200 flex items-center justify-between text-xs gap-2">
+                            <span class="text-slate-600 font-medium whitespace-nowrap">Perlu tindakan:</span>
                             <div class="flex items-center gap-1.5 shrink-0 flex-wrap justify-end">
                                 @if ($adminH1Count > 0)
-                                    <span class="inline-flex items-center gap-1 font-bold text-amber-800 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200/80 text-[10px] whitespace-nowrap">
-                                        🔔 {{ $adminH1Count }} Trip H-1
+                                    <span class="inline-flex items-center gap-1 font-bold text-white bg-amber-600 px-2 py-0.5 rounded-md text-[10px] whitespace-nowrap">
+                                        {{ $adminH1Count }} Trip H-1
                                     </span>
                                 @endif
                                 @if ($pendingRefunds > 0)
-                                    <span class="inline-flex items-center gap-1 font-bold text-rose-700 bg-rose-50 px-2 py-0.5 rounded-md border border-rose-200/80 text-[10px] whitespace-nowrap">
-                                        ⚠ {{ $pendingRefunds }} Refund
+                                    <span class="inline-flex items-center gap-1 font-bold text-white bg-rose-600 px-2 py-0.5 rounded-md text-[10px] whitespace-nowrap">
+                                        {{ $pendingRefunds }} Refund
                                     </span>
                                 @endif
                             </div>
@@ -156,92 +148,88 @@
                     @endif
 
                     {{-- Notifications Scroll List --}}
-                    <div class="max-h-[380px] overflow-y-auto p-3 space-y-3 divide-y divide-slate-100/80">
+                    <div class="max-h-96 overflow-y-auto divide-y divide-slate-200 bg-white">
                         {{-- H-1 Notifications --}}
                         @if ($adminH1Count > 0)
-                            <div class="space-y-2">
-                                <div class="flex items-center justify-between px-1">
-                                    <span class="text-[10px] font-black uppercase tracking-wider text-amber-700 flex items-center gap-1.5">
-                                        <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
+                            <div>
+                                <div class="flex items-center justify-between px-4 py-2 bg-slate-50 border-b border-slate-200">
+                                    <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-700">
                                         Trip Berangkat Besok (H-1)
                                     </span>
-                                    <span class="text-[10px] font-bold text-slate-400 shrink-0 whitespace-nowrap">{{ \Carbon\Carbon::tomorrow()->translatedFormat('d M Y') }}</span>
+                                    <span class="text-[11px] font-semibold text-slate-500 shrink-0 whitespace-nowrap">{{ \Carbon\Carbon::tomorrow()->translatedFormat('d M Y') }}</span>
                                 </div>
 
-                                @foreach ($adminH1Trips as $nt)
-                                    <a href="{{ route('admin.dashboard') }}" class="block p-3 rounded-xl border border-amber-200/80 bg-gradient-to-r from-amber-50/70 via-white to-amber-50/30 hover:border-amber-400 hover:shadow-xs transition-all duration-150 no-underline group">
-                                        <div class="flex items-start gap-3">
-                                            <div class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-amber-100 text-amber-800 font-bold mt-0.5 shadow-2xs">
+                                <div class="divide-y divide-slate-200">
+                                    @foreach ($adminH1Trips as $nt)
+                                        <a href="{{ route('admin.dashboard') }}" class="flex items-start gap-3 px-4 py-3.5 bg-white hover:bg-slate-50 transition-colors duration-150 no-underline group">
+                                            <div class="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-slate-200 bg-white text-amber-600 mt-0.5">
                                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                                             </div>
                                             <div class="min-w-0 flex-1">
-                                                <div class="flex items-center justify-between gap-1">
-                                                    <h5 class="text-xs font-bold text-slate-900 group-hover:text-amber-900 truncate">
+                                                <div class="flex items-center justify-between gap-2">
+                                                    <h5 class="text-xs font-bold text-slate-900 group-hover:text-teal-700 truncate">
                                                         {{ $nt->package->name ?? $nt->batch_name ?? 'Trip #'.$nt->id }}
                                                     </h5>
-                                                    <span class="shrink-0 text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-amber-500 text-white">
+                                                    <span class="shrink-0 text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-amber-600 text-white">
                                                         H-1
                                                     </span>
                                                 </div>
-                                                <div class="mt-1 flex flex-wrap items-center gap-1.5 text-[11px]">
-                                                    <span class="inline-flex items-center gap-1 font-semibold text-slate-600 bg-white/80 px-2 py-0.5 rounded-md border border-slate-200/70">
-                                                        <svg class="w-3 h-3 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                                                <div class="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px]">
+                                                    <span class="inline-flex items-center gap-1 font-semibold text-slate-700 bg-white px-2 py-0.5 rounded border border-slate-300">
+                                                        <svg class="w-3 h-3 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
                                                         {{ $nt->booked_seats }} Pax
                                                     </span>
                                                     @if (empty($nt->driver_name))
-                                                        <span class="inline-flex items-center gap-1 font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-md border border-rose-200 text-[10px]">
-                                                            <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span> Driver Kosong
+                                                        <span class="inline-flex items-center gap-1 font-bold text-white bg-rose-600 px-2 py-0.5 rounded text-[10px]">
+                                                            Driver Kosong
                                                         </span>
                                                     @else
-                                                        <span class="inline-flex items-center gap-1 font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200/70 text-[10px]">
+                                                        <span class="inline-flex items-center gap-1 font-bold text-white bg-teal-700 px-2 py-0.5 rounded text-[10px]">
                                                             ✓ {{ $nt->driver_name }}
                                                         </span>
                                                     @endif
                                                 </div>
-                                                <div class="mt-2 text-[10px] font-bold text-amber-800 flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
+                                                <div class="mt-2 text-xs font-bold text-teal-700 flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
                                                     <span>Periksa Kesiapan Armada di Dashboard</span>
                                                     <span>→</span>
                                                 </div>
                                             </div>
-                                        </div>
-                                    </a>
-                                @endforeach
+                                        </a>
+                                    @endforeach
+                                </div>
                             </div>
                         @endif
 
                         {{-- Pending Refunds --}}
                         @if ($pendingRefunds > 0)
-                            <div class="space-y-2 {{ $adminH1Count > 0 ? 'pt-3' : '' }}">
-                                <div class="flex items-center justify-between px-1">
-                                    <span class="text-[10px] font-black uppercase tracking-wider text-rose-700 flex items-center gap-1.5">
-                                        <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
+                            <div>
+                                <div class="flex items-center justify-between px-4 py-2 bg-slate-50 border-b border-slate-200">
+                                    <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-700">
                                         Permintaan Refund Menunggu Review
                                     </span>
-                                    <span class="text-[10px] font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-full border border-rose-200 shrink-0 whitespace-nowrap">
+                                    <span class="text-[10px] font-bold text-white bg-rose-600 px-2 py-0.5 rounded-full shrink-0 whitespace-nowrap">
                                         {{ $pendingRefunds }} Tiket
                                     </span>
                                 </div>
-                                <a href="{{ route('admin.refunds.index') }}" class="block p-3.5 rounded-xl border border-rose-200/80 bg-gradient-to-r from-rose-50/70 via-white to-rose-50/30 hover:border-rose-400 hover:shadow-xs transition-all duration-150 no-underline group">
-                                    <div class="flex items-start gap-3">
-                                        <div class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-rose-100 text-rose-700 font-bold mt-0.5 shadow-2xs">
-                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+                                <a href="{{ route('admin.refunds.index') }}" class="flex items-start gap-3 px-4 py-3.5 bg-white hover:bg-slate-50 transition-colors duration-150 no-underline group">
+                                    <div class="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-slate-200 bg-white text-rose-600 mt-0.5">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+                                    </div>
+                                    <div class="min-w-0 flex-1">
+                                        <div class="flex items-center justify-between gap-2">
+                                            <h5 class="text-xs font-bold text-slate-900 group-hover:text-teal-700">
+                                                {{ $pendingRefunds }} Tiket Refund Ditahan
+                                            </h5>
+                                            <span class="shrink-0 text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-rose-600 text-white">
+                                                Action
+                                            </span>
                                         </div>
-                                        <div class="min-w-0 flex-1">
-                                            <div class="flex items-center justify-between gap-1">
-                                                <h5 class="text-xs font-bold text-slate-900 group-hover:text-rose-800">
-                                                    {{ $pendingRefunds }} Tiket Refund Ditahan
-                                                </h5>
-                                                <span class="shrink-0 text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-rose-500 text-white">
-                                                    Action
-                                                </span>
-                                            </div>
-                                            <p class="text-[11px] text-slate-500 mt-1 leading-relaxed">
-                                                Customer menunggu persetujuan pengembalian dana tiket. Klik untuk memproses verifikasi.
-                                            </p>
-                                            <div class="mt-2 text-[10px] font-bold text-rose-700 flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
-                                                <span>Buka Konsol Refund & Tiket</span>
-                                                <span>→</span>
-                                            </div>
+                                        <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+                                            Customer menunggu persetujuan pengembalian dana tiket. Klik untuk memproses verifikasi.
+                                        </p>
+                                        <div class="mt-2 text-xs font-bold text-teal-700 flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
+                                            <span>Buka Konsol Refund &amp; Tiket</span>
+                                            <span>→</span>
                                         </div>
                                     </div>
                                 </a>
@@ -250,12 +238,12 @@
 
                         {{-- Empty State --}}
                         @if ($totalAdminNotifs === 0)
-                            <div class="py-8 px-4 text-center">
-                                <div class="inline-grid h-12 w-12 place-items-center rounded-2xl bg-emerald-50 text-emerald-600 border border-emerald-100 shadow-2xs mb-3">
+                            <div class="py-10 px-4 text-center bg-white">
+                                <div class="inline-grid h-12 w-12 place-items-center rounded-2xl border border-slate-200 bg-white text-teal-700 mb-3">
                                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                                 </div>
                                 <h5 class="text-xs font-bold text-slate-900">Semua Operasional Terkendali</h5>
-                                <p class="text-[11px] text-slate-500 mt-1 max-w-[260px] mx-auto leading-relaxed">
+                                <p class="text-xs text-slate-500 mt-1 max-w-xs mx-auto leading-relaxed">
                                     Tidak ada trip H-1 tanpa supir dan tidak ada permohonan refund yang menggantung saat ini.
                                 </p>
                             </div>
@@ -263,8 +251,8 @@
                     </div>
 
                     {{-- Footer --}}
-                    <div class="px-4 py-2.5 bg-slate-50/90 border-t border-slate-100 flex items-center justify-between">
-                        <a href="{{ route('admin.dashboard') }}" class="inline-flex items-center gap-1 text-[11px] font-bold text-teal-700 hover:text-teal-900 no-underline transition">
+                    <div class="px-4 py-3 bg-white border-t border-slate-200 flex items-center justify-between">
+                        <a href="{{ route('admin.dashboard') }}" class="inline-flex items-center gap-1 text-xs font-bold text-teal-700 hover:text-teal-800 no-underline transition">
                             <span>Dashboard Utama</span>
                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
                         </a>

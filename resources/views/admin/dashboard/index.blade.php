@@ -35,8 +35,8 @@
 
             {{-- Export CSV --}}
             @if (auth()->user()?->isSuperAdmin())
-            <a 
-                href="{{ route('admin.reports.export-csv') }}" 
+            <a
+                href="{{ route('admin.reports.export-csv') }}"
                 class="inline-flex items-center gap-1.5 bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-bold px-3.5 py-2.5 rounded-xl shadow-2xs transition"
             >
                 <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
@@ -45,8 +45,8 @@
             @endif
 
             {{-- Download Ringkasan PDF --}}
-            <button 
-                type="button" 
+            <button
+                type="button"
                 onclick="window.print()"
                 class="inline-flex items-center gap-1.5 bg-teal-800 hover:bg-teal-900 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-xs transition cursor-pointer"
             >
@@ -156,44 +156,41 @@
 
     {{-- NOTIFIKASI H-1 CUSTOMER: Trip yang Berangkat Besok --}}
     @if ($h1Trips->count() > 0)
-    <div class="rounded-2xl border border-amber-200 bg-amber-50 shadow-xs overflow-hidden">
+    <div class="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
         {{-- Header --}}
-        <div class="flex items-center justify-between px-5 py-4 border-b border-amber-200/80 bg-amber-100/50">
+        <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200 bg-white">
             <div class="flex items-center gap-3">
-                <span class="relative flex h-9 w-9 place-items-center">
-                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-40"></span>
-                    <span class="relative grid h-9 w-9 place-items-center rounded-xl bg-amber-500 text-white shadow-sm">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                        </svg>
-                    </span>
+                <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-teal-700 text-white">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
                 </span>
                 <div>
-                    <h2 class="text-sm font-extrabold text-amber-900">
-                        🔔 Notifikasi H-1 — Trip Berangkat Besok ({{ Carbon\Carbon::tomorrow()->translatedFormat('d M Y') }})
+                    <h2 class="text-sm font-extrabold text-slate-900">
+                        Notifikasi H-1 — Trip Berangkat Besok ({{ Carbon\Carbon::tomorrow()->translatedFormat('d M Y') }})
                     </h2>
-                    <p class="text-xs text-amber-700 mt-0.5">
+                    <p class="text-xs text-slate-600 mt-0.5">
                         {{ $h1Trips->count() }} trip aktif · {{ $h1TotalCustomers }} customer siap berangkat · Pastikan armada & manifes sudah disiapkan
                     </p>
                 </div>
             </div>
             <div class="hidden sm:flex items-center gap-2">
                 <a href="{{ route('admin.manifest.index') }}"
-                   class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-500 text-white hover:bg-amber-600 transition shadow-xs no-underline">
+                   class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-teal-700 text-white hover:bg-teal-800 transition no-underline">
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
                     </svg>
                     Cek Manifes
                 </a>
                 <a href="{{ route('admin.trips.index') }}"
-                   class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border border-amber-400 text-amber-800 bg-white hover:bg-amber-50 transition shadow-xs no-underline">
+                   class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border border-slate-300 text-slate-700 bg-white hover:bg-slate-50 transition no-underline">
                     Detail Trip
                 </a>
             </div>
         </div>
 
         {{-- Trip Cards Grid --}}
-        <div class="p-5 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+        <div class="p-5 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 bg-slate-50">
             @foreach ($h1Trips as $ht)
                 @php
                     $htBookings = $h1Bookings->where('trip_id', $ht->id);
@@ -203,7 +200,7 @@
                     $hasMeetingPoint = !empty($ht->meeting_point);
                     $readinessScore = ($hasDriver ? 1 : 0) + ($hasVehicle ? 1 : 0) + ($hasMeetingPoint ? 1 : 0);
                 @endphp
-                <div class="bg-white rounded-xl border border-amber-100 shadow-xs p-4 flex flex-col gap-3 hover:border-amber-300 transition">
+                <div class="bg-white rounded-xl border border-slate-200 p-4 flex flex-col gap-3 hover:border-teal-700 transition">
                     {{-- Trip Header --}}
                     <div class="flex items-start justify-between gap-2">
                         <div class="min-w-0">
@@ -215,35 +212,45 @@
                             </div>
                         </div>
                         @if ($readinessScore === 3)
-                            <span class="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-700">
-                                ✓ Siap
+                            <span class="shrink-0 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-600 text-white">
+                                Siap
                             </span>
                         @elseif ($readinessScore === 2)
-                            <span class="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-700">
-                                ⚠ Periksa
+                            <span class="shrink-0 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-600 text-white">
+                                Periksa
                             </span>
                         @else
-                            <span class="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-100 text-rose-700">
-                                ✗ Belum Siap
+                            <span class="shrink-0 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-600 text-white">
+                                Belum Siap
                             </span>
                         @endif
                     </div>
 
                     {{-- Stats Row --}}
                     <div class="grid grid-cols-3 gap-2 text-center">
-                        <div class="rounded-lg bg-slate-50 px-2 py-2">
+                        <div class="rounded-lg bg-slate-100 px-2 py-2">
                             <div class="font-extrabold text-base text-slate-900">{{ $htPax }}</div>
-                            <div class="text-[10px] text-slate-500 font-semibold">Pax</div>
+                            <div class="text-[10px] text-slate-600 font-semibold">Pax</div>
                         </div>
-                        <div class="rounded-lg bg-slate-50 px-2 py-2">
+                        <div class="rounded-lg bg-slate-100 px-2 py-2">
                             <div class="font-extrabold text-base text-slate-900">{{ $htBookings->count() }}</div>
-                            <div class="text-[10px] text-slate-500 font-semibold">Booking</div>
+                            <div class="text-[10px] text-slate-600 font-semibold">Booking</div>
                         </div>
-                        <div class="rounded-lg {{ $ht->departure_time ? 'bg-teal-50' : 'bg-rose-50' }} px-2 py-2">
-                            <div class="font-extrabold text-sm {{ $ht->departure_time ? 'text-teal-800' : 'text-rose-600' }}">
-                                {{ $ht->departure_time ? \Carbon\Carbon::createFromFormat('H:i:s', $ht->departure_time)->format('H:i') : '—' }}
+                        <div class="rounded-lg bg-slate-100 px-2 py-2">
+                            @php
+                                $departureTimeFormatted = '—';
+                                if ($ht->departure_time) {
+                                    try {
+                                        $departureTimeFormatted = \Carbon\Carbon::parse($ht->departure_time)->format('H:i');
+                                    } catch (\Throwable $e) {
+                                        $departureTimeFormatted = (string) $ht->departure_time;
+                                    }
+                                }
+                            @endphp
+                            <div class="font-extrabold text-sm {{ $ht->departure_time ? 'text-teal-700' : 'text-rose-600' }}">
+                                {{ $departureTimeFormatted }}
                             </div>
-                            <div class="text-[10px] text-slate-500 font-semibold">Jam</div>
+                            <div class="text-[10px] text-slate-600 font-semibold">Jam</div>
                         </div>
                     </div>
 
@@ -267,20 +274,20 @@
                                 <span class="font-semibold">Armada/plat belum ditentukan</span>
                             @endif
                         </div>
-                        <div class="flex items-center gap-2 {{ $hasMeetingPoint ? 'text-emerald-700' : 'text-amber-600' }}">
+                        <div class="flex items-center gap-2 {{ $hasMeetingPoint ? 'text-emerald-700' : 'text-amber-700' }}">
                             @if ($hasMeetingPoint)
                                 <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
                                 <span class="font-semibold truncate" title="{{ $ht->meeting_point }}">Titik kumpul: {{ \Illuminate\Support\Str::limit($ht->meeting_point, 30) }}</span>
                             @else
-                                <svg class="w-3.5 h-3.5 shrink-0 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 9v2m0 4h.01"/></svg>
-                                <span class="font-semibold text-amber-600">Titik kumpul belum diisi</span>
+                                <svg class="w-3.5 h-3.5 shrink-0 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 9v2m0 4h.01"/></svg>
+                                <span class="font-semibold text-amber-700">Titik kumpul belum diisi</span>
                             @endif
                         </div>
                     </div>
 
                     {{-- Action --}}
                     <a href="{{ route('admin.trips.index') }}"
-                       class="mt-auto w-full text-center text-[11px] font-bold py-2 px-3 rounded-lg border border-amber-200 text-amber-800 bg-amber-50 hover:bg-amber-100 transition no-underline">
+                       class="mt-auto w-full text-center text-xs font-bold py-2 px-3 rounded-lg border border-teal-700 text-teal-700 bg-white hover:bg-teal-700 hover:text-white transition no-underline">
                         Edit Detail Trip →
                     </a>
                 </div>
@@ -289,16 +296,16 @@
 
         {{-- Customer List Footer --}}
         @if ($h1Bookings->count() > 0)
-        <div class="px-5 pb-4">
+        <div class="px-5 py-3.5 bg-white border-t border-slate-200">
             <details class="group">
-                <summary class="cursor-pointer text-xs font-bold text-amber-800 hover:text-amber-900 flex items-center gap-1.5 select-none">
+                <summary class="cursor-pointer text-xs font-bold text-teal-700 hover:text-teal-800 flex items-center gap-1.5 select-none">
                     <svg class="w-3.5 h-3.5 transition-transform group-open:rotate-90" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
                     Lihat {{ $h1Bookings->count() }} customer yang berangkat besok
                 </summary>
-                <div class="mt-3 overflow-x-auto rounded-xl border border-amber-200 bg-white">
+                <div class="mt-3 overflow-x-auto rounded-xl border border-slate-200 bg-white">
                     <table class="w-full text-xs">
                         <thead>
-                            <tr class="bg-amber-50 text-[10px] font-extrabold text-amber-800 uppercase tracking-wider border-b border-amber-100">
+                            <tr class="bg-slate-100 text-[10px] font-extrabold text-slate-700 uppercase tracking-wider border-b border-slate-200">
                                 <th class="py-2.5 px-4 text-left">Customer</th>
                                 <th class="py-2.5 px-4 text-left">Paket</th>
                                 <th class="py-2.5 px-4 text-center">Pax</th>
@@ -307,7 +314,7 @@
                                 <th class="py-2.5 px-4 text-center">Aksi Pengingat</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-amber-50">
+                        <tbody class="divide-y divide-slate-200">
                             @foreach ($h1Bookings as $hb)
                             @php
                                 $rawPhone = preg_replace('/[^0-9]/', '', (string) ($hb->customer_phone ?? ''));
@@ -318,15 +325,22 @@
                                 }
                                 $tripTitle = $hb->trip?->package?->name ?? $hb->vehicle?->name ?? 'Trip';
                                 $plate = $hb->revealed_plate ?? 'Armada Terjadwal';
-                                $time = $hb->trip?->departure_time ? \Carbon\Carbon::createFromFormat('H:i:s', $hb->trip->departure_time)->format('H:i') . ' WIB' : 'Pagi';
+                                $time = 'Pagi';
+                                if ($hb->trip?->departure_time) {
+                                    try {
+                                        $time = \Carbon\Carbon::parse($hb->trip->departure_time)->format('H:i') . ' WIB';
+                                    } catch (\Throwable $e) {
+                                        $time = 'Pagi';
+                                    }
+                                }
                                 $meeting = $hb->pickup_location ?: ($hb->trip?->meeting_point ?: 'Titik Kumpul');
                                 $waText = "Halo Kak {$hb->customer_name}, pengingat perjalanan dari D'Java Tour & Travel: trip {$tripTitle} (Booking #{$hb->booking_code}) dijadwalkan berangkat BESOK jam {$time}. Titik kumpul: {$meeting}. Armada: {$plate}. Mohon hadir 15 menit sebelum keberangkatan. Sampai jumpa besok!";
                                 $waUrl = !empty($waPhone) ? 'https://wa.me/' . $waPhone . '?text=' . rawurlencode($waText) : null;
                             @endphp
-                            <tr class="hover:bg-amber-50/40 transition">
+                            <tr class="hover:bg-slate-50 transition">
                                 <td class="py-2.5 px-4">
                                     <div class="font-bold text-slate-900">{{ $hb->customer_name }}</div>
-                                    <div class="text-[10px] text-slate-400">#{{ $hb->booking_code }}</div>
+                                    <div class="text-[10px] text-slate-500">#{{ $hb->booking_code }}</div>
                                 </td>
                                 <td class="py-2.5 px-4 text-slate-700">
                                     {{ $hb->trip?->package?->name ?? $hb->trip?->batch_name ?? '-' }}
@@ -334,16 +348,16 @@
                                 <td class="py-2.5 px-4 text-center font-bold text-slate-900">{{ $hb->pax }}</td>
                                 <td class="py-2.5 px-4 text-slate-600">{{ $hb->customer_phone ?? '-' }}</td>
                                 <td class="py-2.5 px-4">
-                                    <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold
-                                        {{ $hb->payment_status === 'paid' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700' }}">
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold text-white
+                                        {{ $hb->payment_status === 'paid' ? 'bg-emerald-600' : 'bg-amber-600' }}">
                                         {{ $hb->payment_status === 'paid' ? 'Lunas' : 'DP' }}
                                     </span>
                                 </td>
                                 <td class="py-2.5 px-4 text-center">
                                     @if ($waUrl)
-                                        <a href="{{ $waUrl }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-emerald-50 text-emerald-800 hover:bg-emerald-100 border border-emerald-200 transition no-underline">
+                                        <a href="{{ $waUrl }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-green-600 text-white hover:bg-green-700 transition no-underline">
                                             <span>WA Pengingat</span>
-                                            <svg class="w-3 h-3 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+                                            <svg class="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
                                         </a>
                                     @else
                                         <span class="text-[10px] text-slate-400">-</span>
@@ -573,8 +587,8 @@
                         </span>
                     </div>
 
-                    <button 
-                        type="button" 
+                    <button
+                        type="button"
                         onclick="window.location.reload()"
                         class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-teal-700 transition cursor-pointer"
                     >
@@ -716,8 +730,8 @@
             </div>
 
             {{-- Bottom Quick Action Configuration --}}
-            <a 
-                href="{{ route('admin.trips.index') }}" 
+            <a
+                href="{{ route('admin.trips.index') }}"
                 class="mt-4 w-full py-2.5 px-3 rounded-xl border border-dashed border-teal-600/50 bg-teal-50/50 text-teal-800 text-xs font-bold text-center hover:bg-teal-100/60 transition block no-underline"
             >
                 ✦ Konfigurasi Alokasi Armada &amp; Kuota Tambahan
