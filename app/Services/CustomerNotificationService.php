@@ -40,9 +40,14 @@ class CustomerNotificationService
 
         foreach ($h1Bookings as $b) {
             $title = $b->trip?->package?->name ?? $b->vehicle?->name ?? 'Perjalanan Kamu';
-            $departureTime = $b->trip?->departure_time 
-                ? Carbon::createFromFormat('H:i:s', $b->trip->departure_time)->format('H:i') . ' WIB'
-                : 'Pagi';
+            $departureTime = 'Pagi';
+            if ($b->trip?->departure_time) {
+                try {
+                    $departureTime = Carbon::parse($b->trip->departure_time)->format('H:i') . ' WIB';
+                } catch (\Exception $e) {
+                    $departureTime = 'Pagi';
+                }
+            }
             $meetingPoint = $b->pickup_location ?: ($b->trip?->meeting_point ?: 'Titik kumpul yang telah dikonfirmasi');
 
             $notifications->push([
