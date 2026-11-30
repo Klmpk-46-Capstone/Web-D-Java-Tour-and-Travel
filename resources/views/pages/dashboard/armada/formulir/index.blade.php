@@ -251,31 +251,31 @@
                             </div>
                         </div>
 
+                        <input
+                            type="hidden"
+                            id="rentalOption"
+                            name="rental_option"
+                            value="{{ $selectedOption['key'] ?? 'with_driver' }}"
+                            data-label="{{ $selectedOption['label'] ?? 'Dengan Supir' }}"
+                            data-price="{{ $selectedOption['price'] ?? ($vehicle->price_with_driver ?? $vehicle->price_per_day ?? 0) }}"
+                            data-description="{{ $selectedOption['description'] ?? 'Termasuk driver profesional untuk seluruh rute perjalanan Anda.' }}"
+                            data-rental-type="with-driver"
+                        >
+
                         <div class="min-w-0">
-                            <label for="rentalOption" class="mb-2 block text-sm font-semibold text-slate-700">Opsi Sewa</label>
-                            <select
-                                id="rentalOption"
-                                name="rental_option"
+                            <label for="pickup_details" class="mb-2 block text-sm font-semibold text-slate-700">
+                                Detail Jam <span class="text-rose-600">*</span>
+                            </label>
+                            <input
+                                id="pickup_details"
+                                name="pickup_details"
+                                type="time"
                                 required
+                                value="{{ old('pickup_details') }}"
                                 class="w-full min-w-0 rounded-xl border border-slate-200 bg-blue-50 px-4 py-3 text-base text-slate-800 outline-none transition focus:border-teal-600 focus:bg-white focus:ring-2 focus:ring-teal-100"
                             >
-                                @forelse ($options as $option)
-                                    <option
-                                        value="{{ $option['key'] }}"
-                                        data-label="{{ $option['label'] }}"
-                                        data-price="{{ $option['price'] }}"
-                                        data-description="{{ $option['description'] }}"
-                                        data-rental-type="{{ str_contains(strtolower($option['label']), 'tanpa supir') || str_contains(strtolower($option['label']), 'lepas kunci') ? 'self-drive' : 'with-driver' }}"
-                                        @selected($selectedOptionKey === $option['key'])
-                                    >
-                                        {{ $option['label'] }} — {{ $option['formatted_price'] }}/hari
-                                    </option>
-                                @empty
-                                    <option value="">Opsi sewa belum tersedia</option>
-                                @endforelse
-                            </select>
-                            <p id="rentalOptionDescription" class="mb-0 mt-2 text-xs leading-relaxed text-slate-500">
-                                {{ $selectedOption['description'] ?? 'Pilih opsi sewa yang sesuai.' }}
+                            <p class="mb-0 mt-1.5 text-xs text-slate-500">
+                                Wajib diisi. Contoh: 08:00 WIB.
                             </p>
                         </div>
 
@@ -289,84 +289,26 @@
                             </div>
                         </div>
 
-                        <div id="vehicleDeliverySection" class="min-w-0 sm:col-span-2 hidden">
-                            <label class="mb-2 block text-sm font-semibold text-slate-700">
-                                Opsi Penerimaan Mobil
-                            </label>
-
-                            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                                <label class="flex cursor-pointer items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 transition hover:border-teal-500 has-[:checked]:border-teal-600 has-[:checked]:bg-teal-50">
-                                    <input
-                                        type="radio"
-                                        name="delivery_method"
-                                        value="self_pickup"
-                                        id="deliverySelfPickup"
-                                        class="h-4 w-4 accent-teal-700"
-                                        checked
-                                    >
-                                    <span>
-                                        <span class="block font-bold text-slate-800">Ambil Sendiri</span>
-                                        <span class="mt-1 block text-sm text-slate-500">
-                                            Ambil mobil langsung di lokasi penyedia.
-                                        </span>
-                                    </span>
-                                </label>
-
-                                <label class="flex cursor-pointer items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 transition hover:border-teal-500 has-[:checked]:border-teal-600 has-[:checked]:bg-teal-50">
-                                    <input
-                                        type="radio"
-                                        name="delivery_method"
-                                        value="delivery"
-                                        id="deliveryToAddress"
-                                        class="h-4 w-4 accent-teal-700"
-                                    >
-                                    <span>
-                                        <span class="block font-bold text-slate-800">Mobil Diantar</span>
-                                        <span class="mt-1 block text-sm text-slate-500">
-                                            Mobil diantar ke alamat pilihan Anda.
-                                        </span>
-                                    </span>
-                                </label>
-                            </div>
-                        </div>
-
-                        <div id="pickupAddressSection" class="min-w-0 sm:col-span-2 hidden">
+                        <div id="pickupAddressSection" class="min-w-0 sm:col-span-2">
                             <label
                                 for="pickup_location"
                                 id="pickupLocationLabel"
                                 class="mb-2 block text-sm font-semibold text-slate-700"
                             >
-                                Alamat Pengantaran Mobil
+                                Titik Awal Penjemputan <span class="text-rose-600">*</span>
                             </label>
 
                             <input
                                 id="pickup_location"
                                 name="pickup_location"
                                 type="text"
+                                required
                                 value="{{ old('pickup_location') }}"
                                 maxlength="200"
                                 autocomplete="street-address"
-                                placeholder="Contoh: Jl. Melati No. 10, Tangerang, Banten"
+                                placeholder="Contoh: Lobi hotel, Bandara Juanda (SUB), atau alamat penjemputan"
                                 class="w-full rounded-xl border border-slate-200 bg-blue-50 px-4 py-3 text-base outline-none transition placeholder:text-slate-400 focus:border-teal-600 focus:bg-white focus:ring-2 focus:ring-teal-100"
                             >
-
-                            <div id="pickupDetailsSection" class="mt-5 hidden">
-                                <label
-                                    for="pickup_details"
-                                    class="mb-2 block text-sm font-semibold text-slate-700"
-                                >
-                                    Detail Jam
-                                </label>
-
-                                <textarea
-                                    id="pickup_details"
-                                    name="pickup_details"
-                                    rows="2"
-                                    maxlength="500"
-                                    placeholder="Contoh: Mobil diantar pukul 08.00 WIB. Mohon tiba 15 menit sebelum waktu yang ditentukan."
-                                    class="w-full rounded-xl border border-slate-200 bg-blue-50 px-4 py-3 text-base outline-none transition placeholder:text-slate-400 focus:border-teal-600 focus:bg-white focus:ring-2 focus:ring-teal-100"
-                                >{{ old('pickup_details') }}</textarea>
-                            </div>
                         </div>
                     </div>
                 </section>

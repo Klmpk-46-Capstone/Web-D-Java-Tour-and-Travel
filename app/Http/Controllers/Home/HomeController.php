@@ -5,12 +5,16 @@ namespace App\Http\Controllers\Home;
 use App\Http\Controllers\Controller;
 use App\Models\Package;
 use App\Models\Vehicle;
+use App\Services\FleetAvailability;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class HomeController extends Controller
 {
+    public function __construct(private readonly FleetAvailability $fleet)
+    {
+    }
 
     /**
      * Destinasi tetap untuk dropdown pencarian paket wisata.
@@ -197,10 +201,16 @@ class HomeController extends Controller
                 ->latest('id')
         )->limit(8)->get();
 
-        // 3. Armada: kapasitas kursi dan kata kunci nama/kategori/deskripsi.
+        // 3. Armada: kapasitas kursi, kata kunci nama/kategori/deskripsi, dan ketersediaan unit (sinkron paket & rental).
+        $vehicleCheckDate = ($searchActive && $mode === 'mobil' && $departureDate)
+            ? $departureDate
+            : now()->toDateString();
+
+        $availableVehicleIds = $this->fleet->availableVehicleIds($vehicleCheckDate);
+
         $vehicles = Vehicle::query()
             ->where('is_active', true)
-            ->whereHas('activeUnits')
+            ->whereIn('id', $availableVehicleIds)
             ->when(
                 $searchActive && $mode === 'mobil' && $pickup !== '',
                 function ($query) use ($pickup) {

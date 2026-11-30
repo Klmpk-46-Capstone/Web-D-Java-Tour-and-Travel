@@ -113,9 +113,9 @@
                     $isPending = $n['type'] === 'payment_pending';
                     $isRefund = $n['type'] === 'refund_update';
                 @endphp
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-2xl border transition shadow-2xs {{ $isH1 ? 'border-amber-200/90 bg-gradient-to-r from-amber-50/80 via-white to-amber-50/30' : ($isPending ? 'border-orange-200/90 bg-gradient-to-r from-orange-50/80 via-white to-orange-50/30' : ($isRefund ? 'border-emerald-200/90 bg-gradient-to-r from-emerald-50/80 via-white to-emerald-50/30' : 'border-slate-200 bg-white')) }}">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-2xl border border-slate-200 bg-white">
                     <div class="flex items-start gap-3.5 min-w-0 flex-1">
-                        <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl font-bold shadow-2xs mt-0.5 {{ $isH1 ? 'bg-amber-100 text-amber-800' : ($isPending ? 'bg-orange-100 text-orange-700' : ($isRefund ? 'bg-emerald-100 text-emerald-800' : 'bg-teal-100 text-teal-800')) }}">
+                        <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-slate-200 bg-white mt-0.5 {{ $isH1 ? 'text-amber-600' : ($isPending ? 'text-orange-600' : ($isRefund ? 'text-emerald-700' : 'text-teal-700')) }}">
                             @if ($n['icon'] === 'calendar-clock')
                                 <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                             @elseif ($n['icon'] === 'credit-card')

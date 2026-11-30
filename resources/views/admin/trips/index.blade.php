@@ -147,7 +147,7 @@
     <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
 
         {{-- KALENDER --}}
-        <section class="xl:col-span-7 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs" aria-label="Kalender jadwal trip">
+        <section class="xl:col-span-7 min-w-0 rounded-2xl border border-slate-200/90 bg-white p-3.5 sm:p-5 shadow-2xs" aria-label="Kalender jadwal trip">
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <div class="flex items-center gap-3">
                     <span class="grid h-10 w-10 place-items-center rounded-xl bg-teal-50 text-teal-700">
@@ -180,14 +180,14 @@
             </div>
 
             {{-- Grid kalender --}}
-            <div class="mt-4 overflow-x-auto">
-                <div class="min-w-[560px]">
-                    <div class="grid grid-cols-7 gap-1.5 text-center">
+            <div class="mt-4">
+                <div class="w-full">
+                    <div class="grid grid-cols-7 gap-1 sm:gap-1.5 text-center">
                         @foreach ($dayNames as $i => $dn)
-                            <div class="py-1 text-[11px] font-extrabold {{ $i === 6 ? 'text-rose-500' : 'text-slate-500' }}">{{ $dn }}</div>
+                            <div class="py-1 text-[10px] sm:text-[11px] font-extrabold {{ $i === 6 ? 'text-rose-500' : 'text-slate-500' }}">{{ $dn }}</div>
                         @endforeach
                     </div>
-                    <div class="mt-1 grid grid-cols-7 gap-1.5">
+                    <div class="mt-1 grid grid-cols-7 gap-1 sm:gap-1.5">
                         @foreach ($calendar as $week)
                             @foreach ($week as $day)
                                 @php
@@ -195,23 +195,23 @@
                                     $shown = $day['trips']->take(2);
                                     $more = $day['trips']->count() - $shown->count();
                                 @endphp
-                                <div class="min-h-[78px] rounded-xl border p-1.5 transition
+                                <div class="min-w-0 min-h-14 sm:min-h-20 rounded-lg sm:rounded-xl border p-1 sm:p-1.5 transition
                                     {{ $day['in_month'] ? 'bg-slate-50/70 border-slate-100' : 'bg-white border-transparent opacity-50' }}
                                     {{ $isSelectedDay ? 'ring-2 ring-teal-600 bg-teal-50/50 border-teal-200' : '' }}">
                                     <div class="mb-1 flex items-center justify-between">
-                                        <span class="text-[11px] font-extrabold {{ $day['is_today'] ? 'grid h-5 w-5 place-items-center rounded-full bg-teal-700 text-white' : ($day['is_sunday'] ? 'text-rose-500' : 'text-slate-700') }}">{{ $day['date']->day }}</span>
+                                        <span class="text-[10px] sm:text-[11px] font-extrabold {{ $day['is_today'] ? 'grid h-4 w-4 sm:h-5 sm:w-5 place-items-center rounded-full bg-teal-700 text-white' : ($day['is_sunday'] ? 'text-rose-500' : 'text-slate-700') }}">{{ $day['date']->day }}</span>
                                     </div>
-                                    <div class="space-y-1">
+                                    <div class="space-y-0.5 sm:space-y-1">
                                         @foreach ($shown as $t)
                                             @php $tone = $t->status === 'cancelled' ? 'bg-slate-200 text-slate-500 line-through' : ($routeTone[$t->package->route_type ?? ''] ?? 'bg-teal-100 text-teal-800 hover:bg-teal-200'); @endphp
                                             <a href="{{ route('admin.trips.index', $q(['trip_id' => $t->id, 'month' => $month->format('Y-m')])) }}"
                                                title="{{ $t->batch_name }} · {{ $t->booked_seats }}/{{ $t->quota }} pax"
-                                               class="block truncate rounded-md px-1.5 py-0.5 text-[9px] font-bold leading-tight transition {{ $tone }}">
+                                               class="block truncate rounded sm:rounded-md px-1 sm:px-1.5 py-0.5 text-[8px] sm:text-[9px] font-bold leading-tight transition {{ $tone }}">
                                                 {{ \Illuminate\Support\Str::limit($t->package->name ?? $t->batch_name, 13, '') }}
                                             </a>
                                         @endforeach
                                         @if ($more > 0)
-                                            <span class="block px-1 text-[9px] font-bold text-slate-400">+{{ $more }} lagi</span>
+                                            <span class="block px-0.5 sm:px-1 text-[8px] sm:text-[9px] font-bold text-slate-400">+{{ $more }}</span>
                                         @endif
                                     </div>
                                 </div>

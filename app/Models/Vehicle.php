@@ -125,17 +125,14 @@ class Vehicle extends Model
     }
 
     /**
-     * Opsi sewa yang tersedia untuk unit ini (dengan / tanpa supir).
+     * Opsi sewa unit armada (selalu termasuk supir).
      * Harga fallback memakai price_per_day agar data lama tetap tampil.
      *
      * @return array<int, array{key: string, label: string, price: int, description: string}>
      */
     public function rentalOptions(): array
     {
-        $withDriver = $this->price_with_driver
-            ?? ($this->includes_driver ? $this->price_per_day : null);
-
-        $withoutDriver = $this->price_without_driver;
+        $withDriver = $this->price_with_driver ?? $this->price_per_day;
 
         $options = [];
 
@@ -149,28 +146,6 @@ class Vehicle extends Model
                 'description' => $isEnglish
                     ? 'Includes a professional driver for your entire travel route.'
                     : 'Termasuk driver profesional untuk seluruh rute perjalanan Anda.',
-            ];
-        }
-
-        if ($withoutDriver) {
-            $options[] = [
-                'key' => 'without_driver',
-                'label' => $isEnglish ? 'Without Driver (Self-Drive)' : 'Tanpa Supir (Lepas Kunci)',
-                'price' => (int) $withoutDriver,
-                'description' => $isEnglish
-                    ? 'Vehicle rental only. A valid driver’s license must be shown at handover.'
-                    : 'Sewa unit saja. Wajib menunjukkan SIM A yang masih berlaku saat serah terima.',
-            ];
-        }
-
-        if ($options === [] && $this->price_per_day) {
-            $options[] = [
-                'key' => 'daily',
-                'label' => $isEnglish ? 'Daily Rental' : 'Sewa Harian',
-                'price' => (int) $this->price_per_day,
-                'description' => $isEnglish
-                    ? 'Daily rental rate for the vehicle unit.'
-                    : 'Tarif sewa harian unit armada.',
             ];
         }
 

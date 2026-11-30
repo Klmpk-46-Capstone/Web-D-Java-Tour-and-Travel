@@ -65,6 +65,40 @@ class FleetAvailability
         return $this->availableUnits($vehicle, $from, $to, $ignoreTrip, $ignoreBooking)->count();
     }
 
+    /**
+     * Daftar ID tipe armada yang memiliki minimal 1 unit aktif tersedia
+     * pada rentang tanggal yang diminta (memperhitungkan trip paket & booking sewa).
+     *
+     * @return array<int, int>
+     */
+    public function availableVehicleIds(mixed $from, mixed $to = null): array
+    {
+        [$fromDate, $toDate] = $this->normalizeRange($from, $to ?? $from);
+
+        $activeUnits = VehicleUnit::query()
+            ->where('status', VehicleUnit::STATUS_ACTIVE)
+            ->get(['id', 'vehicle_id']);
+
+        if ($activeUnits->isEmpty()) {
+            return [];
+        }
+
+        $usedIds = $this->usedUnitIds(
+            $activeUnits->pluck('id')->all(),
+            $fromDate,
+            $toDate,
+            null,
+            null
+        );
+
+        return $activeUnits
+            ->reject(fn (VehicleUnit $unit) => isset($usedIds[$unit->id]))
+            ->pluck('vehicle_id')
+            ->unique()
+            ->values()
+            ->all();
+    }
+
     public function countTotal(Vehicle $vehicle): int
     {
         return $vehicle->units()

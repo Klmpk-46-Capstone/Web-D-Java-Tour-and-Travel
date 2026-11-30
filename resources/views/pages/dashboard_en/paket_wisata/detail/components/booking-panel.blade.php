@@ -20,7 +20,7 @@
         @if (session('error'))
             <div class="mb-4 rounded-xl border border-rose-300 bg-rose-50 p-3.5 text-xs text-rose-900 shadow-sm">
                 <div class="flex items-start gap-2.5">
-                    <span class="text-base text-rose-600 leading-none">⚠️</span>
+                    <svg class="h-4 w-4 shrink-0 text-rose-600 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
                     <div>
                         <p class="font-bold text-rose-800">Ticket Quota Warning:</p>
                         <p class="mt-1 leading-relaxed text-slate-700">{{ session('error') }}</p>
@@ -32,7 +32,7 @@
         {{-- LIVE ALERT KUOTA BERUBAH / HABIS KARENA USER LAIN BOOKING DULUAN --}}
         <div id="liveQuotaAlert" class="hidden mb-4 rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-xs text-amber-900 shadow-sm">
             <div class="flex items-start gap-2.5">
-                <span class="text-base text-amber-600 leading-none">⚠️</span>
+                <svg class="h-4 w-4 shrink-0 text-amber-600 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
                 <div>
                     <p class="font-bold text-amber-800" id="liveQuotaAlertTitle">Latest Quota Information:</p>
                     <p class="mt-1 leading-relaxed text-amber-950" id="liveQuotaAlertText"></p>
@@ -156,10 +156,7 @@
                     class="mt-2.5 flex items-center justify-between rounded-xl bg-teal-50 px-3.5 py-2.5 text-xs font-semibold text-teal-900 border border-teal-200"
                 >
                     <div class="flex items-center gap-2">
-                        <span class="relative flex h-2 w-2">
-                            <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-teal-400 opacity-75"></span>
-                            <span class="relative inline-flex h-2 w-2 rounded-full bg-teal-500"></span>
-                        </span>
+                        <span class="inline-flex h-2 w-2 rounded-full bg-teal-600"></span>
                         <span id="quotaBatchText">Batch {{ $firstTrip->batch_name ?? 'B1' }}</span>
                     </div>
 
@@ -234,7 +231,7 @@
                     id="paxLimitAlert"
                     class="hidden mt-2 rounded-xl border border-rose-200 bg-rose-50 p-2.5 text-xs text-rose-800 flex items-start gap-2"
                 >
-                    <span class="font-bold text-sm leading-none text-rose-600">⚠️</span>
+                    <svg class="h-4 w-4 shrink-0 text-rose-600 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
                     <span id="paxLimitMessage" class="leading-relaxed"></span>
                 </div>
             </div>

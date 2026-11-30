@@ -295,9 +295,12 @@
             ? $booking->created_at->translatedFormat('d F Y')
             : '-';
 
-        $departureDate = $trip?->departure_date;
+        $departureDate = $trip?->departure_date ?? $booking->rental_date;
 
         $returnDate = $trip?->return_date;
+        if (! $returnDate && $booking->rental_date && ($booking->duration ?? 1) > 1) {
+            $returnDate = \Illuminate\Support\Carbon::parse($booking->rental_date)->addDays($booking->duration - 1);
+        }
 
         $travelDate = $departureDate
             ? \Illuminate\Support\Carbon::parse($departureDate)->translatedFormat('d F Y')

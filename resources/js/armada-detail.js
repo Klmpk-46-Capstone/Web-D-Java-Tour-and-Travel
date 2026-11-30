@@ -225,11 +225,18 @@ document.addEventListener('DOMContentLoaded', () => {
         const initialPrice = Number.parseInt(initialOption.dataset.price, 10);
 
         state.price = Number.isFinite(initialPrice) ? initialPrice : 0;
-        state.label = initialOption.dataset.label || 'Sewa Harian';
+        state.label = initialOption.dataset.label || 'Dengan Supir';
         state.description = initialOption.dataset.description || '';
-        state.key = initialOption.dataset.key || 'daily';
+        state.key = initialOption.dataset.key || 'with_driver';
 
         setActiveOption(initialOption);
+    } else {
+        const defaultPrice = Number.parseInt(root.dataset.defaultPrice, 10);
+
+        state.price = Number.isFinite(defaultPrice) ? defaultPrice : 0;
+        state.label = root.dataset.defaultLabel || 'Dengan Supir';
+        state.description = root.dataset.defaultDescription || '';
+        state.key = root.dataset.defaultKey || 'with_driver';
     }
 
     flatpickr(dateInput, {

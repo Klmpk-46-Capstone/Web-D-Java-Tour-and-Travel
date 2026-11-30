@@ -255,13 +255,6 @@ class AdminDashboardController extends Controller
             ->whereIn('status', ['available', 'almost_full', 'full'])
             ->get();
 
-        // Hitung total customer yang akan berangkat besok
-        $h1TotalCustomers = $h1Trips->sum(fn($t) => $t->bookings
-            ->whereIn('booking_status', ['confirmed', 'completed'])
-            ->whereIn('payment_status', ['partial', 'paid'])
-            ->sum('pax')
-        );
-
         $h1Bookings = Booking::with(['user', 'trip.package', 'trip.vehicleUnit', 'vehicle', 'vehicleUnit'])
             ->where(function ($q) use ($tomorrow) {
                 $q->whereHas('trip', fn($t) => $t->whereDate('departure_date', $tomorrow))
@@ -270,6 +263,9 @@ class AdminDashboardController extends Controller
             ->whereIn('booking_status', ['confirmed', 'completed'])
             ->whereIn('payment_status', ['partial', 'paid'])
             ->get();
+
+        // Hitung total customer yang akan berangkat besok (trip paket + sewa armada)
+        $h1TotalCustomers = $h1Bookings->sum('pax');
 
         // All packages for modal "+ Buat Trip Baru"
         $allPackages = Package::where('is_active', true)->get();

@@ -356,6 +356,10 @@
                         data-wa-number="{{ $whatsappNumber }}"
                         data-contact-url="{{ localized_route('home') }}#kontak"
                         data-booking-form-url="{{ localized_route('armada.booking.form', $vehicle) }}"
+                        data-default-key="{{ $defaultOption['key'] ?? 'with_driver' }}"
+                        data-default-price="{{ $defaultOption['price'] ?? ($vehicle->price_with_driver ?? $vehicle->price_per_day ?? 0) }}"
+                        data-default-label="{{ $defaultOption['label'] ?? 'With Driver' }}"
+                        data-default-description="{{ $defaultOption['description'] ?? 'Includes a professional driver for your entire travel route.' }}"
                     >
 
                         {{-- TARIF UNIT --}}
@@ -373,8 +377,7 @@
                             </div>
 
                             <p class="mt-2 text-xs font-semibold leading-relaxed text-teal-700">
-                                Option:
-                                <span id="rentalOptionLabel">{{ $defaultOption['label'] ?? 'Daily Rental' }}</span>
+                                <span id="rentalOptionLabel">Includes Driver</span>
                             </p>
                         </div>
 
@@ -402,40 +405,6 @@
                                 Secure your rental schedule by paying a down payment.
                                 The remaining balance is paid according to the terms.
                             </p>
-                        </div>
-
-                        {{-- OPSI SEWA --}}
-                        <div class="mb-4 min-w-0">
-                            <p class="mb-2 text-sm font-semibold text-slate-800">
-                                Rental Options
-                            </p>
-
-                            @if (count($options) > 0)
-                                <div class="grid grid-cols-1 gap-1 rounded-xl bg-blue-50 p-1 sm:grid-cols-2">
-                                    @foreach ($options as $option)
-                                        <button
-                                            type="button"
-                                            data-rental-option
-                                            data-key="{{ $option['key'] }}"
-                                            data-label="{{ $option['label'] }}"
-                                            data-price="{{ $option['price'] }}"
-                                            data-description="{{ $option['description'] }}"
-                                            aria-pressed="{{ $loop->first ? 'true' : 'false' }}"
-                                            class="rental-option-btn flex min-h-11 min-w-0 items-center justify-center rounded-lg px-2 py-2.5 text-center text-xs font-bold leading-snug transition hover:bg-white/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 {{ $loop->first ? 'bg-white text-teal-800 shadow-sm' : 'text-slate-600' }}"
-                                        >
-                                            <span class="min-w-0 break-words">{{ $option['label'] }}</span>
-                                        </button>
-                                    @endforeach
-                                </div>
-
-                                <p id="rentalOptionDescription" class="mt-2 text-xs leading-relaxed text-slate-500">
-                                    {{ $defaultOption['description'] ?? '' }}
-                                </p>
-                            @else
-                                <p class="m-0 rounded-xl bg-slate-50 p-3 text-xs leading-relaxed text-slate-500">
-                                    Rental options are not available yet. Please contact CS.
-                                </p>
-                            @endif
                         </div>
 
                         {{-- TANGGAL SEWA --}}

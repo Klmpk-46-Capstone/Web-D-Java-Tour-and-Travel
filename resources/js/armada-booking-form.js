@@ -103,55 +103,16 @@ document.addEventListener('DOMContentLoaded', () => {
     const getDownPayment = () => Math.round((getTotal() * downPaymentRate) / 100);
 
     const updateDeliveryFields = () => {
-        if (!optionSelect || !pickupLocation) {
-            return;
+        if (pickupLocation) {
+            pickupLocation.required = true;
         }
-
-        const selectedOption = optionSelect.selectedOptions[0];
-        const isSelfDrive = selectedOption?.dataset.rentalType === 'self-drive';
-        const isDelivery = deliveryToAddress?.checked === true;
-
-        // Opsi penerimaan mobil hanya berlaku untuk sewa tanpa supir.
-        deliverySection?.classList.toggle('hidden', !isSelfDrive);
-
-        // Dengan supir: tampilkan titik awal penjemputan.
-        // Tanpa supir: tampilkan alamat hanya jika mobil diantar.
-        const showAddress = !isSelfDrive || isDelivery;
-
-        pickupAddressSection?.classList.toggle('hidden', !showAddress);
-        pickupLocation.required = showAddress;
-
-        pickupDetailsSection?.classList.toggle('hidden', !showAddress);
 
         if (pickupDetails) {
-            pickupDetails.required = false;
+            pickupDetails.required = true;
         }
 
-        if (pickupLocationLabel) {
-            pickupLocationLabel.textContent = isSelfDrive
-                ? 'Alamat Pengantaran Mobil'
-                : 'Titik Awal Penjemputan';
-        }
-
-        // Placeholder alamat disesuaikan dengan opsi sewa.
-        pickupLocation.placeholder = isSelfDrive
-            ? 'Contoh: Jl. Melati No. 10, Tangerang, Banten'
-            : 'Contoh: Lobi hotel, Bandara Juanda (SUB), atau alamat penjemputan';
-
-        // Placeholder detail jam disesuaikan dengan opsi sewa.
-        if (pickupDetails) {
-            pickupDetails.placeholder = isSelfDrive
-                ? 'Contoh: Mobil diantar pukul 08.00 WIB. Mohon tiba 15 menit sebelum waktu yang ditentukan.'
-                : 'Contoh: Penjemputan pukul 08.00 WIB di lobi hotel.';
-
-            if (!showAddress) {
-                pickupDetails.value = '';
-            }
-        }
-
-        if (!showAddress) {
-            pickupLocation.value = '';
-        }
+        pickupAddressSection?.classList.remove('hidden');
+        deliverySection?.classList.add('hidden');
     };
 
     const syncDurationControls = () => {
@@ -257,12 +218,14 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     const syncOptionFromSelect = () => {
-        const selected = optionSelect.options[optionSelect.selectedIndex];
+        const selected = optionSelect.options
+            ? optionSelect.options[optionSelect.selectedIndex]
+            : optionSelect;
 
-        state.rate = Number.parseInt(selected?.dataset.price, 10) || 0;
-        state.label = selected?.dataset.label || selected?.textContent.trim() || 'Sewa Harian';
-        state.description = selected?.dataset.description || '';
-        state.key = selected?.value || '';
+        state.rate = Number.parseInt(selected?.dataset?.price, 10) || 0;
+        state.label = selected?.dataset?.label || selected?.textContent?.trim() || 'Dengan Supir';
+        state.description = selected?.dataset?.description || '';
+        state.key = selected?.value || 'with_driver';
     };
 
     syncOptionFromSelect();

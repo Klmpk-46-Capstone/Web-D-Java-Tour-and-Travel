@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\AdminAuthController;
 use App\Http\Controllers\Admin\AdminBookingController;
 use App\Http\Controllers\Admin\AdminCustomerController;
 use App\Http\Controllers\Admin\AdminDashboardController;
+use App\Http\Controllers\Admin\AdminFleetScheduleController;
 use App\Http\Controllers\Admin\AdminManifestController;
 use App\Http\Controllers\Admin\AdminPackageController;
 use App\Http\Controllers\Admin\AdminRefundController;
@@ -372,6 +373,17 @@ Route::middleware(['auth', 'admin', 'setlocale:id'])->prefix('admin')->name('adm
     Route::put('/unit-armada/{unit}', [AdminVehicleUnitController::class, 'update'])->name('units.update');
     Route::delete('/unit-armada/{unit}', [AdminVehicleUnitController::class, 'destroy'])->name('units.destroy');
     Route::post('/unit-armada/{unit}/toggle-status', [AdminVehicleUnitController::class, 'toggleStatus'])->name('units.toggle-status');
+
+    // 3b. Jadwal Armada
+    Route::get('/jadwal-armada', [AdminFleetScheduleController::class, 'index'])->name('fleet-schedules.index');
+    Route::put('/jadwal-armada/{type}/{id}', [AdminFleetScheduleController::class, 'update'])
+        ->whereIn('type', ['trip', 'booking'])
+        ->whereNumber('id')
+        ->name('fleet-schedules.update');
+    Route::delete('/jadwal-armada/{type}/{id}', [AdminFleetScheduleController::class, 'destroy'])
+        ->whereIn('type', ['trip', 'booking'])
+        ->whereNumber('id')
+        ->name('fleet-schedules.destroy');
 
     // 4. Rekomendasi Utama (Featured)
     Route::get('/featured-packages', [AdminPackageController::class, 'featured'])->name('packages.featured');

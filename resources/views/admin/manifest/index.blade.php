@@ -53,7 +53,7 @@
         <div class="no-print flex flex-wrap items-center gap-2">
             <form action="{{ route('admin.manifest.index') }}" method="GET" class="flex items-center">
                 <label for="trip_select" class="sr-only">Pilih trip</label>
-                <select id="trip_select" name="trip_id" onchange="this.form.submit()" class="min-w-[280px] sm:min-w-[360px] max-w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-bold text-slate-800 shadow-2xs focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/15">
+                <select id="trip_select" name="trip_id" onchange="this.form.submit()" class="w-full sm:w-auto sm:min-w-80 max-w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-bold text-slate-800 shadow-2xs focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/15">
                     @foreach ($trips as $tr)
                         <option value="{{ $tr->id }}" @selected($selectedTrip && $selectedTrip->id === $tr->id)>
                             {{ $tr->manifest_schedule_label }}
