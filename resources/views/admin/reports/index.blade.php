@@ -249,10 +249,7 @@
             {{-- Right Status Toggle / Auto-sync --}}
             <div class="flex items-center gap-2 text-xs font-medium text-slate-500">
                 <span>Update auto-sync setiap 60 dtk</span>
-                <span class="relative flex h-2.5 w-2.5">
-                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                    <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
-                </span>
+                <span class="inline-flex rounded-full h-2.5 w-2.5 bg-emerald-600"></span>
             </div>
         </div>
 

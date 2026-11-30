@@ -28,16 +28,22 @@ class ArmadaController extends Controller
             'kategori' => ['nullable', 'in:mpv,premium,minibus'],
             'transmisi' => ['nullable', 'in:at,mt'],
             'urutkan' => ['nullable', 'in:rekomendasi,harga_terendah,harga_tertinggi,kapasitas'],
+            'rental_date' => ['nullable', 'date', 'after_or_equal:today'],
         ], $this->catalogValidationMessages());
 
         $q = trim((string) ($filters['q'] ?? ''));
         $category = $filters['kategori'] ?? null;
         $transmission = $filters['transmisi'] ?? null;
         $sort = $filters['urutkan'] ?? 'rekomendasi';
+        $availabilityDate = isset($filters['rental_date'])
+            ? Carbon::parse($filters['rental_date'])->startOfDay()
+            : Carbon::today();
+
+        $availableVehicleIds = $this->fleet->availableVehicleIds($availabilityDate);
 
         $query = Vehicle::query()
             ->where('is_active', true)
-            ->whereHas('activeUnits')
+            ->whereIn('id', $availableVehicleIds)
             ->when($q !== '', function ($query) use ($q) {
                 $keyword = '%' . $q . '%';
 
@@ -94,9 +100,11 @@ class ArmadaController extends Controller
             ? Carbon::parse($validated['rental_date'])->startOfDay()
             : Carbon::today();
 
+        $relatedVehicleIds = $this->fleet->availableVehicleIds($availabilityDate);
+
         $relatedVehicles = Vehicle::query()
             ->active()
-            ->whereHas('activeUnits')
+            ->whereIn('id', $relatedVehicleIds)
             ->whereKeyNot($vehicle->getKey())
             ->orderByRaw('CASE WHEN category = ? THEN 0 ELSE 1 END', [$vehicle->category])
             ->orderBy('price_per_day')
@@ -197,18 +205,23 @@ class ArmadaController extends Controller
             'rental_date' => ['required', 'date', 'after_or_equal:today'],
             'duration' => ['required', 'integer', 'min:1', 'max:30'],
             'pax' => ['required', 'integer', 'min:1', 'max:' . $vehicle->seats],
-            'rental_option' => ['required', 'string', Rule::in($optionKeys)],
+            'rental_option' => ['nullable', 'string'],
             'customer_name' => ['required', 'string', 'max:150'],
             'customer_phone' => ['required', 'string', 'max:50'],
             'customer_email' => ['required', 'email', 'max:150'],
             'delivery_method' => ['nullable', 'string', 'in:self_pickup,delivery'],
-            'pickup_location' => ['nullable', 'string', 'max:200'],
-            'pickup_details' => ['nullable', 'string', 'max:500'],
+            'pickup_location' => ['required', 'string', 'max:200'],
+            'pickup_details' => ['required', 'string', 'max:500'],
             'notes' => ['nullable', 'string', 'max:500'],
             'identity_file' => ['nullable', 'file', 'mimes:jpeg,png,pdf', 'max:2048'],
+        ], [
+            'pickup_details.required' => app()->getLocale() === 'en'
+                ? 'Pickup time is required.'
+                : 'Detail jam penjemputan wajib diisi.',
         ]);
 
-        $selectedOption = $options->firstWhere('key', $validated['rental_option']) ?? $options->first();
+        $selectedOption = $options->first();
+        $rentalOptionKey = $selectedOption['key'] ?? 'with_driver';
         $rate = (int) ($selectedOption['price'] ?? 0);
         $duration = (int) $validated['duration'];
         $totalPrice = $rate * $duration;
@@ -224,6 +237,7 @@ class ArmadaController extends Controller
             $vehicle,
             $validated,
             $duration,
+            $rentalOptionKey,
             $rate,
             $totalPrice,
             $downPayment,
@@ -256,7 +270,7 @@ class ArmadaController extends Controller
                 'rental_date' => $validated['rental_date'],
                 'duration' => $duration,
                 'pax' => $validated['pax'],
-                'rental_option' => $validated['rental_option'],
+                'rental_option' => $rentalOptionKey,
                 'rate' => $rate,
                 'total_price' => $totalPrice,
                 'down_payment' => $downPayment,

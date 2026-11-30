@@ -181,7 +181,7 @@
             class="bg-white rounded-2xl sm:rounded-3xl shadow-2xl max-w-xl w-full max-h-[85vh] flex flex-col overflow-hidden border border-slate-100 transform scale-95 transition-all duration-300"
         >
             {{-- Modal Header --}}
-            <div class="p-4 sm:p-5 border-b border-slate-100 flex items-start justify-between gap-3 bg-gradient-to-r from-teal-50/60 via-white to-slate-50">
+            <div class="p-4 sm:p-5 border-b border-slate-100 flex items-start justify-between gap-3 bg-white">
                 <div class="flex items-start gap-3">
                     <div class="w-10 h-10 rounded-xl bg-[#0D9488] text-white flex items-center justify-center shadow-sm shrink-0">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">

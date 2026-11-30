@@ -25,30 +25,48 @@
             ->implode('');
         $pendingRefunds = \App\Models\Refund::where('status', 'pending')->count();
 
-        // Notifikasi H-1: trip besok
+        // Notifikasi H-1: trip paket & sewa armada besok
+        $tomorrowDate = \Carbon\Carbon::tomorrow()->toDateString();
         $adminH1Trips = \App\Models\Trip::with('package')
-            ->whereDate('departure_date', \Carbon\Carbon::tomorrow()->toDateString())
+            ->whereDate('departure_date', $tomorrowDate)
             ->whereIn('status', ['available', 'almost_full', 'full'])
             ->get();
-        $adminH1Count = $adminH1Trips->count();
+        $adminH1Rentals = \App\Models\Booking::with(['vehicle', 'vehicleUnit'])
+            ->whereNull('trip_id')
+            ->whereDate('rental_date', $tomorrowDate)
+            ->whereIn('booking_status', ['confirmed', 'completed'])
+            ->whereIn('payment_status', ['partial', 'paid'])
+            ->get();
+        $adminH1Count = $adminH1Trips->count() + $adminH1Rentals->count();
 
-        // Total notifikasi admin (refund pending + h1 trips)
+        // Total notifikasi admin (refund pending + h1 trips & rentals)
         $totalAdminNotifs = $pendingRefunds + $adminH1Count;
     @endphp
 
     {{-- TOPBAR BRAND & HEADER --}}
-    <header class="sticky top-0 z-40 bg-white border-b border-slate-200/80 px-4 lg:px-6 h-16 flex items-center justify-between shadow-xs">
-        {{-- Left: Logo --}}
-        <div class="flex items-center gap-3 w-64 shrink-0">
-            <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-2.5 text-slate-900 no-underline">
+    <header class="sticky top-0 z-40 bg-white border-b border-slate-200/80 px-3 sm:px-4 lg:px-6 h-16 flex items-center justify-between gap-2 shadow-xs">
+        {{-- Left: Hamburger + Logo --}}
+        <div class="flex items-center gap-2.5 sm:gap-3 lg:w-64 shrink-0 min-w-0">
+            <button
+                type="button"
+                id="adminSidebarToggle"
+                aria-label="Buka menu navigasi"
+                aria-expanded="false"
+                aria-controls="adminSidebar"
+                class="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition cursor-pointer shrink-0"
+            >
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+            </button>
+
+            <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-2.5 text-slate-900 no-underline min-w-0">
                 <img
                     src="{{ asset('images/logo.png') }}"
                     alt="Logo D'Java Tour &amp; Travel"
                     class="h-9 w-9 shrink-0 rounded-xl object-cover shadow-xs border border-slate-200/80"
                 >
-                <div class="flex flex-col leading-tight">
-                    <span class="font-extrabold text-sm sm:text-base tracking-tight text-slate-900">D'Java Tour</span>
-                    <span class="text-[10px] font-bold tracking-widest text-teal-700 uppercase">CMS OPS CONSOLE</span>
+                <div class="flex flex-col leading-tight min-w-0">
+                    <span class="font-extrabold text-sm sm:text-base tracking-tight text-slate-900 truncate">D'Java Tour</span>
+                    <span class="text-[10px] font-bold tracking-widest text-teal-700 uppercase truncate">CMS OPS CONSOLE</span>
                 </div>
             </a>
         </div>
@@ -196,6 +214,38 @@
                                             </div>
                                         </a>
                                     @endforeach
+
+                                    @foreach ($adminH1Rentals as $nr)
+                                        <a href="{{ route('admin.bookings.show', $nr) }}" class="flex items-start gap-3 px-4 py-3.5 bg-white hover:bg-slate-50 transition-colors duration-150 no-underline group">
+                                            <div class="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-slate-200 bg-white text-teal-700 mt-0.5">
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                            </div>
+                                            <div class="min-w-0 flex-1">
+                                                <div class="flex items-center justify-between gap-2">
+                                                    <h5 class="text-xs font-bold text-slate-900 group-hover:text-teal-700 truncate">
+                                                        {{ $nr->vehicle?->name ?? $nr->selected_armada ?? 'Sewa Armada' }}
+                                                    </h5>
+                                                    <span class="shrink-0 text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-slate-800 text-white">
+                                                        Armada H-1
+                                                    </span>
+                                                </div>
+                                                <div class="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px]">
+                                                    <span class="inline-flex items-center px-2 py-0.5 rounded border border-slate-300 bg-white font-mono font-semibold text-slate-700">
+                                                        #{{ $nr->booking_code }}
+                                                    </span>
+                                                    @if ($nr->vehicleUnit)
+                                                        <span class="inline-flex items-center px-2 py-0.5 rounded bg-teal-700 text-white font-bold text-[10px]">
+                                                            {{ $nr->vehicleUnit->plate_number }}
+                                                        </span>
+                                                    @endif
+                                                </div>
+                                                <div class="mt-2 text-xs font-bold text-teal-700 flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
+                                                    <span>Lihat Detail Booking</span>
+                                                    <span>→</span>
+                                                </div>
+                                            </div>
+                                        </a>
+                                    @endforeach
                                 </div>
                             </div>
                         @endif
@@ -264,8 +314,8 @@
             </div>
 
             {{-- Profil admin yang sedang login --}}
-            <div class="relative group">
-                <button type="button" class="flex items-center gap-2.5 pl-2 pr-1 py-1 rounded-xl hover:bg-slate-100 transition cursor-pointer">
+            <div class="relative" id="adminProfileWrapper">
+                <button type="button" id="adminProfileBtn" aria-expanded="false" aria-controls="adminProfileMenu" class="flex items-center gap-2 sm:gap-2.5 pl-1.5 sm:pl-2 pr-1 py-1 rounded-xl hover:bg-slate-100 transition cursor-pointer">
                     <span class="grid w-8 h-8 place-items-center rounded-full bg-teal-600 text-white text-xs font-extrabold">{{ $initials }}</span>
                     <div class="text-left hidden sm:block leading-tight">
                         <div class="text-xs font-bold text-slate-800">{{ $authUser?->name }}</div>
@@ -273,7 +323,7 @@
                     </div>
                     <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
                 </button>
-                <div class="absolute right-0 mt-1 w-52 bg-white border border-slate-200 rounded-xl shadow-lg p-1.5 hidden group-hover:block z-50">
+                <div id="adminProfileMenu" class="absolute right-0 mt-1 w-52 bg-white border border-slate-200 rounded-xl shadow-lg p-1.5 hidden z-50">
                     <div class="px-3 py-2 border-b border-slate-100 text-xs">
                         <div class="font-bold text-slate-800">{{ $authUser?->name }}</div>
                         <div class="text-[11px] text-slate-400">{{ $authUser?->email }}</div>
@@ -295,10 +345,30 @@
     </header>
 
     {{-- WRAPPER BODY WITH SIDEBAR --}}
-    <div class="flex-1 flex overflow-hidden">
+    <div class="flex-1 flex min-w-0 relative">
+        {{-- MOBILE BACKDROP --}}
+        <div id="adminSidebarBackdrop" class="fixed inset-0 z-40 bg-slate-900/50 hidden lg:hidden"></div>
+
         {{-- SIDEBAR NAVIGASI --}}
-        <aside class="w-64 bg-white border-r border-slate-200/80 flex flex-col justify-between shrink-0 h-[calc(100vh-4rem)] sticky top-16 overflow-y-auto">
+        <aside id="adminSidebar" class="fixed inset-y-0 left-0 z-50 w-64 bg-white border-r border-slate-200/80 flex flex-col justify-between shrink-0 transform -translate-x-full transition-transform duration-200 ease-out lg:translate-x-0 lg:static lg:z-auto lg:h-[calc(100vh-4rem)] lg:sticky lg:top-16 overflow-y-auto">
             <div class="p-3.5 space-y-6">
+                {{-- Mobile Sidebar Header --}}
+                <div class="flex items-center justify-between lg:hidden pb-2 border-b border-slate-100">
+                    <span class="text-xs font-extrabold uppercase tracking-wider text-teal-700">Menu Navigasi</span>
+                    <button type="button" id="adminSidebarClose" aria-label="Tutup menu" class="inline-flex items-center justify-center w-8 h-8 rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                    </button>
+                </div>
+
+                {{-- Quick Trip Mobile --}}
+                <button
+                    type="button"
+                    onclick="document.getElementById('modalQuickTrip').classList.remove('hidden')"
+                    class="sm:hidden w-full flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-teal-700 text-white text-xs font-bold shadow-xs cursor-pointer"
+                >
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
+                    Buat Trip Baru
+                </button>
                 {{-- MAIN MENU --}}
                 <div>
                     <div class="px-3 mb-2 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
@@ -339,6 +409,15 @@
                         >
                             <svg class="w-4 h-4 {{ request()->routeIs('admin.units.*') ? 'text-teal-700' : 'text-slate-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M7 15h4m3 0h3M7 11h10"/></svg>
                             <span>Unit &amp; Plat</span>
+                        </a>
+
+                        {{-- Jadwal Armada --}}
+                        <a
+                            href="{{ route('admin.fleet-schedules.index') }}"
+                            class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold transition {{ request()->routeIs('admin.fleet-schedules.*') ? 'bg-teal-50 text-teal-800' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}"
+                        >
+                            <svg class="w-4 h-4 {{ request()->routeIs('admin.fleet-schedules.*') ? 'text-teal-700' : 'text-slate-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                            <span>Jadwal Armada</span>
                         </a>
 
                         {{-- Rekomendasi Utama (Featured) --}}
@@ -464,7 +543,7 @@
         </aside>
 
         {{-- MAIN CONTENT VIEWPORT --}}
-        <main class="flex-1 overflow-y-auto bg-slate-50/70 p-4 sm:p-6 lg:p-8">
+        <main class="flex-1 min-w-0 overflow-y-auto bg-slate-50/70 p-4 sm:p-6 lg:p-8">
             {{-- Toast Flash Messages --}}
             @if (session('success'))
                 <div class="mb-5 flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-xs sm:text-sm font-semibold text-emerald-800 shadow-xs">
@@ -541,7 +620,7 @@
                 </div>
 
                 <div class="space-y-1">
-                    <div class="grid grid-cols-2 gap-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
                             <label class="block text-xs font-bold text-slate-700 mb-1">Tanggal Keberangkatan</label>
                             <input id="quick_dep_date" type="date" name="departure_date" required min="{{ date('Y-m-d') }}" class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 focus:bg-white focus:outline-none focus:border-teal-600">
@@ -554,7 +633,7 @@
                     <p id="quick_duration_hint" class="text-[11px] font-semibold text-teal-700 pt-0.5"></p>
                 </div>
 
-                <div class="grid grid-cols-2 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1">Total Kuota Kursi (Pax)</label>
                         <input type="number" name="quota" required min="1" value="20" class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 focus:bg-white focus:outline-none focus:border-teal-600">
@@ -618,6 +697,46 @@
                 syncQuickDates();
             }
 
+            // Mobile Sidebar Drawer Toggle
+            const sidebar = document.getElementById('adminSidebar');
+            const sidebarBackdrop = document.getElementById('adminSidebarBackdrop');
+            const sidebarToggle = document.getElementById('adminSidebarToggle');
+            const sidebarClose = document.getElementById('adminSidebarClose');
+
+            function setSidebarOpen(open) {
+                if (!sidebar || !sidebarBackdrop) return;
+                sidebar.classList.toggle('-translate-x-full', !open);
+                sidebarBackdrop.classList.toggle('hidden', !open);
+                sidebarToggle?.setAttribute('aria-expanded', String(open));
+                document.body.classList.toggle('overflow-hidden', open);
+            }
+
+            sidebarToggle?.addEventListener('click', () => {
+                const isClosed = sidebar?.classList.contains('-translate-x-full');
+                setSidebarOpen(Boolean(isClosed));
+            });
+            sidebarClose?.addEventListener('click', () => setSidebarOpen(false));
+            sidebarBackdrop?.addEventListener('click', () => setSidebarOpen(false));
+
+            // Admin Profile Dropdown Toggle (Touch & Desktop Friendly)
+            const profileBtn = document.getElementById('adminProfileBtn');
+            const profileMenu = document.getElementById('adminProfileMenu');
+            if (profileBtn && profileMenu) {
+                profileBtn.addEventListener('click', function (e) {
+                    e.stopPropagation();
+                    const isHidden = profileMenu.classList.contains('hidden');
+                    profileMenu.classList.toggle('hidden', !isHidden);
+                    profileBtn.setAttribute('aria-expanded', String(isHidden));
+                });
+
+                document.addEventListener('click', function (e) {
+                    if (!profileMenu.contains(e.target) && !profileBtn.contains(e.target)) {
+                        profileMenu.classList.add('hidden');
+                        profileBtn.setAttribute('aria-expanded', 'false');
+                    }
+                });
+            }
+
             // Admin Notification Dropdown Toggle
             const notifBtn = document.getElementById('adminNotifBtn');
             const notifDropdown = document.getElementById('adminNotifDropdown');
@@ -640,6 +759,9 @@
                     if (e.key === 'Escape') {
                         notifDropdown.classList.add('hidden');
                         notifBtn.setAttribute('aria-expanded', 'false');
+                        profileMenu?.classList.add('hidden');
+                        profileBtn?.setAttribute('aria-expanded', 'false');
+                        setSidebarOpen(false);
                     }
                 });
             }

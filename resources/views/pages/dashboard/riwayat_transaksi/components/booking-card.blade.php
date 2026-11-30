@@ -96,8 +96,12 @@
         $amountNote = 'DP tercatat: Rp ' . number_format($paidAmount, 0, ',', '.');
     }
 
-    $departureDate = $trip?->departure_date;
+    $departureDate = $trip?->departure_date ?? $booking->rental_date;
     $returnDate = $trip?->return_date;
+
+    if (! $returnDate && $booking->rental_date && ($booking->duration ?? 1) > 1) {
+        $returnDate = \Illuminate\Support\Carbon::parse($booking->rental_date)->addDays($booking->duration - 1);
+    }
 
     $dateText = $departureDate
         ? \Illuminate\Support\Carbon::parse($departureDate)->translatedFormat('d M Y')

@@ -44,12 +44,12 @@
                         $depDate = \Illuminate\Support\Carbon::parse($upcomingBooking->departure_date);
                     @endphp
                     @if ($depDate->isTomorrow())
-                        <span class="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-800 animate-pulse">
-                            🔔 Berangkat Besok (H-1)
+                        <span class="inline-flex items-center gap-1 rounded-full bg-amber-600 px-2.5 py-0.5 text-[11px] font-bold text-white">
+                            Berangkat Besok (H-1)
                         </span>
                     @elseif ($depDate->isToday())
-                        <span class="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-extrabold text-emerald-800 animate-pulse">
-                            🚀 Hari Keberangkatan!
+                        <span class="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-0.5 text-[11px] font-bold text-white">
+                            Hari Keberangkatan
                         </span>
                     @endif
                 </div>

@@ -31,7 +31,7 @@ class AdminBookingController extends Controller
 
     public function show(Booking $booking): View
     {
-        $booking->load(['package', 'trip', 'user', 'transactions', 'refunds']);
+        $booking->load(['package', 'trip.vehicleUnit', 'vehicle', 'vehicleUnit', 'user', 'transactions', 'refunds']);
         return view('admin.bookings.show', compact('booking'));
     }
 }

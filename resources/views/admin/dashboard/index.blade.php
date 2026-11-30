@@ -154,8 +154,11 @@
         </div>
     </div>
 
-    {{-- NOTIFIKASI H-1 CUSTOMER: Trip yang Berangkat Besok --}}
-    @if ($h1Trips->count() > 0)
+    {{-- NOTIFIKASI H-1 CUSTOMER: Trip & Sewa Armada yang Berangkat Besok --}}
+    @php
+        $h1Rentals = $h1Bookings->whereNull('trip_id');
+    @endphp
+    @if ($h1Trips->count() > 0 || $h1Rentals->count() > 0)
     <div class="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
         {{-- Header --}}
         <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200 bg-white">
@@ -167,10 +170,10 @@
                 </span>
                 <div>
                     <h2 class="text-sm font-extrabold text-slate-900">
-                        Notifikasi H-1 — Trip Berangkat Besok ({{ Carbon\Carbon::tomorrow()->translatedFormat('d M Y') }})
+                        Notifikasi H-1 — Keberangkatan Besok ({{ Carbon\Carbon::tomorrow()->translatedFormat('d M Y') }})
                     </h2>
                     <p class="text-xs text-slate-600 mt-0.5">
-                        {{ $h1Trips->count() }} trip aktif · {{ $h1TotalCustomers }} customer siap berangkat · Pastikan armada & manifes sudah disiapkan
+                        {{ $h1Trips->count() }} trip paket · {{ $h1Rentals->count() }} sewa armada · {{ $h1TotalCustomers }} customer siap berangkat
                     </p>
                 </div>
             </div>
@@ -286,9 +289,74 @@
                     </div>
 
                     {{-- Action --}}
-                    <a href="{{ route('admin.trips.index') }}"
+                    <a href="{{ route('admin.trips.index', ['trip_id' => $ht->id, 'month' => \Carbon\Carbon::parse($ht->departure_date)->format('Y-m')]) }}"
                        class="mt-auto w-full text-center text-xs font-bold py-2 px-3 rounded-lg border border-teal-700 text-teal-700 bg-white hover:bg-teal-700 hover:text-white transition no-underline">
                         Edit Detail Trip →
+                    </a>
+                </div>
+            @endforeach
+
+            @foreach ($h1Rentals as $hr)
+                @php
+                    $hasUnit = $hr->vehicleUnit !== null;
+                    $hasPickup = !empty($hr->pickup_location);
+                @endphp
+                <div class="bg-white rounded-xl border border-slate-200 p-4 flex flex-col gap-3 hover:border-teal-700 transition">
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0">
+                            <div class="font-extrabold text-sm text-slate-900 truncate">
+                                {{ $hr->vehicle?->name ?? $hr->selected_armada ?? 'Sewa Armada' }}
+                            </div>
+                            <div class="text-[11px] text-slate-500 mt-0.5 font-mono">
+                                #{{ $hr->booking_code }} · {{ $hr->customer_name }}
+                            </div>
+                        </div>
+                        <span class="shrink-0 inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-white">
+                            Sewa Armada
+                        </span>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-2 text-center">
+                        <div class="rounded-lg bg-slate-100 px-2 py-2">
+                            <div class="font-extrabold text-base text-slate-900">{{ $hr->pax }}</div>
+                            <div class="text-[10px] text-slate-600 font-semibold">Pax</div>
+                        </div>
+                        <div class="rounded-lg bg-slate-100 px-2 py-2">
+                            <div class="font-extrabold text-base text-slate-900">{{ max(1, (int) ($hr->duration ?? 1)) }}</div>
+                            <div class="text-[10px] text-slate-600 font-semibold">Hari</div>
+                        </div>
+                        <div class="rounded-lg bg-slate-100 px-2 py-2">
+                            <div class="font-extrabold text-sm {{ $hr->pickup_details ? 'text-teal-700' : 'text-rose-600' }}">
+                                {{ $hr->pickup_details ?: '—' }}
+                            </div>
+                            <div class="text-[10px] text-slate-600 font-semibold">Jam</div>
+                        </div>
+                    </div>
+
+                    <div class="space-y-1.5 text-xs">
+                        <div class="flex items-center gap-2 {{ $hasUnit ? 'text-emerald-700' : 'text-rose-600' }}">
+                            @if ($hasUnit)
+                                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                                <span class="font-semibold">Plat: {{ $hr->vehicleUnit->plate_number }}</span>
+                            @else
+                                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/></svg>
+                                <span class="font-semibold">Unit belum ditentukan</span>
+                            @endif
+                        </div>
+                        <div class="flex items-center gap-2 {{ $hasPickup ? 'text-emerald-700' : 'text-amber-700' }}">
+                            @if ($hasPickup)
+                                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                                <span class="font-semibold truncate" title="{{ $hr->pickup_location }}">Jemput: {{ \Illuminate\Support\Str::limit($hr->pickup_location, 30) }}</span>
+                            @else
+                                <svg class="w-3.5 h-3.5 shrink-0 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 9v2m0 4h.01"/></svg>
+                                <span class="font-semibold text-amber-700">Lokasi jemput belum diisi</span>
+                            @endif
+                        </div>
+                    </div>
+
+                    <a href="{{ route('admin.bookings.show', $hr) }}"
+                       class="mt-auto w-full text-center text-xs font-bold py-2 px-3 rounded-lg border border-teal-700 text-teal-700 bg-white hover:bg-teal-700 hover:text-white transition no-underline">
+                        Lihat Detail Booking →
                     </a>
                 </div>
             @endforeach
@@ -332,6 +400,8 @@
                                     } catch (\Throwable $e) {
                                         $time = 'Pagi';
                                     }
+                                } elseif ($hb->pickup_details) {
+                                    $time = $hb->pickup_details . ' WIB';
                                 }
                                 $meeting = $hb->pickup_location ?: ($hb->trip?->meeting_point ?: 'Titik Kumpul');
                                 $waText = "Halo Kak {$hb->customer_name}, pengingat perjalanan dari D'Java Tour & Travel: trip {$tripTitle} (Booking #{$hb->booking_code}) dijadwalkan berangkat BESOK jam {$time}. Titik kumpul: {$meeting}. Armada: {$plate}. Mohon hadir 15 menit sebelum keberangkatan. Sampai jumpa besok!";
@@ -343,7 +413,7 @@
                                     <div class="text-[10px] text-slate-500">#{{ $hb->booking_code }}</div>
                                 </td>
                                 <td class="py-2.5 px-4 text-slate-700">
-                                    {{ $hb->trip?->package?->name ?? $hb->trip?->batch_name ?? '-' }}
+                                    {{ $hb->trip?->package?->name ?? $hb->trip?->batch_name ?? ($hb->vehicle?->name ?? $hb->selected_armada ?? '-') }}
                                 </td>
                                 <td class="py-2.5 px-4 text-center font-bold text-slate-900">{{ $hb->pax }}</td>
                                 <td class="py-2.5 px-4 text-slate-600">{{ $hb->customer_phone ?? '-' }}</td>
@@ -381,7 +451,7 @@
             </span>
             <div>
                 <h3 class="text-xs font-bold text-slate-900 flex items-center gap-2">
-                    <span>🔔 Monitor Keberangkatan H-1</span>
+                    <span>Monitor Keberangkatan H-1</span>
                     <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Operasional Terkendali</span>
                 </h3>
                 <p class="text-[11px] text-slate-500 mt-0.5">
@@ -555,10 +625,7 @@
                         </span>
                         <h4 class="text-xs font-extrabold text-teal-950 uppercase tracking-wide">Status Cuaca Maritim BMKG</h4>
                     </div>
-                    <span class="flex h-2 w-2 relative">
-                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                        <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-                    </span>
+                    <span class="inline-flex rounded-full h-2 w-2 bg-emerald-600"></span>
                 </div>
                 <p class="text-xs text-teal-900 leading-relaxed">
                     Perairan Jepara - Karimunjawa terpantau <strong>Kondisi Aman</strong> (Tinggi gelombang: <strong>&lt;0.75m</strong>). Seluruh penyeberangan KMP Siginjai &amp; Express Bahari normal beroperasi.
