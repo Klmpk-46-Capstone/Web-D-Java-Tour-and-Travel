@@ -86,13 +86,16 @@ class InvoiceService
             ? $booking->created_at->translatedFormat('d F Y')
             : '-';
 
-        $travelDate = $trip?->departure_date
-            ? Carbon::parse($trip->departure_date)
+        $travelDeparture = $booking->travel_departure_date;
+        $travelReturn = $booking->travel_return_date;
+
+        $travelDate = $travelDeparture
+            ? Carbon::parse($travelDeparture)
                 ->translatedFormat('d F Y')
             : '-';
 
-        if ($trip?->return_date) {
-            $travelDate .= ' - ' . Carbon::parse($trip->return_date)
+        if ($travelReturn) {
+            $travelDate .= ' - ' . Carbon::parse($travelReturn)
                 ->translatedFormat('d F Y');
         }
 

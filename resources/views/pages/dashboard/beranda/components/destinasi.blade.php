@@ -5,21 +5,13 @@
 
 <section class="py-6 pb-10 md:py-8 md:pb-12" id="destinasi">
     <div class="container mx-auto px-4">
-        <div class="mb-5 flex flex-col items-start gap-2 md:mb-7 md:flex-row md:items-end md:justify-between md:gap-7">
-            <div>
-                <span class="mb-1.5 block text-xs font-extrabold uppercase tracking-wider text-teal-700">
-                    {{ $isSearchResult ? 'HASIL PENCARIAN' : 'KURASI LANSKAP' }}
-                </span>
-                <h2 class="m-0 text-3xl leading-tight tracking-tight md:text-4xl">
-                    {{ $isSearchResult ? 'Paket Wisata Ditemukan' : 'Destinasi Pilihan' }}
-                </h2>
-            </div>
-
-            <p class="mb-0 mt-0 max-w-md text-sm leading-relaxed text-slate-500 md:mb-0.5">
-                {{ $isSearchResult
-                    ? 'Paket yang cocok dengan kata kunci, rute, tanggal, dan kapasitas pilihan Anda.'
-                    : 'Temukan destinasi wisata untuk rencana perjalanan yang lebih mudah dan terarah.' }}
-            </p>
+        <div class="mb-5 md:mb-7">
+            <span class="mb-1.5 block text-xs font-extrabold uppercase tracking-wider text-teal-700">
+                {{ $isSearchResult ? 'HASIL PENCARIAN' : 'KURASI LANSKAP' }}
+            </span>
+            <h2 class="m-0 text-3xl leading-tight tracking-tight md:text-4xl">
+                {{ $isSearchResult ? 'Paket Wisata Ditemukan' : 'Destinasi Pilihan' }}
+            </h2>
         </div>
 
         <div class="grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-6 xl:grid-cols-4">

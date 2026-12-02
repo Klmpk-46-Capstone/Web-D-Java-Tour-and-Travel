@@ -155,7 +155,7 @@ class ProfileController extends Controller
     private function getUpcomingBooking(User $user): ?object
     {
         $booking = DB::table('bookings as b')
-            ->join('trips as t', 't.id', '=', 'b.trip_id')
+            ->leftJoin('trips as t', 't.id', '=', 'b.trip_id')
             ->leftJoin('packages as p', 'p.id', '=', 'b.package_id')
             ->where(function ($query) use ($user) {
                 $query->where('b.user_id', $user->id)
@@ -164,7 +164,8 @@ class ProfileController extends Controller
                             ->where('b.customer_email', $user->email);
                     });
             })
-            ->whereDate('t.departure_date', '>=', today())
+            ->whereNotNull('b.package_id')
+            ->whereRaw('DATE(COALESCE(t.departure_date, b.private_departure_date)) >= ?', [today()->toDateString()])
             ->whereNotIn('b.booking_status', [
                 'cancelled',
                 'canceled',
@@ -174,12 +175,12 @@ class ProfileController extends Controller
                 'b.booking_code',
                 'b.pax',
                 'b.booking_status',
-                't.departure_date',
+                DB::raw('COALESCE(t.departure_date, b.private_departure_date) as departure_date'),
                 't.driver_name',
                 'p.name as package_name',
                 'p.image_url',
             ])
-            ->orderBy('t.departure_date')
+            ->orderByRaw('COALESCE(t.departure_date, b.private_departure_date) ASC')
             ->first();
 
         if ($booking) {

@@ -69,14 +69,14 @@
 
         $includes = [
             'Transportation as specified by the package',
-            'Driver or guide as specified by the package',
+            'Driver fee is already included in the package',
             'Travel plan according to the itinerary',
             'Departure information from the operator',
         ];
 
         $excludes = [
             'Personal expenses outside the package',
-            'Additional costs not listed',
+            'Tour Guide (Optional separate add-on for Private Trip)',
             'Optional activities outside the itinerary',
         ];
     @endphp
@@ -167,14 +167,41 @@
 
     <script>
         document.addEventListener('DOMContentLoaded', function() {
-            const unitPrice = Number('{{ (float) ($package->price ?? 0) }}');
+            const sharingUnitPrice = Number('{{ (float) ($package->price ?? 0) }}');
+            const privateTiers = @json($package->getPrivatePriceTiers());
+            const tourGuideFee = Number('{{ (int) $package->getEffectiveTourGuideFee() }}');
+            const packageDurationDays = Math.max(1, Number('{{ (int) $package->durationInDays() }}'));
             const minimumPax = 1;
+            const privateMaxPax = 50;
             const dpRate = 30;
+            const baseBookingFormUrl = `{{ localized_route('booking.form', ['slug' => $package->slug]) }}`;
+
+            const tripTypeRadios = document.querySelectorAll('input[name="trip_type"]');
+            const tripTypeCardSharing = document.getElementById('tripTypeCardSharing');
+            const tripTypeCardPrivate = document.getElementById('tripTypeCardPrivate');
+            const sharingScheduleSection = document.getElementById('sharingScheduleSection');
+            const privateScheduleSection = document.getElementById('privateScheduleSection');
+            const privateTourGuideSection = document.getElementById('privateTourGuideSection');
+
+            const priceModeLabel = document.getElementById('priceModeLabel');
+            const displayUnitPrice = document.getElementById('displayUnitPrice');
+            const priceSubnote = document.getElementById('priceSubnote');
+            const displayDpPerPax = document.getElementById('displayDpPerPax');
 
             const tripSelect = document.getElementById('trip_id');
+            const privateDepartureInput = document.getElementById('private_departure_date');
+            const privateReturnInput = document.getElementById('private_return_date');
+            const includeTourGuideCheckbox = document.getElementById('include_tour_guide');
+            const privateTierChips = document.querySelectorAll('.private-tier-chip');
+
             const paxInput = document.getElementById('inputPax');
             const decreaseButton = document.getElementById('decreasePax');
             const increaseButton = document.getElementById('increasePax');
+            const paxHintNote = document.getElementById('paxHintNote');
+
+            const displayPackageSubtotal = document.getElementById('displayPackageSubtotal');
+            const summaryTourGuideRow = document.getElementById('summaryTourGuideRow');
+            const summaryGrandTotalRow = document.getElementById('summaryGrandTotalRow');
             const totalDisplay = document.getElementById('displayTotal');
             const dpDisplay = document.getElementById('displayDP');
             const remainingDisplay = document.getElementById('displayRemaining');
@@ -188,9 +215,8 @@
             const paxLimitMessage = document.getElementById('paxLimitMessage');
             const liveQuotaAlert = document.getElementById('liveQuotaAlert');
             const liveQuotaAlertText = document.getElementById('liveQuotaAlertText');
-            const btnBookingBtn = document.getElementById('btnBookingForm') || document.getElementById(
-                'btnOpenBookingModal');
-            const btnBookingText = document.getElementById('btnBookingText');
+            const btnBookingBtn = document.getElementById('continueToBookingForm') || document.getElementById('btnBookingForm');
+            const btnBookingText = document.getElementById('continueBookingBtnText') || document.getElementById('btnBookingText');
             const bookingModal = document.getElementById('bookingModal');
             const btnCloseModal = document.getElementById('btnCloseModal');
             const btnCancelModal = document.getElementById('btnCancelModal');
@@ -199,11 +225,50 @@
                 return;
             }
 
-            function formatRupiah(value) {
-                return 'Rp ' + Math.round(value).toLocaleString('en-US');
+            function formatNumber(value) {
+                return Math.round(value).toLocaleString('en-US');
             }
 
-            // Dapatkan info trip yang saat ini dipilih
+            function formatRupiah(value) {
+                return 'Rp ' + formatNumber(value);
+            }
+
+            function getSelectedTripType() {
+                const checked = document.querySelector('input[name="trip_type"]:checked');
+                return checked ? checked.value : 'sharing';
+            }
+
+            function getPrivatePriceForPax(pax) {
+                const safePax = Math.max(1, pax);
+                for (const tier of privateTiers) {
+                    const min = Number(tier.min_pax) || 1;
+                    const max = tier.max_pax === null || tier.max_pax === undefined || tier.max_pax === '' ? null : Number(tier.max_pax);
+                    if (safePax >= min && (max === null || safePax <= max)) {
+                        return { price: Number(tier.price) || sharingUnitPrice, label: (tier.label || '').replace('Orang', 'Pax') };
+                    }
+                }
+                const lastTier = privateTiers[privateTiers.length - 1];
+                return lastTier
+                    ? { price: Number(lastTier.price) || sharingUnitPrice, label: (lastTier.label || '').replace('Orang', 'Pax') }
+                    : { price: sharingUnitPrice, label: '' };
+            }
+
+            function highlightActivePrivateTier(pax) {
+                privateTierChips.forEach((chip) => {
+                    const min = Number(chip.dataset.minPax) || 1;
+                    const maxRaw = chip.dataset.maxPax;
+                    const max = maxRaw === '' || maxRaw === undefined ? null : Number(maxRaw);
+                    const isMatch = pax >= min && (max === null || pax <= max);
+
+                    chip.classList.toggle('border-teal-600', isMatch);
+                    chip.classList.toggle('bg-teal-50', isMatch);
+                    chip.classList.toggle('ring-1', isMatch);
+                    chip.classList.toggle('ring-teal-600', isMatch);
+                    chip.classList.toggle('border-slate-200', !isMatch);
+                    chip.classList.toggle('bg-white', !isMatch);
+                });
+            }
+
             function getSelectedTripInfo() {
                 if (!tripSelect || tripSelect.selectedIndex < 0) {
                     return {
@@ -242,8 +307,24 @@
                 };
             }
 
-            // Perbarui tampilan badge kuota & batas max pax
+            function setBookingButtonState(disabled, label) {
+                if (!btnBookingBtn) return;
+                btnBookingBtn.classList.toggle('pointer-events-none', disabled);
+                btnBookingBtn.classList.toggle('opacity-50', disabled);
+                btnBookingBtn.classList.toggle('cursor-not-allowed', disabled);
+                if (btnBookingText && label) {
+                    btnBookingText.textContent = label;
+                }
+            }
+
             function updateQuotaDisplay(tripInfo) {
+                if (getSelectedTripType() === 'private') {
+                    if (maxPaxText) maxPaxText.textContent = privateMaxPax;
+                    paxInput.max = privateMaxPax;
+                    setBookingButtonState(false, 'Continue to Booking Form');
+                    return;
+                }
+
                 const quota = tripInfo.quota;
 
                 if (maxPaxText) {
@@ -288,48 +369,127 @@
                     }
                 }
 
-                // Jika kuota kosong, disable tombol booking
-                if (btnBookingBtn && btnBookingText) {
-                    if (quota <= 0) {
-                        btnBookingBtn.classList.add('pointer-events-none', 'opacity-50', 'cursor-not-allowed');
-                        btnBookingText.textContent = 'This Schedule Is Fully Booked';
-                    } else {
-                        btnBookingBtn.classList.remove('pointer-events-none', 'opacity-50', 'cursor-not-allowed');
-                        btnBookingText.textContent = 'Continue to Booking Form';
-                        if (tripInfo.id) {
-                            btnBookingBtn.href =
-                                `{{ localized_route('booking.form', ['slug' => $package->slug]) }}?trip_id=${tripInfo.id}`;
-                        }
+                if (quota <= 0) {
+                    setBookingButtonState(true, 'This Schedule Is Fully Booked');
+                } else {
+                    setBookingButtonState(false, 'Continue to Booking Form');
+                    if (btnBookingBtn && tripInfo.id) {
+                        const url = new URL(baseBookingFormUrl, window.location.origin);
+                        url.searchParams.set('trip_type', 'sharing');
+                        url.searchParams.set('trip_id', tripInfo.id);
+                        url.searchParams.set('pax', paxInput.value || '1');
+                        btnBookingBtn.href = url.toString();
                     }
                 }
             }
 
+            function syncTripTypeUI() {
+                const isPrivate = getSelectedTripType() === 'private';
+
+                if (tripTypeCardSharing && tripTypeCardPrivate) {
+                    tripTypeCardSharing.classList.toggle('border-teal-600', !isPrivate);
+                    tripTypeCardSharing.classList.toggle('bg-teal-50/70', !isPrivate);
+                    tripTypeCardSharing.classList.toggle('border-slate-200', isPrivate);
+                    tripTypeCardSharing.classList.toggle('bg-white', isPrivate);
+
+                    tripTypeCardPrivate.classList.toggle('border-teal-600', isPrivate);
+                    tripTypeCardPrivate.classList.toggle('bg-teal-50/70', isPrivate);
+                    tripTypeCardPrivate.classList.toggle('border-slate-200', !isPrivate);
+                    tripTypeCardPrivate.classList.toggle('bg-white', !isPrivate);
+                }
+
+                if (sharingScheduleSection) sharingScheduleSection.classList.toggle('hidden', isPrivate);
+                if (privateScheduleSection) privateScheduleSection.classList.toggle('hidden', !isPrivate);
+                if (privateTourGuideSection) privateTourGuideSection.classList.toggle('hidden', !isPrivate);
+
+                if (tripSelect) tripSelect.required = !isPrivate;
+                if (privateDepartureInput) privateDepartureInput.required = isPrivate;
+                if (privateReturnInput) privateReturnInput.required = isPrivate;
+
+                if (paxHintNote) {
+                    paxHintNote.textContent = isPrivate
+                        ? 'Lower rate per person for larger groups.'
+                        : 'Adjusted to the admin trip quota.';
+                }
+
+                if (isPrivate && (Number.parseInt(paxInput.value, 10) || 0) < 1) {
+                    paxInput.value = 1;
+                }
+
+                hidePaxWarning();
+                if (liveQuotaAlert) liveQuotaAlert.classList.add('hidden');
+
+                updateQuotaDisplay(getSelectedTripInfo());
+                calculateTotal();
+            }
+
             function calculateTotal() {
-                const tripInfo = getSelectedTripInfo();
-                const maxQuota = tripInfo.quota;
+                const isPrivate = getSelectedTripType() === 'private';
+                const maxQuota = isPrivate ? privateMaxPax : getSelectedTripInfo().quota;
 
                 let pax = Number.parseInt(paxInput.value, 10);
-
                 if (!Number.isFinite(pax) || pax < minimumPax) {
                     pax = minimumPax;
                 }
 
                 if (maxQuota > 0 && pax > maxQuota) {
                     pax = maxQuota;
-                    showPaxWarning('Number of participants adjusted to the maximum quota (' + maxQuota + ' seats).');
+                    showPaxWarning(isPrivate
+                        ? `Maximum Private Trip group size per booking is ${maxQuota} pax.`
+                        : `Number of participants adjusted to the maximum quota (${maxQuota} seats).`);
                 } else if (pax <= maxQuota) {
                     hidePaxWarning();
                 }
 
-                if (maxQuota <= 0) {
+                if (!isPrivate && maxQuota <= 0) {
                     pax = 0;
                 }
 
                 paxInput.value = pax;
 
-                const total = unitPrice * pax;
-                const dp = total * dpRate / 100;
+                let activeUnitPrice = sharingUnitPrice;
+                let tierLabel = '';
+                if (isPrivate) {
+                    const tierInfo = getPrivatePriceForPax(Math.max(1, pax));
+                    activeUnitPrice = tierInfo.price;
+                    tierLabel = tierInfo.label;
+                    highlightActivePrivateTier(Math.max(1, pax));
+                }
+
+                const useGuide = isPrivate && Boolean(includeTourGuideCheckbox?.checked);
+                const appliedGuideFee = useGuide ? tourGuideFee : 0;
+
+                const packageSubtotal = activeUnitPrice * pax;
+                const total = packageSubtotal + appliedGuideFee;
+                const dp = Math.round(total * dpRate / 100);
                 const remaining = total - dp;
+
+                if (priceModeLabel) {
+                    priceModeLabel.textContent = isPrivate
+                        ? `Private Trip Price (${tierLabel || (pax + ' Pax')})`
+                        : 'Sharing Trip Price';
+                }
+                if (displayUnitPrice) {
+                    displayUnitPrice.textContent = formatNumber(activeUnitPrice);
+                }
+                if (priceSubnote) {
+                    priceSubnote.textContent = isPrivate
+                        ? 'Private group • Driver included • Optional Tour Guide'
+                        : 'All-in • Driver included • Price per participant';
+                }
+                if (displayDpPerPax) {
+                    displayDpPerPax.textContent = formatRupiah(Math.round(activeUnitPrice * dpRate / 100));
+                }
+
+                if (displayPackageSubtotal) {
+                    displayPackageSubtotal.textContent = formatRupiah(packageSubtotal);
+                }
+                if (summaryTourGuideRow) {
+                    summaryTourGuideRow.classList.toggle('hidden', !useGuide);
+                }
+                if (summaryGrandTotalRow) {
+                    summaryGrandTotalRow.classList.toggle('hidden', !useGuide);
+                }
 
                 totalDisplay.textContent = formatRupiah(total);
                 dpDisplay.textContent = formatRupiah(dp);
@@ -339,8 +499,8 @@
                     summaryPax.textContent = pax;
                 }
 
-                decreaseButton.disabled = pax <= minimumPax || maxQuota <= 0;
-                increaseButton.disabled = pax >= maxQuota || maxQuota <= 0;
+                decreaseButton.disabled = pax <= minimumPax || (!isPrivate && maxQuota <= 0);
+                increaseButton.disabled = pax >= maxQuota || (!isPrivate && maxQuota <= 0);
 
                 decreaseButton.classList.toggle('opacity-40', decreaseButton.disabled);
                 increaseButton.classList.toggle('opacity-40', increaseButton.disabled);
@@ -359,7 +519,32 @@
                 }
             }
 
-            // Event saat pilihan tanggal berubah
+            tripTypeRadios.forEach((radio) => {
+                radio.addEventListener('change', syncTripTypeUI);
+            });
+
+            if (includeTourGuideCheckbox) {
+                includeTourGuideCheckbox.addEventListener('change', calculateTotal);
+            }
+
+            if (privateDepartureInput && privateReturnInput) {
+                privateDepartureInput.addEventListener('change', function() {
+                    if (!privateDepartureInput.value) return;
+                    privateReturnInput.min = privateDepartureInput.value;
+
+                    const dep = new Date(privateDepartureInput.value + 'T00:00:00');
+                    const curRet = privateReturnInput.value ? new Date(privateReturnInput.value + 'T00:00:00') : null;
+                    if (!curRet || curRet < dep) {
+                        const suggestedRet = new Date(dep);
+                        suggestedRet.setDate(suggestedRet.getDate() + (packageDurationDays - 1));
+                        const yyyy = suggestedRet.getFullYear();
+                        const mm = String(suggestedRet.getMonth() + 1).padStart(2, '0');
+                        const dd = String(suggestedRet.getDate()).padStart(2, '0');
+                        privateReturnInput.value = `${yyyy}-${mm}-${dd}`;
+                    }
+                });
+            }
+
             if (tripSelect) {
                 tripSelect.addEventListener('change', function() {
                     const info = getSelectedTripInfo();
@@ -384,7 +569,6 @@
                 });
             }
 
-            // Tombol Kurang (-)
             decreaseButton.addEventListener('click', function() {
                 const currentVal = Number.parseInt(paxInput.value, 10) || 1;
                 if (currentVal > minimumPax) {
@@ -394,15 +578,15 @@
                 }
             });
 
-            // Tombol Tambah (+)
             increaseButton.addEventListener('click', function() {
-                const tripInfo = getSelectedTripInfo();
-                const maxQuota = tripInfo.quota;
+                const isPrivate = getSelectedTripType() === 'private';
+                const maxQuota = isPrivate ? privateMaxPax : getSelectedTripInfo().quota;
                 const currentVal = Number.parseInt(paxInput.value, 10) || 1;
 
                 if (currentVal >= maxQuota) {
-                    showPaxWarning('The maximum number of participants for this date is ' + maxQuota +
-                        ' seats (based on the remaining quota set in admin).');
+                    showPaxWarning(isPrivate
+                        ? `Maximum group size per booking is ${maxQuota} pax.`
+                        : `The maximum number of participants for this date is ${maxQuota} seats (based on the remaining quota set in admin).`);
                 } else {
                     paxInput.value = currentVal + 1;
                     hidePaxWarning();
@@ -411,11 +595,13 @@
             });
 
             paxInput.addEventListener('input', function() {
-                const tripInfo = getSelectedTripInfo();
+                const isPrivate = getSelectedTripType() === 'private';
+                const maxQuota = isPrivate ? privateMaxPax : getSelectedTripInfo().quota;
                 const val = Number.parseInt(paxInput.value, 10);
-                if (val > tripInfo.quota) {
-                    showPaxWarning('Number of participants exceeds the remaining quota (' + tripInfo.quota +
-                        ' seats). Automatically limited to ' + tripInfo.quota + ' pax.');
+                if (val > maxQuota) {
+                    showPaxWarning(isPrivate
+                        ? `Maximum Private Trip size is ${maxQuota} pax.`
+                        : `Number of participants exceeds the remaining quota (${maxQuota} seats). Automatically limited to ${maxQuota} pax.`);
                 } else {
                     hidePaxWarning();
                 }
@@ -424,9 +610,44 @@
 
             paxInput.addEventListener('change', calculateTotal);
 
-            // Handler Tombol Lanjut ke Formulir Booking dengan Pengecekan Kuota Realtime
             if (btnBookingBtn) {
                 btnBookingBtn.addEventListener('click', function(e) {
+                    const tripType = getSelectedTripType();
+                    const requestedPax = Number.parseInt(paxInput.value, 10) || 1;
+
+                    if (tripType === 'private') {
+                        e.preventDefault();
+                        const depDate = privateDepartureInput?.value;
+                        const retDate = privateReturnInput?.value;
+
+                        if (!depDate || !retDate) {
+                            alert('Please select Departure Date and Return Date for your Private Trip first.');
+                            (!depDate ? privateDepartureInput : privateReturnInput)?.focus();
+                            return;
+                        }
+
+                        if (retDate < depDate) {
+                            alert('Return Date cannot be earlier than Departure Date.');
+                            privateReturnInput?.focus();
+                            return;
+                        }
+
+                        if (requestedPax < 1) {
+                            alert('Minimum number of participants is 1.');
+                            paxInput.focus();
+                            return;
+                        }
+
+                        const targetUrl = new URL(baseBookingFormUrl, window.location.origin);
+                        targetUrl.searchParams.set('trip_type', 'private');
+                        targetUrl.searchParams.set('private_departure_date', depDate);
+                        targetUrl.searchParams.set('private_return_date', retDate);
+                        targetUrl.searchParams.set('pax', String(requestedPax));
+                        targetUrl.searchParams.set('include_tour_guide', includeTourGuideCheckbox?.checked ? '1' : '0');
+                        window.location.href = targetUrl.toString();
+                        return;
+                    }
+
                     const tripInfo = getSelectedTripInfo();
 
                     if (!tripInfo.id) {
@@ -444,16 +665,13 @@
 
                     e.preventDefault();
 
-                    // Tampilkan status loading ringan
                     if (btnBookingText) btnBookingText.textContent = 'Checking seat availability...';
 
-                    const requestedPax = Number.parseInt(paxInput.value, 10) || 1;
-                    const targetUrl = new URL(btnBookingBtn.href ||
-                        `{{ localized_route('booking.form', ['slug' => $package->slug]) }}`);
+                    const targetUrl = new URL(baseBookingFormUrl, window.location.origin);
+                    targetUrl.searchParams.set('trip_type', 'sharing');
                     targetUrl.searchParams.set('trip_id', tripInfo.id);
                     targetUrl.searchParams.set('pax', requestedPax);
 
-                    // Cek kuota langsung ke backend untuk mengantisipasi race condition
                     if (tripInfo.checkUrl) {
                         fetch(tripInfo.checkUrl)
                             .then(response => {
@@ -461,12 +679,9 @@
                                 return response.json();
                             })
                             .then(data => {
-                                if (btnBookingText) btnBookingText.textContent =
-                                    'Continue to Booking Form';
+                                if (btnBookingText) btnBookingText.textContent = 'Continue to Booking Form';
 
                                 const liveSeats = data.remaining_seats;
-
-                                // Update data-quota pada option agar sinkron
                                 const opt = tripSelect.options[tripSelect.selectedIndex];
                                 if (opt) {
                                     opt.dataset.quota = liveSeats;
@@ -481,7 +696,6 @@
                                     checkUrl: tripInfo.checkUrl
                                 });
 
-                                // Skenario 1: Kuota tiba-tiba habis oleh bookingan user lain
                                 if (liveSeats <= 0) {
                                     if (liveQuotaAlert && liveQuotaAlertText) {
                                         liveQuotaAlert.classList.remove('hidden');
@@ -493,7 +707,6 @@
                                     return;
                                 }
 
-                                // Skenario 2: Kuota berkurang dan lebih sedikit dari permintaan pax
                                 if (liveSeats < requestedPax) {
                                     if (liveQuotaAlert && liveQuotaAlertText) {
                                         liveQuotaAlert.classList.remove('hidden');
@@ -506,14 +719,11 @@
                                     return;
                                 }
 
-                                // Skenario 3: Kuota aman, redirect ke formulir booking
                                 if (liveQuotaAlert) liveQuotaAlert.classList.add('hidden');
                                 window.location.href = targetUrl.toString();
                             })
                             .catch(() => {
-                                // Fallback jika offline / fetch gagal
-                                if (btnBookingText) btnBookingText.textContent =
-                                    'Continue to Booking Form';
+                                if (btnBookingText) btnBookingText.textContent = 'Continue to Booking Form';
                                 window.location.href = targetUrl.toString();
                             });
                     } else {
@@ -523,48 +733,20 @@
                 });
             }
 
-            function openBookingModal(tripInfo) {
-                const modalSummaryDate = document.getElementById('modalSummaryDate');
-                const modalSummaryPax = document.getElementById('modalSummaryPax');
-                const modalSummaryArmada = document.getElementById('modalSummaryArmada');
-                const modalSummaryDP = document.getElementById('modalSummaryDP');
-                const inputArmada = document.getElementById('inputArmada');
-
-                if (modalSummaryDate) modalSummaryDate.textContent = tripInfo.formattedDate || 'Selected Date';
-                if (modalSummaryPax) modalSummaryPax.textContent = paxInput.value + ' Pax';
-                if (modalSummaryArmada) modalSummaryArmada.textContent = inputArmada?.value
-                    || tripInfo.vehicleName
-                    || 'Vehicle according to schedule';
-                if (modalSummaryDP) modalSummaryDP.textContent = dpDisplay.textContent;
-
-                if (bookingModal) {
-                    bookingModal.classList.remove('hidden');
-                    bookingModal.classList.add('flex');
-                }
-            }
-
-            function closeBookingModal() {
-                if (bookingModal) {
+            if (btnCloseModal && bookingModal) {
+                btnCloseModal.addEventListener('click', () => {
                     bookingModal.classList.add('hidden');
                     bookingModal.classList.remove('flex');
-                }
+                });
             }
-
-            if (btnCloseModal) btnCloseModal.addEventListener('click', closeBookingModal);
-            if (btnCancelModal) btnCancelModal.addEventListener('click', closeBookingModal);
-
-            if (bookingModal) {
-                bookingModal.addEventListener('click', function(e) {
-                    if (e.target === bookingModal) {
-                        closeBookingModal();
-                    }
+            if (btnCancelModal && bookingModal) {
+                btnCancelModal.addEventListener('click', () => {
+                    bookingModal.classList.add('hidden');
+                    bookingModal.classList.remove('flex');
                 });
             }
 
-            // Inisialisasi awal saat halaman pertama kali dibuka
-            const initialTripInfo = getSelectedTripInfo();
-            updateQuotaDisplay(initialTripInfo);
-            calculateTotal();
+            syncTripTypeUI();
         });
     </script>
 </body>

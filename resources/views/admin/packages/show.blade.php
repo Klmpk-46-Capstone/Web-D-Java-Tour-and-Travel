@@ -67,8 +67,25 @@
                         <span class="text-xs font-extrabold text-slate-800">{{ $package->duration }}</span>
                     </div>
                     <div>
-                        <span class="block text-[11px] font-bold text-slate-400 uppercase">Harga / Pax</span>
+                        <span class="block text-[11px] font-bold text-slate-400 uppercase">Harga Sharing / Pax</span>
                         <span class="text-sm font-black text-teal-700">Rp {{ number_format($package->price, 0, ',', '.') }}</span>
+                    </div>
+                </div>
+
+                <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-3.5 space-y-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Skema Harga Private Trip &amp; Add-on</span>
+                        <span class="text-[11px] font-bold text-teal-800 bg-teal-50 px-2.5 py-0.5 rounded-full border border-teal-200">
+                            Add-on Tour Guide: Rp {{ number_format($package->getEffectiveTourGuideFee(), 0, ',', '.') }}
+                        </span>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        @foreach ($package->getPrivatePriceTiers() as $tier)
+                            <span class="inline-flex items-center gap-1.5 rounded-lg bg-white border border-slate-200 px-2.5 py-1 text-[11px] font-bold text-slate-700">
+                                <span class="text-slate-500">{{ $tier['label'] }}:</span>
+                                <span class="text-teal-800">Rp {{ number_format($tier['price'], 0, ',', '.') }}/pax</span>
+                            </span>
+                        @endforeach
                     </div>
                 </div>
 

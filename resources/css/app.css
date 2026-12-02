@@ -7,3 +7,34 @@
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
 }
+
+@keyframes featured-marquee-scroll {
+    0% {
+        transform: translate3d(0, 0, 0);
+    }
+    100% {
+        transform: translate3d(-50%, 0, 0);
+    }
+}
+
+.featured-marquee-viewport {
+    position: relative;
+    overflow: hidden;
+    width: 100%;
+    padding-top: 0.25rem;
+    padding-bottom: 0.75rem;
+}
+
+.featured-marquee-track {
+    display: flex;
+    flex-wrap: nowrap;
+    width: max-content;
+    will-change: transform;
+    animation: featured-marquee-scroll var(--marquee-duration, 28s) linear infinite;
+}
+
+.featured-marquee-viewport:hover .featured-marquee-track,
+.featured-marquee-viewport:focus-within .featured-marquee-track,
+.featured-marquee-viewport.is-paused .featured-marquee-track {
+    animation-play-state: paused;
+}

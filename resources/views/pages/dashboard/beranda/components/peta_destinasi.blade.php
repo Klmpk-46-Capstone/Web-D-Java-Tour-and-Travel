@@ -4,6 +4,21 @@
     $whatsappNumber = preg_replace('/\D+/', '', $rawWhatsapp);
 
     $defaultDestinations = [
+        'madakaripura' => [
+            'id' => 'madakaripura',
+            'name' => 'Air Terjun Madakaripura',
+            'name_en' => 'Madakaripura Waterfall',
+            'area' => 'Lumbang, Probolinggo',
+            'area_en' => 'Lumbang, Probolinggo',
+            'badge' => 'Air Terjun Bersejarah',
+            'badge_en' => 'Historic Waterfall',
+            'description' => 'Air terjun megah setinggi 200 meter di kawasan Bromo Tengger Semeru yang terkenal dengan tirai air alami dan sejarah pertapaan Patih Gajah Mada.',
+            'description_en' => 'A majestic 200-meter waterfall in the Bromo Tengger Semeru area known for its natural curtain falls and historical heritage.',
+            'x' => 57.6,
+            'y' => 53.8,
+            'label_pos' => 'top',
+            'packages' => collect(),
+        ],
         'bromo' => [
             'id' => 'bromo',
             'name' => 'Gunung Bromo',
@@ -14,23 +29,8 @@
             'badge_en' => 'Mountain & Sunrise',
             'description' => 'Kawasan kaldera Bromo dengan lautan pasir legendaris, kawah aktif, dan panorama golden sunrise terbaik di Jawa Timur.',
             'description_en' => 'The Bromo caldera area featuring the legendary sea of sand, active crater, and the best golden sunrise view in East Java.',
-            'x' => 53,
-            'y' => 53.5,
-            'label_pos' => 'top',
-            'packages' => collect(),
-        ],
-        'tumpak_sewu' => [
-            'id' => 'tumpak_sewu',
-            'name' => 'Air Terjun Tumpak Sewu',
-            'name_en' => 'Tumpak Sewu Waterfall',
-            'area' => 'Pronojiwo, Lumajang',
-            'area_en' => 'Pronojiwo, Lumajang',
-            'badge' => 'Air Terjun Eksotis',
-            'badge_en' => 'Exotic Waterfall',
-            'description' => 'Air terjun tirai megah setinggi 120 meter di perbatasan Malang-Lumajang yang sering dijuluki Niagara-nya Indonesia.',
-            'description_en' => 'A magnificent 120-meter curtain waterfall on the border of Malang and Lumajang, often dubbed the Niagara of Indonesia.',
-            'x' => 55,
-            'y' => 70.5,
+            'x' => 53.2,
+            'y' => 55.6,
             'label_pos' => 'top',
             'packages' => collect(),
         ],
@@ -44,9 +44,39 @@
             'badge_en' => 'Blue Fire Phenomenon',
             'description' => 'Fenomena kawah asam terbesar di dunia dengan pancaran Blue Fire magis di tengah malam dan panorama danau toska alami.',
             'description_en' => 'The world\'s largest acidic crater lake phenomenon featuring magical blue fire at midnight and panoramic turquoise waters.',
-            'x' => 85.2,
-            'y' => 67.5,
-            'label_pos' => 'right',
+            'x' => 85.5,
+            'y' => 68.2,
+            'label_pos' => 'top',
+            'packages' => collect(),
+        ],
+        'gili_ketapang' => [
+            'id' => 'gili_ketapang',
+            'name' => 'Gili Ketapang',
+            'name_en' => 'Gili Ketapang Island',
+            'area' => 'Selat Madura, Probolinggo',
+            'area_en' => 'Madura Strait, Probolinggo',
+            'badge' => 'Snorkeling & Bahari',
+            'badge_en' => 'Snorkeling & Island',
+            'description' => 'Pulau eksotis di perairan utara Probolinggo dengan terumbu karang jernih, ikan nemo, dan spot snorkeling favorit.',
+            'description_en' => 'An exotic island north of Probolinggo featuring crystal-clear coral reefs, clownfish, and favorite snorkeling spots.',
+            'x' => 61.3,
+            'y' => 44.6,
+            'label_pos' => 'top',
+            'packages' => collect(),
+        ],
+        'tumpak_sewu' => [
+            'id' => 'tumpak_sewu',
+            'name' => 'Air Terjun Tumpak Sewu',
+            'name_en' => 'Tumpak Sewu Waterfall',
+            'area' => 'Pronojiwo, Lumajang',
+            'area_en' => 'Pronojiwo, Lumajang',
+            'badge' => 'Air Terjun Eksotis',
+            'badge_en' => 'Exotic Waterfall',
+            'description' => 'Air terjun tirai megah setinggi 120 meter di perbatasan Malang-Lumajang yang sering dijuluki Niagara-nya Indonesia.',
+            'description_en' => 'A magnificent 120-meter curtain waterfall on the border of Malang and Lumajang, often dubbed the Niagara of Indonesia.',
+            'x' => 54.8,
+            'y' => 71.5,
+            'label_pos' => 'top',
             'packages' => collect(),
         ],
     ];
@@ -80,8 +110,8 @@
 
                 <p class="m-0 text-xs sm:text-sm text-slate-500 max-w-xs sm:max-w-sm sm:text-right leading-relaxed">
                     {{ $isEn
-                        ? 'Click the destination points on the map to explore our best tour packages.'
-                        : 'Klik titik destinasi pada peta untuk menemukan pilihan paket wisata terbaik kami.' }}
+                        ? 'Hover or click any destination pin on the map (or quick select below) to view tour packages.'
+                        : 'Arahkan atau klik titik destinasi pada peta maupun pilihan cepat di bawah untuk melihat paket wisata.' }}
                 </p>
             </div>
 
@@ -115,24 +145,29 @@
 
                     <button
                         type="button"
-                        class="map-pin-btn absolute -translate-x-1/2 -translate-y-1/2 group z-20 cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#0D9488]/40 rounded-full select-none"
+                        id="map-pin-{{ $destKey }}"
+                        class="map-pin-btn absolute -translate-x-1/2 -translate-y-1/2 group z-20 hover:z-30 focus-visible:z-30 cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#0D9488]/50 rounded-full select-none"
                         style="left: {{ $posX }}%; top: {{ $posY }}%;"
                         data-destination="{{ $destKey }}"
-                        aria-label="{{ $destName }}"
+                        aria-label="{{ $destName }} ({{ $pkgCount }} {{ $isEn ? 'Packages' : 'Paket' }})"
+                        title="{{ $destName }}"
                     >
                         {{-- Subtle Pulse Ring --}}
-                        <span class="absolute -inset-1.5 sm:-inset-2 rounded-full bg-[#0D9488]/30 animate-ping pointer-events-none"></span>
+                        <span class="map-pin-pulse absolute -inset-1 sm:-inset-1.5 rounded-full bg-[#0D9488]/25 animate-ping pointer-events-none"></span>
 
-                        {{-- Solid Core Dot in #0D9488 with thin white ring --}}
-                        <span class="relative flex items-center justify-center w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full bg-[#0D9488] ring-2 ring-white shadow-md group-hover:scale-125 transition-transform duration-200">
-                            <span class="w-1.5 h-1.5 rounded-full bg-white"></span>
+                        {{-- Proportional Crisp Dot Marker --}}
+                        <span class="map-pin-dot relative flex items-center justify-center w-3 h-3 sm:w-3.5 sm:h-3.5 rounded-full bg-[#0D9488] ring-2 ring-white shadow-md group-hover:scale-125 group-hover:bg-teal-700 transition-all duration-200">
+                            <span class="w-1 h-1 rounded-full bg-white"></span>
                         </span>
 
-                        {{-- Compact Permanent Destination Label Pill with Hover Highlight --}}
-                        <span class="absolute {{ $labelClass }} pointer-events-auto whitespace-nowrap">
-                            <span class="inline-flex items-center gap-1 px-2 py-0.5 sm:px-2.5 sm:py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold tracking-tight bg-white/95 text-slate-800 shadow-xs border border-slate-200/90 group-hover:bg-[#0D9488] group-hover:text-white group-hover:border-[#0D9488] group-hover:scale-105 group-hover:shadow-md transition-all duration-200">
-                                <span class="w-1.5 h-1.5 rounded-full bg-[#0D9488] group-hover:bg-white transition-colors"></span>
+                        {{-- Clean Hover/Focus Tooltip (Never obstructs map text at rest) --}}
+                        <span class="map-pin-tooltip absolute {{ $labelClass }} pointer-events-none whitespace-nowrap opacity-0 scale-95 group-hover:opacity-100 group-hover:scale-100 group-focus-visible:opacity-100 group-focus-visible:scale-100 transition-all duration-150">
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold tracking-tight bg-slate-900/95 text-white shadow-lg border border-slate-700/60">
+                                <span class="w-1.5 h-1.5 rounded-full bg-teal-400"></span>
                                 <span>{{ $destName }}</span>
+                                <span class="px-1.5 py-0.2 rounded bg-white/15 text-[10px] font-extrabold text-teal-200">
+                                    {{ $pkgCount }}
+                                </span>
                             </span>
                         </span>
                     </button>
@@ -429,6 +464,26 @@
                 e.preventDefault();
                 const destKey = this.getAttribute('data-destination');
                 openDestinationModal(destKey);
+            });
+
+            btn.addEventListener('mouseenter', function () {
+                const destKey = this.getAttribute('data-destination');
+                const pin = document.getElementById('map-pin-' + destKey);
+                if (!pin) return;
+                pin.classList.add('z-30');
+                pin.querySelector('.map-pin-dot')?.classList.add('scale-125', 'bg-teal-700');
+                pin.querySelector('.map-pin-tooltip')?.classList.remove('opacity-0', 'scale-95');
+                pin.querySelector('.map-pin-tooltip')?.classList.add('opacity-100', 'scale-100');
+            });
+
+            btn.addEventListener('mouseleave', function () {
+                const destKey = this.getAttribute('data-destination');
+                const pin = document.getElementById('map-pin-' + destKey);
+                if (!pin) return;
+                pin.classList.remove('z-30');
+                pin.querySelector('.map-pin-dot')?.classList.remove('scale-125', 'bg-teal-700');
+                pin.querySelector('.map-pin-tooltip')?.classList.add('opacity-0', 'scale-95');
+                pin.querySelector('.map-pin-tooltip')?.classList.remove('opacity-100', 'scale-100');
             });
         });
 

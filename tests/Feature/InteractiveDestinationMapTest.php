@@ -32,9 +32,11 @@ class InteractiveDestinationMapTest extends TestCase
         $response->assertStatus(200);
         $response->assertSee('id="peta-destinasi"', false);
         $response->assertSee('peta-jawa-timur.png', false);
+        $response->assertSee('Air Terjun Madakaripura');
         $response->assertSee('Gunung Bromo');
-        $response->assertSee('Air Terjun Tumpak Sewu');
         $response->assertSee('Kawah Ijen');
+        $response->assertSee('Gili Ketapang');
+        $response->assertSee('Air Terjun Tumpak Sewu');
         $response->assertSee('map-destination-modal', false);
     }
 
@@ -44,8 +46,10 @@ class InteractiveDestinationMapTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertSee('id="peta-destinasi"', false);
+        $response->assertSee('Madakaripura Waterfall');
         $response->assertSee('Mount Bromo');
         $response->assertSee('Ijen Crater');
+        $response->assertSee('Gili Ketapang Island');
         $response->assertSee('Tumpak Sewu Waterfall');
     }
 
@@ -119,5 +123,43 @@ class InteractiveDestinationMapTest extends TestCase
         $this->assertTrue($oldPackage->matchesMapDestination('bromo'));
         $this->assertFalse($oldPackage->matchesMapDestination('tumpak_sewu'));
         $this->assertFalse($oldPackage->matchesMapDestination('ijen'));
+        $this->assertFalse($oldPackage->matchesMapDestination('madakaripura'));
+        $this->assertFalse($oldPackage->matchesMapDestination('gili_ketapang'));
+    }
+
+    public function test_admin_can_create_madakaripura_and_gili_ketapang_packages_and_sync_to_map(): void
+    {
+        $this->actingAs($this->superAdmin)->post(route('admin.packages.store'), [
+            'name' => 'Ekspedisi Tirai Madakaripura',
+            'category' => 'Mountain Trekking & Sunrise',
+            'route_type' => 'madakaripura',
+            'price' => 400000,
+            'is_active' => 1,
+            'itineraries' => [['title' => 'Air Terjun Madakaripura', 'description' => 'Trekking air terjun.']],
+        ])->assertRedirect(route('admin.packages.index'));
+
+        $this->actingAs($this->superAdmin)->post(route('admin.packages.store'), [
+            'name' => 'Snorkeling Pulau Gili Ketapang',
+            'category' => 'Wisata Bahari & Island Hopping',
+            'route_type' => 'gili_ketapang',
+            'price' => 350000,
+            'is_active' => 1,
+            'itineraries' => [['title' => 'Snorkeling Spot', 'description' => 'Snorkeling dan foto underwater.']],
+        ])->assertRedirect(route('admin.packages.index'));
+
+        $madakaripuraPkg = Package::where('route_type', 'madakaripura')->first();
+        $giliPkg = Package::where('route_type', 'gili_ketapang')->first();
+
+        $this->assertNotNull($madakaripuraPkg);
+        $this->assertNotNull($giliPkg);
+        $this->assertTrue($madakaripuraPkg->matchesMapDestination('madakaripura'));
+        $this->assertTrue($giliPkg->matchesMapDestination('gili_ketapang'));
+
+        $homeRes = $this->get('/');
+        $homeRes->assertOk()
+            ->assertSee('Ekspedisi Tirai Madakaripura')
+            ->assertSee('Snorkeling Pulau Gili Ketapang')
+            ->assertSee(route('packages.show', $madakaripuraPkg->slug), false)
+            ->assertSee(route('packages.show', $giliPkg->slug), false);
     }
 }

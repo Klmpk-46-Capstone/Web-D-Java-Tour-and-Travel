@@ -5,11 +5,8 @@
 @section('content')
 @php
     $serviceName = $booking->package?->name ?? $booking->selected_armada ?? $booking->vehicle?->name ?? 'Reservasi';
-    $travelDate = $booking->trip?->departure_date ?? $booking->rental_date;
-    $returnDate = $booking->trip?->return_date;
-    if (! $returnDate && $booking->rental_date && ($booking->duration ?? 1) > 1) {
-        $returnDate = \Illuminate\Support\Carbon::parse($booking->rental_date)->addDays($booking->duration - 1);
-    }
+    $travelDate = $booking->travel_departure_date;
+    $returnDate = $booking->travel_return_date;
 
     $plateNumber = $booking->vehicleUnit?->plate_number ?? $booking->trip?->vehicleUnit?->plate_number ?? '-';
 
@@ -90,6 +87,18 @@
                     <div class="rounded-xl bg-slate-50 p-3.5 border border-slate-200">
                         <div class="text-slate-500 font-semibold">Layanan</div>
                         <div class="text-sm font-extrabold text-slate-900 mt-1">{{ $serviceName }}</div>
+                        @if ($booking->package_id)
+                            <div class="mt-1 flex flex-wrap items-center gap-1.5">
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold {{ $booking->isPrivateTrip() ? 'bg-teal-700 text-white' : 'bg-teal-50 text-teal-800 border border-teal-200' }}">
+                                    {{ $booking->trip_type_label }}
+                                </span>
+                                @if ($booking->isPrivateTrip())
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {{ $booking->include_tour_guide ? 'bg-amber-50 text-amber-800 border border-amber-200' : 'bg-slate-100 text-slate-600' }}">
+                                        {{ $booking->include_tour_guide ? '+ Add-on Tour Guide' : 'Tanpa Tour Guide' }}
+                                    </span>
+                                @endif
+                            </div>
+                        @endif
                         @if ($booking->trip?->batch_name)
                             <div class="text-slate-500 mt-0.5">{{ $booking->trip->batch_name }}</div>
                         @endif
@@ -220,6 +229,24 @@
             <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs">
                 <h2 class="text-sm font-extrabold text-slate-900 mb-4">Ringkasan Biaya</h2>
                 <div class="space-y-2.5 text-xs">
+                    @if ($booking->package_id && $booking->unit_price)
+                        <div class="flex items-center justify-between">
+                            <span class="text-slate-600">Tarif Paket ({{ $booking->pax }} &times; Rp {{ number_format((int) $booking->unit_price, 0, ',', '.') }})</span>
+                            <span class="font-bold text-slate-800">Rp {{ number_format((int) $booking->unit_price * (int) $booking->pax, 0, ',', '.') }}</span>
+                        </div>
+                    @endif
+                    @if ($booking->isPrivateTrip())
+                        <div class="flex items-center justify-between">
+                            <span class="text-slate-600">Biaya Driver</span>
+                            <span class="font-bold text-emerald-700">Termasuk (Include)</span>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-slate-600">Add-on Tour Guide</span>
+                            <span class="font-bold {{ $booking->include_tour_guide ? 'text-teal-700' : 'text-slate-400' }}">
+                                {{ $booking->include_tour_guide ? '+ Rp ' . number_format((int) $booking->tour_guide_fee, 0, ',', '.') : 'Tidak dipilih' }}
+                            </span>
+                        </div>
+                    @endif
                     <div class="flex items-center justify-between">
                         <span class="text-slate-600">Total Tagihan</span>
                         <span class="font-bold text-slate-900">Rp {{ number_format($totalPrice, 0, ',', '.') }}</span>

@@ -22,6 +22,12 @@ class Booking extends Model
         'user_id',
         'trip_id',
         'package_id',
+        'trip_type',
+        'private_departure_date',
+        'private_return_date',
+        'include_tour_guide',
+        'tour_guide_fee',
+        'unit_price',
 
         // Data Armada
         'vehicle_id',
@@ -60,6 +66,11 @@ class Booking extends Model
         'rate' => 'integer',
         'duration' => 'integer',
         'rental_date' => 'date',
+        'private_departure_date' => 'date',
+        'private_return_date' => 'date',
+        'include_tour_guide' => 'boolean',
+        'tour_guide_fee' => 'integer',
+        'unit_price' => 'integer',
         'checked_in_at' => 'datetime',
     ];
 
@@ -156,6 +167,42 @@ class Booking extends Model
     public function refunds(): HasMany
     {
         return $this->hasMany(Refund::class);
+    }
+
+    public function isPrivateTrip(): bool
+    {
+        return $this->trip_type === 'private';
+    }
+
+    public function getTripTypeLabelAttribute(): string
+    {
+        if (! $this->package_id && ($this->vehicle_id || $this->rental_date)) {
+            return 'Sewa Armada';
+        }
+
+        return $this->isPrivateTrip() ? 'Private Trip' : 'Sharing Trip';
+    }
+
+    public function getTravelDepartureDateAttribute()
+    {
+        return $this->trip?->departure_date ?? $this->private_departure_date ?? $this->rental_date;
+    }
+
+    public function getTravelReturnDateAttribute()
+    {
+        if ($this->trip?->return_date) {
+            return $this->trip->return_date;
+        }
+
+        if ($this->private_return_date) {
+            return $this->private_return_date;
+        }
+
+        if ($this->rental_date && ($this->duration ?? 1) > 1) {
+            return $this->rental_date->copy()->addDays($this->duration - 1);
+        }
+
+        return null;
     }
 
     public function refund(): HasOne

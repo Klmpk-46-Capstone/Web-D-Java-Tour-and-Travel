@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class AdminPackageController extends Controller
@@ -60,6 +61,11 @@ class AdminPackageController extends Controller
             'route_type' => ['required', 'string', "in:{$allowedRouteTypes}"],
             'duration' => ['nullable', 'string', 'max:80'],
             'price' => ['required', 'integer', 'min:0'],
+            'tour_guide_fee' => ['nullable', 'integer', 'min:0'],
+            'private_pricing' => ['nullable', 'array'],
+            'private_pricing.*.min_pax' => ['required_with:private_pricing', 'integer', 'min:1', 'max:50'],
+            'private_pricing.*.max_pax' => ['nullable', 'integer', 'min:1', 'max:100'],
+            'private_pricing.*.price' => ['required_with:private_pricing', 'integer', 'min:0'],
             'badge' => ['nullable', 'string', 'max:80'],
             'image_url' => ['nullable', 'url'],
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
@@ -70,6 +76,19 @@ class AdminPackageController extends Controller
             'itineraries.*.title' => ['required_with:itineraries', 'string'],
             'itineraries.*.description' => ['nullable', 'string'],
         ]);
+
+        $validated['tour_guide_fee'] = array_key_exists('tour_guide_fee', $validated) && $validated['tour_guide_fee'] !== null
+            ? (int) $validated['tour_guide_fee']
+            : 350000;
+
+        if ($request->has('private_pricing')) {
+            $validated['private_pricing'] = $this->validateAndNormalizePrivatePricing(
+                $request->input('private_pricing'),
+                (int) $validated['price']
+            );
+        } else {
+            unset($validated['private_pricing']);
+        }
 
         $validated['is_featured'] = $request->boolean('is_featured');
         $validated['is_active'] = $request->has('is_active') ? $request->boolean('is_active') : true;
@@ -132,6 +151,11 @@ class AdminPackageController extends Controller
             'route_type' => ['required', 'string', "in:{$allowedRouteTypes}"],
             'duration' => ['nullable', 'string', 'max:80'],
             'price' => ['required', 'integer', 'min:0'],
+            'tour_guide_fee' => ['nullable', 'integer', 'min:0'],
+            'private_pricing' => ['nullable', 'array'],
+            'private_pricing.*.min_pax' => ['required_with:private_pricing', 'integer', 'min:1', 'max:50'],
+            'private_pricing.*.max_pax' => ['nullable', 'integer', 'min:1', 'max:100'],
+            'private_pricing.*.price' => ['required_with:private_pricing', 'integer', 'min:0'],
             'badge' => ['nullable', 'string', 'max:80'],
             'image_url' => ['nullable', 'url'],
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
@@ -142,6 +166,19 @@ class AdminPackageController extends Controller
             'itineraries.*.title' => ['required_with:itineraries', 'string'],
             'itineraries.*.description' => ['nullable', 'string'],
         ]);
+
+        $validated['tour_guide_fee'] = array_key_exists('tour_guide_fee', $validated) && $validated['tour_guide_fee'] !== null
+            ? (int) $validated['tour_guide_fee']
+            : $package->getEffectiveTourGuideFee();
+
+        if ($request->has('private_pricing')) {
+            $validated['private_pricing'] = $this->validateAndNormalizePrivatePricing(
+                $request->input('private_pricing'),
+                (int) $validated['price']
+            );
+        } else {
+            unset($validated['private_pricing']);
+        }
 
         $validated['is_featured'] = $request->boolean('is_featured');
         $validated['is_active'] = $request->boolean('is_active');
@@ -296,5 +333,69 @@ class AdminPackageController extends Controller
         }
 
         Storage::disk('public')->delete($relativePath);
+    }
+
+    /**
+     * Memvalidasi aturan skema harga berjenjang Private Trip dan menormalisasi urutannya.
+     *
+     * @param  array<int, array<string, mixed>>|null  $rawTiers
+     * @return array<int, array{min_pax: int, max_pax: ?int, price: int}>|null
+     */
+    private function validateAndNormalizePrivatePricing(?array $rawTiers, int $sharingPrice): ?array
+    {
+        if (empty($rawTiers)) {
+            return null;
+        }
+
+        $tiers = [];
+        foreach ($rawTiers as $tier) {
+            if (! is_array($tier)) {
+                continue;
+            }
+            $minPax = max(1, (int) ($tier['min_pax'] ?? 1));
+            $maxPaxRaw = $tier['max_pax'] ?? null;
+            $maxPax = ($maxPaxRaw !== null && $maxPaxRaw !== '') ? (int) $maxPaxRaw : null;
+
+            if ($maxPax !== null && $maxPax < $minPax) {
+                throw ValidationException::withMessages([
+                    'private_pricing' => "Maksimal pax ({$maxPax}) tidak boleh lebih kecil dari minimal pax ({$minPax}).",
+                ]);
+            }
+
+            $tiers[] = [
+                'min_pax' => $minPax,
+                'max_pax' => $maxPax,
+                'price' => max(0, (int) ($tier['price'] ?? 0)),
+            ];
+        }
+
+        if (empty($tiers)) {
+            return null;
+        }
+
+        usort($tiers, static fn (array $a, array $b): int => $a['min_pax'] <=> $b['min_pax']);
+
+        $prevPrice = null;
+        foreach ($tiers as $tier) {
+            $label = $tier['max_pax'] === null
+                ? "{$tier['min_pax']}+ Orang"
+                : ($tier['min_pax'] === $tier['max_pax'] ? "{$tier['min_pax']} Orang" : "{$tier['min_pax']}-{$tier['max_pax']} Orang");
+
+            if ($sharingPrice > 0 && $tier['price'] <= $sharingPrice) {
+                throw ValidationException::withMessages([
+                    'private_pricing' => "Harga Private Trip untuk {$label} (Rp " . number_format($tier['price'], 0, ',', '.') . ') harus lebih mahal daripada harga Sharing Trip (Rp ' . number_format($sharingPrice, 0, ',', '.') . ').',
+                ]);
+            }
+
+            if ($prevPrice !== null && $tier['price'] >= $prevPrice) {
+                throw ValidationException::withMessages([
+                    'private_pricing' => "Harga Private Trip untuk {$label} harus lebih murah dibandingkan tier jumlah peserta yang lebih sedikit (berbanding terbalik dengan jumlah pax).",
+                ]);
+            }
+
+            $prevPrice = $tier['price'];
+        }
+
+        return $tiers;
     }
 }

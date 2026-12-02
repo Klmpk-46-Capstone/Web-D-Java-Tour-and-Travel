@@ -25,20 +25,40 @@
     @include('components.navbar.navbar')
 
     @php
-        $unitPrice = (float) $package->price;
+        $tripType = ($tripType ?? old('trip_type', 'sharing')) === 'private' ? 'private' : 'sharing';
+        $isPrivateTrip = $tripType === 'private';
+        $includeTourGuide = (bool) ($includeTourGuide ?? old('include_tour_guide', false));
+
         $downPaymentRate = 30;
         $pax = max(1, (int) old('pax', $selectedPax));
-        $remainingSeats = max(0, (int) $selectedTrip->quota - (int) $selectedTrip->booked_seats);
+        $pricingData = $pricing ?? $package->calculateBookingPricing($tripType, $pax, $includeTourGuide);
 
-        $totalPrice = $unitPrice * $pax;
-        $downPayment = (int) round($totalPrice * $downPaymentRate / 100);
-        $remainingPayment = $totalPrice - $downPayment;
+        $unitPrice = (float) $pricingData['unit_price'];
+        $packageSubtotal = (int) $pricingData['package_subtotal'];
+        $tourGuideFee = (int) $pricingData['tour_guide_fee'];
+        $totalPrice = (int) $pricingData['total_price'];
+        $downPayment = (int) $pricingData['down_payment'];
+        $remainingPayment = (int) $pricingData['remaining_payment'];
 
         $formatRupiah = static fn ($amount) => 'Rp ' . number_format((float) $amount, 0, ',', '.');
 
-        $departureDate = \Illuminate\Support\Carbon::parse($selectedTrip->departure_date)->translatedFormat('d F Y');
-
-        $vehicleName = old('selected_armada', $selectedArmada);
+        if ($isPrivateTrip) {
+            $depRaw = old('private_departure_date', $privateDepartureDate);
+            $retRaw = old('private_return_date', $privateReturnDate);
+            $departureDate = \Illuminate\Support\Carbon::parse($depRaw)->translatedFormat('d F Y');
+            $returnDate = \Illuminate\Support\Carbon::parse($retRaw)->translatedFormat('d F Y');
+            $durationText = max(1, (int) \Illuminate\Support\Carbon::parse($depRaw)->diffInDays(\Illuminate\Support\Carbon::parse($retRaw)) + 1) . ' Hari';
+            $vehicleName = old('selected_armada', 'Armada Private Sesuai Kapasitas (Driver Include)');
+        } else {
+            $depRaw = null;
+            $retRaw = null;
+            $departureDate = \Illuminate\Support\Carbon::parse($selectedTrip->departure_date)->translatedFormat('d F Y');
+            $returnDate = $selectedTrip->return_date
+                ? \Illuminate\Support\Carbon::parse($selectedTrip->return_date)->translatedFormat('d F Y')
+                : null;
+            $durationText = $package->duration;
+            $vehicleName = old('selected_armada', $selectedArmada);
+        }
     @endphp
 
     <main class="mx-auto w-full max-w-screen-2xl px-4 py-7 sm:px-6 lg:px-8 xl:py-8">
@@ -99,9 +119,16 @@
             @csrf
 
             <input type="hidden" name="package_id" value="{{ $package->id }}">
-            <input type="hidden" name="trip_id" value="{{ $selectedTrip->id }}">
+            <input type="hidden" name="trip_type" value="{{ $tripType }}">
+            @if ($isPrivateTrip)
+                <input type="hidden" name="private_departure_date" value="{{ $depRaw }}">
+                <input type="hidden" name="private_return_date" value="{{ $retRaw }}">
+                <input type="hidden" name="include_tour_guide" value="{{ $includeTourGuide ? 1 : 0 }}">
+            @else
+                <input type="hidden" name="trip_id" value="{{ $selectedTrip->id }}">
+            @endif
             <input type="hidden" name="pax" value="{{ $pax }}">
-            @if(!empty($vehicleName))
+            @if(!empty($vehicleName) && !$isPrivateTrip)
                 <input type="hidden" name="selected_armada" value="{{ $vehicleName }}">
             @endif
 
@@ -122,7 +149,7 @@
                             </label>
 
                             <div class="flex min-h-12 items-center rounded-xl bg-blue-50 px-4 py-3 text-base text-slate-800">
-                                {{ $departureDate }}
+                                {{ $departureDate }}@if($isPrivateTrip && $returnDate) &ndash; {{ $returnDate }}@endif
 
                                 <svg class="ml-2 h-4 w-4 text-teal-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                     <path d="m5 12 4 4L19 6"/>
@@ -132,38 +159,74 @@
 
                         <div>
                             <label class="mb-2 block text-sm font-semibold text-slate-700">
-                                Jumlah Peserta (Pax)
+                                Jumlah Peserta (Pax) &amp; Tipe Trip
                             </label>
 
-                            <div class="flex min-h-12 items-center rounded-xl bg-blue-50 px-4 py-3 text-base text-slate-800">
-                                {{ $pax }} orang
+                            <div class="flex min-h-12 items-center justify-between gap-2 rounded-xl bg-blue-50 px-4 py-3 text-base text-slate-800">
+                                <span>{{ $pax }} orang</span>
+                                <span class="rounded-full px-2.5 py-0.5 text-xs font-extrabold {{ $isPrivateTrip ? 'bg-teal-700 text-white' : 'bg-teal-100 text-teal-800' }}">
+                                    {{ $isPrivateTrip ? 'Private Trip' : 'Sharing Trip' }}
+                                </span>
                             </div>
                         </div>
 
-                        <div class="sm:col-span-2">
-                            <label for="pickup_location" class="mb-2 block text-sm font-semibold text-slate-700 flex items-center justify-between">
-                                <span>Titik Awal Penjemputan (Meeting Point)</span>
-                                <span class="text-xs font-semibold text-teal-700 bg-teal-50 px-2.5 py-0.5 rounded-full border border-teal-200">
-                                    Pilihan Resmi Admin
-                                </span>
-                            </label>
+                        @if ($isPrivateTrip)
+                            <div class="sm:col-span-2">
+                                <label for="pickup_location" class="mb-2 block text-sm font-semibold text-slate-700 flex items-center justify-between">
+                                    <span>Lokasi Penjemputan (Private Trip) <span class="text-rose-500">*</span></span>
+                                    <span class="text-xs font-semibold text-teal-700 bg-teal-50 px-2.5 py-0.5 rounded-full border border-teal-200">
+                                        Fleksibel
+                                    </span>
+                                </label>
 
-                            <select id="pickup_location" name="pickup_location" required class="w-full rounded-xl border border-slate-200 bg-blue-50 px-4 py-3 text-base font-medium outline-none transition text-slate-800 focus:border-teal-600 focus:bg-white focus:ring-2 focus:ring-teal-100 cursor-pointer">
-                                @if (count($pickupOptions) > 1)
-                                    <option value="" disabled {{ !old('pickup_location') && empty($selectedTrip->meeting_point) ? 'selected' : '' }}>
-                                        -- Pilih Titik Kumpul Penjemputan --
-                                    </option>
+                                <input
+                                    id="pickup_location"
+                                    name="pickup_location"
+                                    type="text"
+                                    list="privatePickupSuggestions"
+                                    value="{{ old('pickup_location') }}"
+                                    required
+                                    maxlength="200"
+                                    placeholder="Contoh: Stasiun Malang / Bandara Juanda / Alamat Hotel"
+                                    class="w-full rounded-xl border border-slate-200 bg-blue-50 px-4 py-3 text-base font-medium outline-none transition text-slate-800 placeholder:text-slate-400 focus:border-teal-600 focus:bg-white focus:ring-2 focus:ring-teal-100"
+                                >
+                                @if (!empty($pickupOptions))
+                                    <datalist id="privatePickupSuggestions">
+                                        @foreach ($pickupOptions as $point)
+                                            <option value="{{ $point }}"></option>
+                                        @endforeach
+                                    </datalist>
                                 @endif
-                                @foreach ($pickupOptions as $point)
-                                    <option value="{{ $point }}" {{ old('pickup_location', $selectedTrip->meeting_point) === $point ? 'selected' : '' }}>
-                                        {{ $point }}
-                                    </option>
-                                @endforeach
-                            </select>
-                            <p class="mt-1.5 text-xs text-slate-500">
-                                Lokasi penjemputan resmi yang telah ditentukan oleh pengelola untuk jadwal keberangkatan ini.
-                            </p>
-                        </div>
+                                <p class="mt-1.5 text-xs text-slate-500">
+                                    Tentukan titik penjemputan khusus untuk rombongan Private Trip Anda.
+                                </p>
+                            </div>
+                        @else
+                            <div class="sm:col-span-2">
+                                <label for="pickup_location" class="mb-2 block text-sm font-semibold text-slate-700 flex items-center justify-between">
+                                    <span>Titik Awal Penjemputan (Meeting Point)</span>
+                                    <span class="text-xs font-semibold text-teal-700 bg-teal-50 px-2.5 py-0.5 rounded-full border border-teal-200">
+                                        Pilihan Resmi Admin
+                                    </span>
+                                </label>
+
+                                <select id="pickup_location" name="pickup_location" required class="w-full rounded-xl border border-slate-200 bg-blue-50 px-4 py-3 text-base font-medium outline-none transition text-slate-800 focus:border-teal-600 focus:bg-white focus:ring-2 focus:ring-teal-100 cursor-pointer">
+                                    @if (count($pickupOptions) > 1)
+                                        <option value="" disabled {{ !old('pickup_location') && empty($selectedTrip->meeting_point) ? 'selected' : '' }}>
+                                            -- Pilih Titik Kumpul Penjemputan --
+                                        </option>
+                                    @endif
+                                    @foreach ($pickupOptions as $point)
+                                        <option value="{{ $point }}" {{ old('pickup_location', $selectedTrip->meeting_point) === $point ? 'selected' : '' }}>
+                                            {{ $point }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                                <p class="mt-1.5 text-xs text-slate-500">
+                                    Lokasi penjemputan resmi yang telah ditentukan oleh pengelola untuk jadwal keberangkatan ini.
+                                </p>
+                            </div>
+                        @endif
 
                         <div class="sm:col-span-2">
                             <label for="pickup_details" class="mb-2 block text-sm font-semibold text-slate-700">
@@ -360,27 +423,38 @@
                         </div>
 
                         <span class="shrink-0 rounded-full bg-blue-50 px-3 py-2 text-xs font-bold text-teal-800">
-                            {{ $package->duration }}
+                            {{ $durationText }}
                         </span>
                     </div>
 
                     <div class="rounded-2xl bg-blue-50 p-4 sm:p-5">
                         <div class="mb-4 flex items-start justify-between gap-3">
                             <div class="min-w-0">
+                                <div class="mb-1 flex items-center gap-2">
+                                    <span class="rounded-full px-2 py-0.5 text-[11px] font-extrabold {{ $isPrivateTrip ? 'bg-teal-700 text-white' : 'bg-white text-teal-800 border border-teal-200' }}">
+                                        {{ $isPrivateTrip ? 'Private Trip' : 'Sharing Trip' }}
+                                    </span>
+                                </div>
                                 <p class="font-bold text-slate-900">
                                     {{ $package->name }}
                                 </p>
 
                                 <p class="mt-1 text-sm text-slate-600">
-                                    {{ $pax }} peserta · {{ $departureDate }}
+                                    {{ $pax }} peserta · {{ $departureDate }}@if($isPrivateTrip && $returnDate) – {{ $returnDate }}@endif
                                 </p>
 
                                 <p class="mt-1 text-sm text-slate-600">
                                     Armada: {{ $vehicleName }}
                                 </p>
+
+                                @if ($isPrivateTrip)
+                                    <p class="mt-1 text-xs font-semibold text-teal-800">
+                                        Driver: Termasuk (Include) · Tour Guide: {{ $includeTourGuide ? 'Ditambahkan (+ ' . $formatRupiah($tourGuideFee) . ')' : 'Tidak ditambahkan' }}
+                                    </p>
+                                @endif
                             </div>
 
-                            <div class="text-right">
+                            <div class="text-right shrink-0">
                                 <p class="text-xs font-semibold text-slate-500">
                                     Total Paket
                                 </p>
@@ -388,6 +462,12 @@
                                 <p class="text-lg font-extrabold text-slate-900 sm:text-2xl">
                                     {{ $formatRupiah($totalPrice) }}
                                 </p>
+
+                                @if ($isPrivateTrip && $includeTourGuide)
+                                    <p class="mt-0.5 text-[11px] text-slate-500">
+                                        Paket {{ $formatRupiah($packageSubtotal) }} + Guide {{ $formatRupiah($tourGuideFee) }}
+                                    </p>
+                                @endif
                             </div>
                         </div>
 

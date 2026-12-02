@@ -261,9 +261,23 @@
                             </td>
                             <td class="py-3.5 px-4 max-w-[220px]">
                                 <p class="font-extrabold text-slate-900 truncate">{{ $pkg?->name ?? 'Paket Wisata' }}</p>
+                                @if ($b->package_id)
+                                    <div class="mt-0.5 flex flex-wrap items-center gap-1">
+                                        <span class="px-1.5 py-0.2 rounded text-[9px] font-extrabold {{ $b->isPrivateTrip() ? 'bg-teal-700 text-white' : 'bg-slate-100 text-slate-600' }}">
+                                            {{ $b->trip_type_label }}
+                                        </span>
+                                        @if ($b->isPrivateTrip() && $b->include_tour_guide)
+                                            <span class="px-1.5 py-0.2 rounded text-[9px] font-bold bg-amber-50 text-amber-800 border border-amber-200">+ Guide</span>
+                                        @endif
+                                    </div>
+                                @endif
                                 @if($b->trip)
                                     <p class="text-[11px] text-slate-500 font-medium mt-0.5">
                                         📅 {{ $b->trip->departure_date->format('d M Y') }} s/d {{ $b->trip->return_date ? $b->trip->return_date->format('d M Y') : '-' }}
+                                    </p>
+                                @elseif($b->private_departure_date)
+                                    <p class="text-[11px] text-slate-500 font-medium mt-0.5">
+                                        📅 {{ $b->private_departure_date->format('d M Y') }} s/d {{ $b->private_return_date ? $b->private_return_date->format('d M Y') : '-' }}
                                     </p>
                                 @else
                                     <p class="text-[11px] text-slate-400 italic mt-0.5">Jadwal trip mandiri</p>

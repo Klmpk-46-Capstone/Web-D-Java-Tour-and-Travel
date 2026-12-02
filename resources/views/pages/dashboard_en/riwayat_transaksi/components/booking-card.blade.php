@@ -98,12 +98,8 @@
         $amountNote = 'Recorded DP: Rp ' . number_format($paidAmount, 0, '.', ',');
     }
 
-    $departureDate = $trip?->departure_date ?? $booking->rental_date;
-    $returnDate = $trip?->return_date;
-
-    if (! $returnDate && $booking->rental_date && ($booking->duration ?? 1) > 1) {
-        $returnDate = \Illuminate\Support\Carbon::parse($booking->rental_date)->addDays($booking->duration - 1);
-    }
+    $departureDate = $booking->travel_departure_date;
+    $returnDate = $booking->travel_return_date;
 
     $dateText = $departureDate
         ? \Illuminate\Support\Carbon::parse($departureDate)->translatedFormat('d M Y')
@@ -172,6 +168,12 @@
                         <span class="h-1.5 w-1.5 rounded-full bg-current"></span>
                         {{ $statusLabel }}
                     </span>
+
+                    @if ($package)
+                        <span class="rounded-full px-2.5 py-1 text-xs font-bold {{ $booking->isPrivateTrip() ? 'bg-teal-700 text-white' : 'bg-slate-100 text-slate-700' }}">
+                            {{ $booking->trip_type_label }}
+                        </span>
+                    @endif
                 </div>
 
                 <h2 class="break-words text-lg font-bold leading-snug text-slate-900 sm:text-xl">

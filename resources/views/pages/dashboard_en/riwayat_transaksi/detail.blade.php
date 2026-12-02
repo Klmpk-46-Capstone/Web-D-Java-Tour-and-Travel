@@ -40,12 +40,8 @@
     $imageIsSafe = is_string($imageUrl)
         && in_array(parse_url($imageUrl, PHP_URL_SCHEME), ['https', 'http'], true);
 
-    $departureDate = $trip?->departure_date ?? $booking->rental_date;
-    $returnDate = $trip?->return_date;
-
-    if (! $returnDate && $booking->rental_date && ($booking->duration ?? 1) > 1) {
-        $returnDate = \Illuminate\Support\Carbon::parse($booking->rental_date)->addDays($booking->duration - 1);
-    }
+    $departureDate = $booking->travel_departure_date;
+    $returnDate = $booking->travel_return_date;
 
     $dateText = $departureDate
         ? \Illuminate\Support\Carbon::parse($departureDate)->translatedFormat('d M Y')
@@ -278,6 +274,18 @@
                                     <span class="rounded-full bg-teal-50 px-3 py-1 text-xs font-semibold text-teal-800">
                                         Tour Package
                                     </span>
+
+                                    @if ($package)
+                                        <span class="rounded-full px-3 py-1 text-xs font-bold {{ $booking->isPrivateTrip() ? 'bg-teal-700 text-white' : 'bg-slate-100 text-slate-700' }}">
+                                            {{ $booking->trip_type_label }}
+                                        </span>
+                                    @endif
+
+                                    @if ($booking->isPrivateTrip())
+                                        <span class="rounded-full px-3 py-1 text-xs font-semibold {{ $booking->include_tour_guide ? 'bg-amber-50 text-amber-800 border border-amber-200' : 'bg-slate-100 text-slate-600' }}">
+                                            {{ $booking->include_tour_guide ? '+ Tour Guide (Rp ' . number_format((int) $booking->tour_guide_fee, 0, ',', '.') . ')' : 'Driver Included (No Tour Guide)' }}
+                                        </span>
+                                    @endif
 
                                     @if ($package?->badge)
                                         <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">

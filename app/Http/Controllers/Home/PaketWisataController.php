@@ -120,6 +120,47 @@ class PaketWisataController extends Controller
             ->where('is_active', true)
             ->firstOrFail();
 
+        $tripType = $request->query('trip_type', 'sharing') === 'private' ? 'private' : 'sharing';
+        $isEnglish = app()->getLocale() === 'en';
+
+        if ($tripType === 'private') {
+            $validated = $request->validate([
+                'trip_type' => ['required', 'in:private'],
+                'private_departure_date' => ['required', 'date', 'after_or_equal:today'],
+                'private_return_date' => ['required', 'date', 'after_or_equal:private_departure_date'],
+                'pax' => ['required', 'integer', 'min:1', 'max:50'],
+                'include_tour_guide' => ['nullable', 'boolean'],
+            ]);
+
+            $pax = (int) $validated['pax'];
+            $includeTourGuide = $request->boolean('include_tour_guide');
+            $pricing = $package->calculateBookingPricing('private', $pax, $includeTourGuide);
+
+            $suggestedPickups = Trip::where('package_id', $package->id)
+                ->whereNotNull('meeting_point')
+                ->where('meeting_point', '!=', '')
+                ->pluck('meeting_point')
+                ->flatMap(fn ($raw) => preg_split('/[,\r\n;|]+/', (string) $raw, -1, PREG_SPLIT_NO_EMPTY))
+                ->map(fn ($item) => trim($item))
+                ->filter()
+                ->unique()
+                ->values()
+                ->all();
+
+            return view($this->dashboardView('paket_wisata.formulir.index'), [
+                'package' => $package,
+                'tripType' => 'private',
+                'selectedTrip' => null,
+                'privateDepartureDate' => $validated['private_departure_date'],
+                'privateReturnDate' => $validated['private_return_date'],
+                'includeTourGuide' => $includeTourGuide,
+                'pricing' => $pricing,
+                'selectedPax' => $pax,
+                'selectedArmada' => null,
+                'pickupOptions' => $suggestedPickups,
+            ]);
+        }
+
         $validated = $request->validate([
             'trip_id' => ['required', 'integer', 'min:1'],
             'pax' => ['required', 'integer', 'min:1', 'max:50'],
@@ -138,8 +179,6 @@ class PaketWisataController extends Controller
             })
             ->first();
 
-        $isEnglish = app()->getLocale() === 'en';
-
         if (! $selectedTrip) {
             return redirect()->to(localized_route('packages.show', $package->slug))
                 ->with('error', $isEnglish
@@ -156,11 +195,18 @@ class PaketWisataController extends Controller
         }
 
         $pickupOptions = $selectedTrip->getPickupOptions();
+        $pax = (int) $validated['pax'];
+        $pricing = $package->calculateBookingPricing('sharing', $pax, false);
 
         return view($this->dashboardView('paket_wisata.formulir.index'), [
             'package' => $package,
+            'tripType' => 'sharing',
             'selectedTrip' => $selectedTrip,
-            'selectedPax' => (int) $validated['pax'],
+            'privateDepartureDate' => null,
+            'privateReturnDate' => null,
+            'includeTourGuide' => false,
+            'pricing' => $pricing,
+            'selectedPax' => $pax,
             'selectedArmada' => $selectedTrip->vehicle?->name ?? ($validated['selected_armada'] ?? null),
             'pickupOptions' => $pickupOptions,
         ]);
@@ -179,9 +225,11 @@ class PaketWisataController extends Controller
             );
         }
 
-        $validated = $request->validate([
+        $tripType = $request->input('trip_type', 'sharing') === 'private' ? 'private' : 'sharing';
+
+        $commonRules = [
             'package_id' => ['required', 'integer', 'exists:packages,id'],
-            'trip_id' => ['required', 'integer', 'exists:trips,id'],
+            'trip_type' => ['nullable', 'in:sharing,private'],
             'pax' => ['required', 'integer', 'min:1', 'max:50'],
             'selected_armada' => ['nullable', 'string', 'max:80'],
             'customer_name' => ['required', 'string', 'max:150'],
@@ -199,48 +247,82 @@ class PaketWisataController extends Controller
             'participants' => ['nullable', 'array'],
             'participants.*.name' => ['nullable', 'string', 'max:150'],
             'participants.*.phone' => ['nullable', 'string', 'max:50'],
-        ]);
+        ];
 
-        $booking = DB::transaction(function () use ($request, $validated) {
-            $trip = Trip::query()
-                ->whereKey($validated['trip_id'])
-                ->lockForUpdate()
-                ->firstOrFail();
+        if ($tripType === 'private') {
+            $validated = $request->validate([
+                ...$commonRules,
+                'private_departure_date' => ['required', 'date', 'after_or_equal:today'],
+                'private_return_date' => ['required', 'date', 'after_or_equal:private_departure_date'],
+                'include_tour_guide' => ['nullable', 'boolean'],
+            ]);
+        } else {
+            $validated = $request->validate([
+                ...$commonRules,
+                'trip_id' => ['required', 'integer', 'exists:trips,id'],
+            ]);
+        }
 
-            if ((int) $trip->package_id !== (int) $validated['package_id']) {
-                abort(422, app()->getLocale() === 'en'
-                    ? 'The selected schedule does not match this tour package.'
-                    : 'Jadwal tidak sesuai dengan paket yang dipilih.');
+        $booking = DB::transaction(function () use ($request, $validated, $tripType) {
+            $trip = null;
+
+            if ($tripType === 'private') {
+                $package = Package::query()
+                    ->where('is_active', true)
+                    ->whereKey($validated['package_id'])
+                    ->firstOrFail();
+
+                $pax = (int) $validated['pax'];
+                $includeTourGuide = $request->boolean('include_tour_guide');
+                $pricing = $package->calculateBookingPricing('private', $pax, $includeTourGuide);
+                $depDate = \Illuminate\Support\Carbon::parse($validated['private_departure_date'])->startOfDay();
+                $retDate = \Illuminate\Support\Carbon::parse($validated['private_return_date'])->startOfDay();
+                $privateDurationDays = max(1, (int) $depDate->diffInDays($retDate) + 1);
+            } else {
+                $trip = Trip::query()
+                    ->whereKey($validated['trip_id'])
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                if ((int) $trip->package_id !== (int) $validated['package_id']) {
+                    abort(422, app()->getLocale() === 'en'
+                        ? 'The selected schedule does not match this tour package.'
+                        : 'Jadwal tidak sesuai dengan paket yang dipilih.');
+                }
+
+                $trip->loadMissing('vehicle');
+                if (! empty($trip->vehicle_id) && ! $trip->vehicle?->activeUnits()->exists()) {
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        'trip_id' => app()->getLocale() === 'en'
+                            ? 'The vehicle for this schedule is not currently active. Please choose another schedule.'
+                            : 'Armada untuk jadwal ini sedang tidak aktif. Silakan pilih jadwal lain.',
+                    ]);
+                }
+
+                $remainingSeats = max(0, (int) $trip->quota - (int) $trip->booked_seats);
+                if (! in_array($trip->status, ['available', 'open', 'almost_full'], true)
+                    || $trip->departure_date < now()->toDateString()
+                    || $remainingSeats < (int) $validated['pax']) {
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        'trip_id' => app()->getLocale() === 'en'
+                            ? 'The schedule quota is insufficient. Please return to the details page and choose another schedule or participant count.'
+                            : 'Kuota jadwal tidak mencukupi. Silakan kembali ke halaman detail dan pilih ulang jadwal atau jumlah peserta.',
+                    ]);
+                }
+
+                $package = Package::query()->whereKey($trip->package_id)->firstOrFail();
+                $pax = (int) $validated['pax'];
+                $pricing = $package->calculateBookingPricing('sharing', $pax, false);
+                $includeTourGuide = false;
+                $privateDurationDays = null;
             }
 
-            $trip->loadMissing('vehicle');
-            if (! empty($trip->vehicle_id) && ! $trip->vehicle?->activeUnits()->exists()) {
-                throw \Illuminate\Validation\ValidationException::withMessages([
-                    'trip_id' => app()->getLocale() === 'en'
-                        ? 'The vehicle for this schedule is not currently active. Please choose another schedule.'
-                        : 'Armada untuk jadwal ini sedang tidak aktif. Silakan pilih jadwal lain.',
-                ]);
-            }
-
-            $remainingSeats = max(0, (int) $trip->quota - (int) $trip->booked_seats);
-            if (! in_array($trip->status, ['available', 'open', 'almost_full'], true)
-                || $trip->departure_date < now()->toDateString()
-                || $remainingSeats < (int) $validated['pax']) {
-                throw \Illuminate\Validation\ValidationException::withMessages([
-                    'trip_id' => app()->getLocale() === 'en'
-                        ? 'The schedule quota is insufficient. Please return to the details page and choose another schedule or participant count.'
-                        : 'Kuota jadwal tidak mencukupi. Silakan kembali ke halaman detail dan pilih ulang jadwal atau jumlah peserta.',
-                ]);
-            }
-
-            $package = Package::query()->whereKey($trip->package_id)->firstOrFail();
-            $totalPrice = (int) $package->price * (int) $validated['pax'];
+            $totalPrice = $pricing['total_price'];
             $identityPath = null;
             if ($request->hasFile('identity_file')) {
                 $identityPath = $request->file('identity_file')->store('booking-identities', 'local');
             }
 
-            $pax = (int) $validated['pax'];
             $rawParticipants = (array) $request->input('participants', []);
             $participantsList = [
                 [
@@ -282,35 +364,45 @@ class PaketWisataController extends Controller
             $booking->forceFill([
                 'booking_code' => $bookingCode,
                 'user_id' => Auth::id(),
-                'trip_id' => $trip->id,
+                'trip_id' => $trip?->id,
                 'package_id' => $package->id,
+                'trip_type' => $tripType,
+                'private_departure_date' => $tripType === 'private' ? $validated['private_departure_date'] : null,
+                'private_return_date' => $tripType === 'private' ? $validated['private_return_date'] : null,
+                'include_tour_guide' => $includeTourGuide,
+                'tour_guide_fee' => $pricing['tour_guide_fee'],
+                'unit_price' => $pricing['unit_price'],
+                'duration' => $privateDurationDays,
                 'customer_name' => $validated['customer_name'],
                 'customer_email' => $validated['customer_email'],
                 'customer_phone' => $validated['customer_phone'],
-                'pax' => (int) $validated['pax'],
+                'pax' => $pax,
                 'participants' => $participantsList,
                 'pickup_location' => $validated['pickup_location'],
                 'pickup_details' => $validated['pickup_details'] ?? null,
-                'selected_armada' => $trip->vehicle?->name ?? ($validated['selected_armada'] ?? null),
+                'selected_armada' => $trip?->vehicle?->name ?? ($validated['selected_armada'] ?? null),
                 'identity_file_path' => $identityPath,
                 'total_price' => $totalPrice,
+                'down_payment' => $pricing['down_payment'],
                 'payment_method' => 'Xendit',
                 'payment_status' => 'pending',
                 'booking_status' => 'pending',
                 'notes' => $notes,
             ])->save();
 
-            $trip->booked_seats = (int) $trip->booked_seats + (int) $validated['pax'];
-            if ($trip->booked_seats >= $trip->quota) {
-                $trip->status = 'full';
-            } elseif ($trip->quota > 0 && ($trip->booked_seats / $trip->quota) >= 0.8) {
-                $trip->status = 'almost_full';
+            if ($trip) {
+                $trip->booked_seats = (int) $trip->booked_seats + $pax;
+                if ($trip->booked_seats >= $trip->quota) {
+                    $trip->status = 'full';
+                } elseif ($trip->quota > 0 && ($trip->booked_seats / $trip->quota) >= 0.8) {
+                    $trip->status = 'almost_full';
+                }
+                $trip->save();
             }
-            $trip->save();
 
             $booking->transactions()->create([
                 'transaction_code' => 'TRX-' . Str::upper(Str::random(10)),
-                'amount' => (int) round($totalPrice * 0.30),
+                'amount' => $pricing['down_payment'],
                 'payment_method' => 'Xendit',
                 'payment_channel' => 'Xendit Checkout',
                 'paid_at' => null,

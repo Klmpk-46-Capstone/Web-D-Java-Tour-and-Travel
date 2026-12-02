@@ -50,9 +50,11 @@
                     <label class="block text-xs font-bold text-slate-700 mb-1">Tipe Rute Wilayah</label>
                     <select name="route_type" required class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm focus:bg-white focus:outline-none focus:border-teal-600">
                         <optgroup label="Destinasi Peta Jawa Timur">
+                            <option value="madakaripura" {{ old('route_type', $package->route_type) === 'madakaripura' ? 'selected' : '' }}>Air Terjun Madakaripura (Probolinggo)</option>
                             <option value="bromo" {{ old('route_type', $package->route_type) === 'bromo' ? 'selected' : '' }}>Gunung Bromo (Kawasan Bromo Tengger Semeru)</option>
-                            <option value="tumpak_sewu" {{ old('route_type', $package->route_type) === 'tumpak_sewu' ? 'selected' : '' }}>Air Terjun Tumpak Sewu (Lumajang / Pronojiwo)</option>
                             <option value="ijen" {{ old('route_type', $package->route_type) === 'ijen' ? 'selected' : '' }}>Kawah Ijen (Banyuwangi / Blue Fire)</option>
+                            <option value="gili_ketapang" {{ old('route_type', $package->route_type) === 'gili_ketapang' ? 'selected' : '' }}>Gili Ketapang (Probolinggo / Snorkeling)</option>
+                            <option value="tumpak_sewu" {{ old('route_type', $package->route_type) === 'tumpak_sewu' ? 'selected' : '' }}>Air Terjun Tumpak Sewu (Lumajang / Pronojiwo)</option>
                         </optgroup>
                         <optgroup label="Rute Wilayah Lainnya">
                             <option value="bahari" {{ old('route_type', $package->route_type) === 'bahari' ? 'selected' : '' }}>Bahari (Karimunjawa / Jepara)</option>
@@ -61,7 +63,7 @@
                         </optgroup>
                     </select>
                     <p class="mt-1 text-[11px] text-slate-500">
-                        Memilih Bromo, Tumpak Sewu, atau Ijen otomatis menyelaraskan paket ke titik peta interaktif Jawa Timur di landing page.
+                        Memilih salah satu dari 5 destinasi Peta Jawa Timur otomatis menyelaraskan paket ke titik peta interaktif di landing page.
                     </p>
                 </div>
 
@@ -77,7 +79,7 @@
                 </div>
 
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">Harga per Orang (IDR)</label>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Harga Sharing Trip / Orang (IDR)</label>
                     <input type="number" name="price" value="{{ old('price', $package->price) }}" required min="0" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm focus:bg-white focus:outline-none focus:border-teal-600">
                 </div>
 
@@ -94,6 +96,9 @@
                 </div>
             </div>
         </div>
+
+        {{-- KONFIGURASI HARGA PRIVATE TRIP & ADD-ON TOUR GUIDE --}}
+        @include('admin.packages._private-pricing', ['package' => $package])
 
         {{-- VISIBILITY TOGGLES --}}
         <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">

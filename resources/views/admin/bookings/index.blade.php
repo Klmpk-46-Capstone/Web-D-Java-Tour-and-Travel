@@ -73,7 +73,9 @@
                     @forelse ($bookings as $b)
                         <tr class="hover:bg-slate-50/70 transition">
                             <td class="py-3.5 px-4 font-mono font-black text-teal-700 whitespace-nowrap">
-                                #{{ $b->booking_code }}
+                                <a href="{{ route('admin.bookings.show', $b->id) }}" class="hover:underline">
+                                    #{{ $b->booking_code }}
+                                </a>
                             </td>
                             <td class="py-3.5 px-4">
                                 <div class="font-bold text-slate-900">{{ $b->customer_name }}</div>
@@ -81,9 +83,28 @@
                             </td>
                             <td class="py-3.5 px-4">
                                 <div class="font-medium text-slate-800">{{ $b->package->name ?? '-' }}</div>
+                                @if ($b->package_id)
+                                    <div class="mt-0.5 flex flex-wrap items-center gap-1">
+                                        <span class="px-1.5 py-0.2 rounded text-[10px] font-extrabold {{ $b->isPrivateTrip() ? 'bg-teal-700 text-white' : 'bg-slate-100 text-slate-600' }}">
+                                            {{ $b->trip_type_label }}
+                                        </span>
+                                        @if ($b->isPrivateTrip() && $b->include_tour_guide)
+                                            <span class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                                                + Tour Guide
+                                            </span>
+                                        @endif
+                                    </div>
+                                @endif
                             </td>
                             <td class="py-3.5 px-4 text-slate-600 whitespace-nowrap">
-                                {{ $b->trip && $b->trip->departure_date ? $b->trip->departure_date->translatedFormat('d M Y') : 'Open Date' }}
+                                @if ($b->travel_departure_date)
+                                    {{ \Illuminate\Support\Carbon::parse($b->travel_departure_date)->translatedFormat('d M Y') }}
+                                    @if ($b->isPrivateTrip() && $b->travel_return_date)
+                                        <span class="block text-[10px] text-slate-400">s/d {{ \Illuminate\Support\Carbon::parse($b->travel_return_date)->translatedFormat('d M Y') }}</span>
+                                    @endif
+                                @else
+                                    Open Date
+                                @endif
                             </td>
                             <td class="py-3.5 px-4 text-center font-bold text-slate-800">
                                 {{ $b->pax }} Pax

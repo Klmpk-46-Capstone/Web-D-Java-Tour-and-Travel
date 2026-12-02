@@ -156,7 +156,7 @@
 
     {{-- NOTIFIKASI H-1 CUSTOMER: Trip & Sewa Armada yang Berangkat Besok --}}
     @php
-        $h1Rentals = $h1Bookings->whereNull('trip_id');
+        $h1Rentals = $h1Bookings->whereNull('trip_id')->whereNull('package_id');
     @endphp
     @if ($h1Trips->count() > 0 || $h1Rentals->count() > 0)
     <div class="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">

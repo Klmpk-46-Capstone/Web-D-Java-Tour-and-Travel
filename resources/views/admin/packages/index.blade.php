@@ -44,9 +44,11 @@
             <select name="route_type" onchange="this.form.submit()" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-700 focus:bg-white focus:outline-none focus:border-teal-600">
                 <option value="">Semua Rute</option>
                 <optgroup label="Destinasi Peta Jawa Timur">
+                    <option value="madakaripura" {{ request('route_type') === 'madakaripura' ? 'selected' : '' }}>Air Terjun Madakaripura</option>
                     <option value="bromo" {{ request('route_type') === 'bromo' ? 'selected' : '' }}>Gunung Bromo</option>
-                    <option value="tumpak_sewu" {{ request('route_type') === 'tumpak_sewu' ? 'selected' : '' }}>Air Terjun Tumpak Sewu</option>
                     <option value="ijen" {{ request('route_type') === 'ijen' ? 'selected' : '' }}>Kawah Ijen</option>
+                    <option value="gili_ketapang" {{ request('route_type') === 'gili_ketapang' ? 'selected' : '' }}>Gili Ketapang</option>
+                    <option value="tumpak_sewu" {{ request('route_type') === 'tumpak_sewu' ? 'selected' : '' }}>Air Terjun Tumpak Sewu</option>
                 </optgroup>
                 <optgroup label="Rute Wilayah Lainnya">
                     <option value="bahari" {{ request('route_type') === 'bahari' ? 'selected' : '' }}>Bahari (Karimunjawa)</option>
@@ -111,9 +113,11 @@
                                 <span class="font-semibold text-slate-700 block">{{ $pkg->category }}</span>
                                 @php
                                     $badgeStyle = match($pkg->route_type) {
+                                        'madakaripura' => 'bg-sky-50 text-sky-800 border border-sky-200',
                                         'bromo' => 'bg-amber-50 text-amber-800 border border-amber-200',
                                         'tumpak_sewu' => 'bg-emerald-50 text-emerald-800 border border-emerald-200',
                                         'ijen' => 'bg-teal-50 text-teal-800 border border-teal-200',
+                                        'gili_ketapang' => 'bg-cyan-50 text-cyan-800 border border-cyan-200',
                                         'bahari' => 'bg-cyan-50 text-cyan-800 border border-cyan-200',
                                         'gunung' => 'bg-slate-100 text-slate-800 border border-slate-200',
                                         'heritage' => 'bg-indigo-50 text-indigo-800 border border-indigo-200',
@@ -129,7 +133,10 @@
                                 {{ $pkg->duration }}
                             </td>
                             <td class="py-3.5 px-4 font-extrabold text-slate-900">
-                                Rp {{ number_format($pkg->price, 0, ',', '.') }}
+                                <div>Rp {{ number_format($pkg->price, 0, ',', '.') }} <span class="text-[10px] font-semibold text-slate-400">/ Sharing</span></div>
+                                <div class="text-[11px] font-bold text-teal-700 mt-0.5">
+                                    Private: mulai Rp {{ number_format(collect($pkg->getPrivatePriceTiers())->min('price'), 0, ',', '.') }}
+                                </div>
                             </td>
                             {{-- Point 2: Featured Toggle --}}
                             <td class="py-3.5 px-4 text-center">
