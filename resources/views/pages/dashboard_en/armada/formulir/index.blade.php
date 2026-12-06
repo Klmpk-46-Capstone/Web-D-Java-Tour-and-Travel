@@ -374,7 +374,9 @@
                         </div>
 
                         <div>
-                            <label for="identity_file" class="mb-2 block text-sm font-semibold text-slate-700">Upload ID of the Person in Charge (Optional)</label>
+                            <label for="identity_file" class="mb-2 block text-sm font-semibold text-slate-700">
+                                Upload ID of the Person in Charge (ID / Passport) <span class="text-rose-600">*</span>
+                            </label>
 
                             <div class="rounded-xl border border-dashed border-blue-200 bg-blue-50 p-6 text-center sm:p-8">
                                 <span class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-white text-teal-700">
@@ -394,6 +396,7 @@
                                         id="identity_file"
                                         name="identity_file"
                                         type="file"
+                                        required
                                         accept="image/jpeg,image/png,application/pdf"
                                         class="block w-fit max-w-full cursor-pointer text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-blue-100 file:px-4 file:py-2 file:font-semibold file:text-teal-800 hover:file:bg-blue-200"
                                     >
