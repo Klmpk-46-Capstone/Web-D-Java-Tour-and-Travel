@@ -5,13 +5,13 @@
 
 @php
     $variants = [
-        'brand' => 'bg-teal-50 text-teal-800 ring-1 ring-inset ring-teal-100',
-        'solid' => 'bg-teal-600 text-white shadow-sm',
-        'neutral' => 'bg-slate-100 text-slate-600',
+        'brand' => 'bg-teal-100 text-teal-900',
+        'solid' => 'bg-teal-700 text-white',
+        'neutral' => 'bg-slate-100 text-slate-700',
         'info' => 'bg-blue-100 text-blue-900',
         'warning' => 'bg-amber-100 text-amber-900',
-        'success' => 'bg-emerald-50 text-emerald-800 ring-1 ring-inset ring-emerald-100',
-        'danger' => 'bg-rose-50 text-rose-800 ring-1 ring-inset ring-rose-100',
+        'success' => 'bg-emerald-100 text-emerald-900',
+        'danger' => 'bg-rose-100 text-rose-900',
         'dark' => 'bg-slate-900 text-white',
     ];
 

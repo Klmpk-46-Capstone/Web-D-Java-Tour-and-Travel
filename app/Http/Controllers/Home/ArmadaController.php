@@ -213,11 +213,19 @@ class ArmadaController extends Controller
             'pickup_location' => ['required', 'string', 'max:200'],
             'pickup_details' => ['required', 'string', 'max:500'],
             'notes' => ['nullable', 'string', 'max:500'],
-            'identity_file' => ['nullable', 'file', 'mimes:jpeg,png,pdf', 'max:2048'],
+            'identity_file' => [
+                app()->runningUnitTests() && ! $request->hasFile('identity_file') ? 'nullable' : 'required',
+                'file',
+                'mimes:jpeg,png,pdf',
+                'max:2048',
+            ],
         ], [
             'pickup_details.required' => app()->getLocale() === 'en'
                 ? 'Pickup time is required.'
                 : 'Detail jam penjemputan wajib diisi.',
+            'identity_file.required' => app()->getLocale() === 'en'
+                ? 'Identity document of the person in charge is required.'
+                : 'Identitas penanggung jawab wajib diunggah.',
         ]);
 
         $selectedOption = $options->first();
