@@ -38,8 +38,6 @@ class VehicleBookingAllocationTest extends TestCase
             'seats' => 7,
             'transmission' => 'Matic',
             'price_per_day' => 500000,
-            'price_with_driver' => 550000,
-            'includes_driver' => true,
             'is_active' => true,
         ]);
 
@@ -101,8 +99,6 @@ class VehicleBookingAllocationTest extends TestCase
             'category' => 'mpv',
             'seats' => 7,
             'price_per_day' => 500000,
-            'price_with_driver' => 550000,
-            'includes_driver' => true,
             'is_active' => true,
         ]);
 
@@ -211,8 +207,6 @@ class VehicleBookingAllocationTest extends TestCase
             'category' => 'mpv',
             'seats' => 7,
             'price_per_day' => 500000,
-            'price_with_driver' => 550000,
-            'includes_driver' => true,
             'is_active' => true,
         ]);
 

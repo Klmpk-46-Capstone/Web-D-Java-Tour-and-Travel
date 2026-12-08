@@ -89,9 +89,7 @@
             'Route and travel needs consultation',
         ];
 
-        if ($vehicle->includes_driver) {
-            $includes[] = 'Professional driver for the with-driver option';
-        }
+        $includes[] = 'Professional driver for the with-driver option';
 
         $excludes = [
             'Fuel, tolls, and parking according to the rental agreement',
@@ -183,9 +181,7 @@
                             <div class="absolute bottom-4 left-4 right-4 flex flex-wrap items-center gap-2">
                                 <x-ui.badge variant="dark">{{ $vehicle->category_label }}</x-ui.badge>
                                 <x-ui.badge variant="solid">{{ $vehicle->seats }} seats</x-ui.badge>
-                                @if ($vehicle->includes_driver)
-                                    <x-ui.badge variant="success">Driver option available</x-ui.badge>
-                                @endif
+                                <x-ui.badge variant="success">Driver option available</x-ui.badge>
                             </div>
                         </div>
                     </x-ui.card>
@@ -202,8 +198,8 @@
                             <x-ui.stat-tile label="Luggage" :value="$vehicle->luggage_capacity . ' bags'" />
                             <x-ui.stat-tile label="Transmission" :value="$vehicle->transmission ?: 'Contact us'" />
                             <x-ui.stat-tile label="Category" :value="$vehicle->category_label" />
-                            <x-ui.stat-tile label="Driver Option" :value="$vehicle->includes_driver ? 'Available' : 'Not available'" />
-                            <x-ui.stat-tile label="Starting Rate" :value="($vehicle->formatted_lowest_price ?? $vehicle->formatted_price) . ' /day'" />
+                            <x-ui.stat-tile label="Driver Option" :value="'Available'" />
+                            <x-ui.stat-tile label="Starting Rate" :value="($vehicle->formatted_price) . ' /day'" />
                         </div>
                     </x-ui.card>
 
@@ -327,7 +323,7 @@
                                                     <span class="block text-[11px] font-bold uppercase tracking-wide text-slate-400">
                                                         Starting from
                                                     </span>
-                                                    <span class="text-sm font-black text-teal-700">{{ $related->formatted_lowest_price ?? $related->formatted_price }}</span>
+                                                    <span class="text-sm font-black text-teal-700">{{ $related->formatted_price }}</span>
                                                     <span class="text-xs text-slate-500">/day</span>
                                                 </div>
 
@@ -357,7 +353,7 @@
                         data-contact-url="{{ localized_route('home') }}#kontak"
                         data-booking-form-url="{{ localized_route('armada.booking.form', $vehicle) }}"
                         data-default-key="{{ $defaultOption['key'] ?? 'with_driver' }}"
-                        data-default-price="{{ $defaultOption['price'] ?? ($vehicle->price_with_driver ?? $vehicle->price_per_day ?? 0) }}"
+                        data-default-price="{{ $defaultOption['price'] ?? ($vehicle->price_per_day ?? 0) }}"
                         data-default-label="{{ $defaultOption['label'] ?? 'With Driver' }}"
                         data-default-description="{{ $defaultOption['description'] ?? 'Includes a professional driver for your entire travel route.' }}"
                     >

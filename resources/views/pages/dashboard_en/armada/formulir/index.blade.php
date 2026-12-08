@@ -257,7 +257,7 @@
                             name="rental_option"
                             value="{{ $selectedOption['key'] ?? 'with_driver' }}"
                             data-label="{{ $selectedOption['label'] ?? 'With Driver' }}"
-                            data-price="{{ $selectedOption['price'] ?? ($vehicle->price_with_driver ?? $vehicle->price_per_day ?? 0) }}"
+                            data-price="{{ $selectedOption['price'] ?? ($vehicle->price_per_day ?? 0) }}"
                             data-description="{{ $selectedOption['description'] ?? 'Includes a professional driver for your entire travel route.' }}"
                             data-rental-type="with-driver"
                         >

@@ -27,7 +27,7 @@
             @forelse ($vehicles as $vehicle)
                 <article class="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white transition duration-300 hover:-translate-y-1 hover:shadow-lg">
                     <div class="relative h-60 bg-blue-50 p-4 md:h-64 2xl:h-72">
-                        <span class="absolute left-4 top-3 z-10 rounded-md border border-teal-100 bg-white px-2 py-1.5 text-xs font-bold text-teal-700">{{ $vehicle->price_without_driver ? 'Dengan / Tanpa Supir' : ($vehicle->includes_driver ? 'Termasuk Supir' : 'Lepas Kunci') }}</span>
+                        <span class="absolute left-4 top-3 z-10 rounded-md border border-teal-100 bg-white px-2 py-1.5 text-xs font-bold text-teal-700">{{ 'Termasuk Supir' }}</span>
                         @php
                             $vehicleImageUrl = $vehicle->image_url;
                         @endphp
@@ -60,8 +60,8 @@
                         <div class="flex items-end justify-between gap-3 pt-4">
                             <div>
                                 <small class="block text-xs font-bold tracking-wide text-slate-400">MULAI DARI</small>
-                                @if (data_get($vehicle, 'lowest_price') !== null)
-                                    <strong class="text-2xl leading-relaxed tracking-tight">{{ $formatRupiah(data_get($vehicle, 'lowest_price')) }}</strong>
+                                @if (data_get($vehicle, 'price_per_day') !== null)
+                                    <strong class="text-2xl leading-relaxed tracking-tight">{{ $formatRupiah(data_get($vehicle, 'price_per_day')) }}</strong>
                                     <span class="text-xs text-slate-500">/hari</span>
                                 @else
                                     <strong class="text-2xl leading-relaxed tracking-tight">Konsultasi</strong>

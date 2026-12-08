@@ -92,7 +92,6 @@ class AdminVehicleController extends Controller
 
         $baseSlug = Str::slug($validated['name']) ?: 'armada';
         $validated['slug'] = $baseSlug . '-' . Str::lower(Str::random(4));
-        $validated['includes_driver'] = $request->boolean('includes_driver');
         $validated['is_active'] = $request->boolean('is_active');
 
         if ($imagePath = $this->storeUploadedImage($request)) {
@@ -123,7 +122,6 @@ class AdminVehicleController extends Controller
         $validated = $this->validatedData($request);
         unset($validated['image']);
 
-        $validated['includes_driver'] = $request->boolean('includes_driver');
         $validated['is_active'] = $request->boolean('is_active');
 
         if ($imagePath = $this->storeUploadedImage($request, $vehicle)) {
@@ -208,10 +206,7 @@ class AdminVehicleController extends Controller
             'luggage_capacity' => ['required', 'integer', 'min:0', 'max:50'],
             'transmission' => ['nullable', 'string', 'max:50'],
             'price_per_day' => ['required', 'integer', 'min:0'],
-            'price_with_driver' => ['nullable', 'integer', 'min:0'],
-            'price_without_driver' => ['nullable', 'integer', 'min:0'],
             'description' => ['nullable', 'string'],
-            'includes_driver' => ['nullable', 'boolean'],
             'is_active' => ['nullable', 'boolean'],
             'image' => [
                 'nullable',

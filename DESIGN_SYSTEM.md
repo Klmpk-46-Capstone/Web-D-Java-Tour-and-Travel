@@ -258,11 +258,8 @@ Semua halaman katalog wajib memakai komponen ini agar perilaku filter dan query 
 
 ## 5. Konvensi data armada
 
-- `price_per_day` — harga tampilan lama / fallback.
-- `price_with_driver` — tarif opsi dengan supir.
-- `price_without_driver` — tarif opsi lepas kunci.
-- `Vehicle::rentalOptions()` — mengembalikan opsi yang tersedia (fallback ke `price_per_day` bila kolom opsi kosong).
-- `Vehicle::lowest_price` / `formatted_lowest_price` — harga terendah untuk label **"Mulai dari"** di katalog.
+- `price_per_day` — satu-satunya tarif armada (per hari, sudah termasuk supir).
+- `Vehicle::rentalOptions()` — mengembalikan opsi sewa dengan supir berdasarkan `price_per_day`.
 - `Vehicle::category_label` — label kategori dari konstanta `Vehicle::CATEGORIES`.
 
 Jika menambah kategori, update `Vehicle::CATEGORIES`, validasi filter di `HomeController::armada()`, dan opsi di halaman katalog.

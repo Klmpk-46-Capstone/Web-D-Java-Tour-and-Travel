@@ -3,9 +3,6 @@
     $currentImage = $model?->image_url;
     $transmissionValue = old('transmission', $model?->transmission);
     $hasOldInput = session()->hasOldInput();
-    $includesDriverChecked = $hasOldInput
-        ? old('includes_driver')
-        : ($model?->includes_driver ?? true);
     $isActiveChecked = $hasOldInput
         ? old('is_active')
         : ($model?->is_active ?? true);
@@ -185,7 +182,7 @@
     {{-- TARIF SEWA --}}
     <div>
         <h2 class="text-sm font-extrabold text-slate-900 mb-1 pb-2 border-b border-slate-100">Tarif Sewa</h2>
-        <p class="text-xs text-slate-500 mb-4">Harga dalam Rupiah. Tarif dengan supir dan lepas kunci boleh dikosongkan jika belum tersedia.</p>
+        <p class="text-xs text-slate-500 mb-4">Harga dalam Rupiah per hari. Semua sewa armada sudah termasuk supir.</p>
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
@@ -202,50 +199,9 @@
                 >
             </div>
 
-            <div>
-                <label for="vehiclePriceWithDriver" class="block text-xs font-bold text-slate-700 mb-1">Tarif Dengan Supir (Opsional)</label>
-                <input
-                    id="vehiclePriceWithDriver"
-                    type="number"
-                    name="price_with_driver"
-                    value="{{ old('price_with_driver', $model?->price_with_driver) }}"
-                    min="0"
-                    step="1000"
-                    placeholder="Kosongkan jika tidak tersedia"
-                    class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm focus:bg-white focus:outline-none focus:border-teal-600"
-                >
-            </div>
-
-            <div>
-                <label for="vehiclePriceWithoutDriver" class="block text-xs font-bold text-slate-700 mb-1">Tarif Lepas Kunci (Opsional)</label>
-                <input
-                    id="vehiclePriceWithoutDriver"
-                    type="number"
-                    name="price_without_driver"
-                    value="{{ old('price_without_driver', $model?->price_without_driver) }}"
-                    min="0"
-                    step="1000"
-                    placeholder="Kosongkan jika tidak tersedia"
-                    class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm focus:bg-white focus:outline-none focus:border-teal-600"
-                >
-            </div>
         </div>
 
         <div class="mt-4 p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <label class="flex items-center gap-3 cursor-pointer">
-                <input
-                    type="checkbox"
-                    name="includes_driver"
-                    value="1"
-                    {{ $includesDriverChecked ? 'checked' : '' }}
-                    class="w-4 h-4 rounded text-teal-600 focus:ring-teal-500"
-                >
-                <div>
-                    <span class="text-xs font-extrabold text-slate-800">Menyediakan Opsi Dengan Supir</span>
-                    <span class="text-[11px] text-slate-500 block">Jika tarif dengan supir kosong, tarif dasar akan dipakai sebagai fallback.</span>
-                </div>
-            </label>
-
             <label class="flex items-center gap-3 cursor-pointer">
                 <input
                     type="checkbox"

@@ -46,11 +46,9 @@
                                     {{ $vehicle->transmission }}
                                 </span>
                             @endif
-                            @if ($vehicle->includes_driver)
                                 <span class="rounded-full bg-slate-100 px-3 py-1">
                                     Driver included
                                 </span>
-                            @endif
                         </div>
                     </div>
                 </article>

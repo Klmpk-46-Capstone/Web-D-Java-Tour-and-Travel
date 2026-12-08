@@ -89,9 +89,7 @@
             'Konsultasi rute dan kebutuhan perjalanan',
         ];
 
-        if ($vehicle->includes_driver) {
-            $includes[] = 'Supir profesional untuk opsi dengan supir';
-        }
+        $includes[] = 'Supir profesional untuk opsi dengan supir';
 
         $excludes = [
             'BBM, tol, dan parkir sesuai kesepakatan sewa',
@@ -183,9 +181,7 @@
                             <div class="absolute bottom-4 left-4 right-4 flex flex-wrap items-center gap-2">
                                 <x-ui.badge variant="dark">{{ $vehicle->category_label }}</x-ui.badge>
                                 <x-ui.badge variant="solid">{{ $vehicle->seats }} kursi</x-ui.badge>
-                                @if ($vehicle->includes_driver)
-                                    <x-ui.badge variant="success">Opsi supir tersedia</x-ui.badge>
-                                @endif
+                                <x-ui.badge variant="success">Opsi supir tersedia</x-ui.badge>
                             </div>
                         </div>
                     </x-ui.card>
@@ -202,8 +198,8 @@
                             <x-ui.stat-tile label="Bagasi" :value="$vehicle->luggage_capacity . ' koper'" />
                             <x-ui.stat-tile label="Transmisi" :value="$vehicle->transmission ?: 'Hubungi kami'" />
                             <x-ui.stat-tile label="Kategori" :value="$vehicle->category_label" />
-                            <x-ui.stat-tile label="Opsi Supir" :value="$vehicle->includes_driver ? 'Tersedia' : 'Tidak tersedia'" />
-                            <x-ui.stat-tile label="Tarif Mulai" :value="($vehicle->formatted_lowest_price ?? $vehicle->formatted_price) . ' /hari'" />
+                            <x-ui.stat-tile label="Opsi Supir" :value="'Tersedia'" />
+                            <x-ui.stat-tile label="Tarif Mulai" :value="($vehicle->formatted_price) . ' /hari'" />
                         </div>
                     </x-ui.card>
 
@@ -327,7 +323,7 @@
                                                     <span class="block text-[11px] font-bold uppercase tracking-wide text-slate-400">
                                                         Mulai dari
                                                     </span>
-                                                    <span class="text-sm font-black text-teal-700">{{ $related->formatted_lowest_price ?? $related->formatted_price }}</span>
+                                                    <span class="text-sm font-black text-teal-700">{{ $related->formatted_price }}</span>
                                                     <span class="text-xs text-slate-500">/hari</span>
                                                 </div>
 
@@ -357,7 +353,7 @@
                         data-contact-url="{{ route('home') }}#kontak"
                         data-booking-form-url="{{ route('armada.booking.form', $vehicle) }}"
                         data-default-key="{{ $defaultOption['key'] ?? 'with_driver' }}"
-                        data-default-price="{{ $defaultOption['price'] ?? ($vehicle->price_with_driver ?? $vehicle->price_per_day ?? 0) }}"
+                        data-default-price="{{ $defaultOption['price'] ?? ($vehicle->price_per_day ?? 0) }}"
                         data-default-label="{{ $defaultOption['label'] ?? 'Dengan Supir' }}"
                         data-default-description="{{ $defaultOption['description'] ?? 'Termasuk driver profesional untuk seluruh rute perjalanan Anda.' }}"
                     >

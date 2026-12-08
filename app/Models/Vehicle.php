@@ -48,9 +48,6 @@ class Vehicle extends Model
         'luggage_capacity',
         'transmission',
         'price_per_day',
-        'price_with_driver',
-        'price_without_driver',
-        'includes_driver',
         'is_active',
     ];
 
@@ -60,9 +57,6 @@ class Vehicle extends Model
             'seats' => 'integer',
             'luggage_capacity' => 'integer',
             'price_per_day' => 'integer',
-            'price_with_driver' => 'integer',
-            'price_without_driver' => 'integer',
-            'includes_driver' => 'boolean',
             'is_active' => 'boolean',
         ];
     }
@@ -104,35 +98,14 @@ class Vehicle extends Model
     }
 
     /**
-     * Harga terendah dari seluruh opsi sewa, dipakai untuk label "mulai dari".
-     */
-    public function getLowestPriceAttribute(): ?int
-    {
-        $prices = collect([
-            $this->price_with_driver,
-            $this->price_without_driver,
-            $this->price_per_day,
-        ])->filter(fn ($price) => $price !== null);
-
-        return $prices->isEmpty() ? null : (int) $prices->min();
-    }
-
-    public function getFormattedLowestPriceAttribute(): ?string
-    {
-        return $this->lowest_price !== null
-            ? $this->formatRupiah((float) $this->lowest_price)
-            : null;
-    }
-
-    /**
      * Opsi sewa unit armada (selalu termasuk supir).
-     * Harga fallback memakai price_per_day agar data lama tetap tampil.
+     * Harga satu-satunya adalah price_per_day.
      *
      * @return array<int, array{key: string, label: string, price: int, description: string}>
      */
     public function rentalOptions(): array
     {
-        $withDriver = $this->price_with_driver ?? $this->price_per_day;
+        $withDriver = $this->price_per_day;
 
         $options = [];
 

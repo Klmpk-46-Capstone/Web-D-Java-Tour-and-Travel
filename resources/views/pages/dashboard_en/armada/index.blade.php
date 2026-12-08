@@ -195,7 +195,7 @@
                                     </small>
 
                                     <span class="text-lg font-black text-teal-700">
-                                        {{ $vehicle->formatted_lowest_price ?? $vehicle->formatted_price }}
+                                        {{ $vehicle->formatted_price }}
                                     </span>
 
                                     <span class="text-xs text-slate-500">/day</span>

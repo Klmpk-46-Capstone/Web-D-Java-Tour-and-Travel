@@ -137,19 +137,9 @@
                             </td>
                             <td class="py-3.5 px-4">
                                 <span class="font-extrabold text-slate-900 block">
-                                    {{ $vehicle->formatted_lowest_price ?? $vehicle->formatted_price }}
+                                    {{ $vehicle->formatted_price }}
                                 </span>
-                                <span class="text-[10px] text-slate-400">
-                                    @if ($vehicle->price_with_driver)
-                                        Driver {{ 'Rp ' . number_format($vehicle->price_with_driver, 0, ',', '.') }}
-                                    @endif
-                                    @if ($vehicle->price_with_driver && $vehicle->price_without_driver)
-                                        &middot;
-                                    @endif
-                                    @if ($vehicle->price_without_driver)
-                                        Lepas kunci {{ 'Rp ' . number_format($vehicle->price_without_driver, 0, ',', '.') }}
-                                    @endif
-                                </span>
+                                <span class="text-[10px] text-slate-400">per hari</span>
                             </td>
                             <td class="py-3.5 px-4 text-center">
                                 <form action="{{ route('admin.armada.toggle-status', $vehicle->id) }}" method="POST">
