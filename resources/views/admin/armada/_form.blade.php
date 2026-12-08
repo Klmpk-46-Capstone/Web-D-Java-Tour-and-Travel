@@ -191,10 +191,11 @@
                     id="vehiclePricePerDay"
                     type="number"
                     name="price_per_day"
-                    value="{{ old('price_per_day', $model?->price_per_day ?? 0) }}"
+                    value="{{ old('price_per_day', $model?->price_per_day ?: '') }}"
                     required
-                    min="0"
+                    min="100000"
                     step="1000"
+                    placeholder="Minimal 100000"
                     class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm focus:bg-white focus:outline-none focus:border-teal-600 @error('price_per_day') border-rose-400 @enderror"
                 >
             </div>

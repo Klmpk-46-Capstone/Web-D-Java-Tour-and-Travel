@@ -205,7 +205,7 @@ class AdminVehicleController extends Controller
             'seats' => ['required', 'integer', 'min:1', 'max:100'],
             'luggage_capacity' => ['required', 'integer', 'min:0', 'max:50'],
             'transmission' => ['nullable', 'string', 'max:50'],
-            'price_per_day' => ['required', 'integer', 'min:0'],
+            'price_per_day' => ['required', 'integer', 'min:100000'],
             'description' => ['nullable', 'string'],
             'is_active' => ['nullable', 'boolean'],
             'image' => [
@@ -215,6 +215,8 @@ class AdminVehicleController extends Controller
                 'max:2048',
             ],
         ], [
+            'price_per_day.min' => 'Tarif dasar per hari minimal Rp 100.000.',
+            'price_per_day.integer' => 'Tarif dasar per hari harus berupa angka bulat.',
             'image.image' => 'File foto armada harus berupa gambar yang valid.',
             'image.mimes' => 'Foto armada harus berformat JPG, PNG, atau WebP.',
             'image.max' => 'Ukuran foto armada maksimal 2 MB.',
