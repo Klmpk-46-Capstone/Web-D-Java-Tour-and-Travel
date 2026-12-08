@@ -14,8 +14,8 @@
             'badge_en' => 'Historic Waterfall',
             'description' => 'Air terjun megah setinggi 200 meter di kawasan Bromo Tengger Semeru yang terkenal dengan tirai air alami dan sejarah pertapaan Patih Gajah Mada.',
             'description_en' => 'A majestic 200-meter waterfall in the Bromo Tengger Semeru area known for its natural curtain falls and historical heritage.',
-            'x' => 57.6,
-            'y' => 53.8,
+            'x' => 55.09,
+            'y' => 54.72,
             'label_pos' => 'top',
             'packages' => collect(),
         ],
@@ -29,8 +29,8 @@
             'badge_en' => 'Mountain & Sunrise',
             'description' => 'Kawasan kaldera Bromo dengan lautan pasir legendaris, kawah aktif, dan panorama golden sunrise terbaik di Jawa Timur.',
             'description_en' => 'The Bromo caldera area featuring the legendary sea of sand, active crater, and the best golden sunrise view in East Java.',
-            'x' => 53.2,
-            'y' => 55.6,
+            'x' => 57.16,
+            'y' => 64.80,
             'label_pos' => 'top',
             'packages' => collect(),
         ],
@@ -44,8 +44,8 @@
             'badge_en' => 'Blue Fire Phenomenon',
             'description' => 'Fenomena kawah asam terbesar di dunia dengan pancaran Blue Fire magis di tengah malam dan panorama danau toska alami.',
             'description_en' => 'The world\'s largest acidic crater lake phenomenon featuring magical blue fire at midnight and panoramic turquoise waters.',
-            'x' => 85.5,
-            'y' => 68.2,
+            'x' => 85.51,
+            'y' => 68.11,
             'label_pos' => 'top',
             'packages' => collect(),
         ],
@@ -59,8 +59,8 @@
             'badge_en' => 'Snorkeling & Island',
             'description' => 'Pulau eksotis di perairan utara Probolinggo dengan terumbu karang jernih, ikan nemo, dan spot snorkeling favorit.',
             'description_en' => 'An exotic island north of Probolinggo featuring crystal-clear coral reefs, clownfish, and favorite snorkeling spots.',
-            'x' => 61.3,
-            'y' => 44.6,
+            'x' => 62.54,
+            'y' => 53.39,
             'label_pos' => 'top',
             'packages' => collect(),
         ],
@@ -74,8 +74,8 @@
             'badge_en' => 'Exotic Waterfall',
             'description' => 'Air terjun tirai megah setinggi 120 meter di perbatasan Malang-Lumajang yang sering dijuluki Niagara-nya Indonesia.',
             'description_en' => 'A magnificent 120-meter curtain waterfall on the border of Malang and Lumajang, often dubbed the Niagara of Indonesia.',
-            'x' => 54.8,
-            'y' => 71.5,
+            'x' => 55.09,
+            'y' => 71.57,
             'label_pos' => 'top',
             'packages' => collect(),
         ],
@@ -131,8 +131,15 @@
                         $destName = $isEn ? ($dest['name_en'] ?? $dest['name']) : $dest['name'];
                         $destArea = $isEn ? ($dest['area_en'] ?? $dest['area']) : $dest['area'];
                         $pkgCount = isset($dest['packages']) ? count($dest['packages']) : 0;
-                        $posX = $dest['x'] ?? 50;
-                        $posY = $dest['y'] ?? 50;
+                        $coordinateOverrides = [
+                            'gili_ketapang' => ['x' => 62.54, 'y' => 53.39],
+                            'tumpak_sewu' => ['x' => 55.09, 'y' => 71.57],
+                            'madakaripura' => ['x' => 55.09, 'y' => 54.72],
+                            'bromo' => ['x' => 57.16, 'y' => 64.80],
+                            'ijen' => ['x' => 85.51, 'y' => 68.11],
+                        ];
+                        $posX = $coordinateOverrides[$destKey]['x'] ?? ($dest['x'] ?? 50);
+                        $posY = $coordinateOverrides[$destKey]['y'] ?? ($dest['y'] ?? 50);
                         $labelPos = $dest['label_pos'] ?? 'top';
 
                         // Label badge placement
@@ -146,18 +153,34 @@
                     <button
                         type="button"
                         id="map-pin-{{ $destKey }}"
-                        class="map-pin-btn absolute -translate-x-1/2 -translate-y-1/2 group z-20 hover:z-30 focus-visible:z-30 cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#0D9488]/50 rounded-full select-none"
+                        class="map-pin-btn absolute -translate-x-1/2 -translate-y-full group z-20 hover:z-30 focus-visible:z-30 cursor-pointer focus:outline-none select-none"
                         style="left: {{ $posX }}%; top: {{ $posY }}%;"
                         data-destination="{{ $destKey }}"
                         aria-label="{{ $destName }} ({{ $pkgCount }} {{ $isEn ? 'Packages' : 'Paket' }})"
                         title="{{ $destName }}"
                     >
-                        {{-- Subtle Pulse Ring --}}
-                        <span class="map-pin-pulse absolute -inset-1 sm:-inset-1.5 rounded-full bg-[#0D9488]/25 animate-ping pointer-events-none"></span>
+                        {{-- Subtle Tip Pulse Ring at Exact Coordinate Anchor --}}
+                        <span class="map-pin-pulse absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2 w-2.5 h-2.5 rounded-full bg-[#0D9488]/35 animate-ping pointer-events-none"></span>
 
-                        {{-- Proportional Crisp Dot Marker --}}
-                        <span class="map-pin-dot relative flex items-center justify-center w-3 h-3 sm:w-3.5 sm:h-3.5 rounded-full bg-[#0D9488] ring-2 ring-white shadow-md group-hover:scale-125 group-hover:bg-teal-700 transition-all duration-200">
-                            <span class="w-1 h-1 rounded-full bg-white"></span>
+                        {{-- Hollow Teardrop Pin SVG (Transparent Center, Crisp Tip) --}}
+                        <span class="map-pin-dot relative block text-[#0D9488] group-hover:scale-125 group-hover:text-teal-700 group-focus-visible:scale-125 transition-all duration-200 origin-bottom drop-shadow-[0_2px_3px_rgba(15,23,42,0.35)]">
+                            <svg
+                                class="w-5 h-7 sm:w-6 sm:h-8 block"
+                                viewBox="0 0 24 32"
+                                fill="none"
+                                xmlns="http://www.w3.org/2000/svg"
+                                aria-hidden="true"
+                            >
+                                <path
+                                    fill-rule="evenodd"
+                                    clip-rule="evenodd"
+                                    d="M12 1.5A9.5 9.5 0 0 1 19.49 16.85C16.8 20.3 13.5 23.2 12 31C10.5 23.2 7.2 20.3 4.51 16.85A9.5 9.5 0 0 1 12 1.5ZM12 5.2A5.8 5.8 0 1 0 12 16.8A5.8 5.8 0 1 0 12 5.2Z"
+                                    fill="currentColor"
+                                    stroke="#ffffff"
+                                    stroke-width="0.9"
+                                    stroke-linejoin="round"
+                                />
+                            </svg>
                         </span>
 
                         {{-- Clean Hover/Focus Tooltip (Never obstructs map text at rest) --}}
@@ -471,7 +494,7 @@
                 const pin = document.getElementById('map-pin-' + destKey);
                 if (!pin) return;
                 pin.classList.add('z-30');
-                pin.querySelector('.map-pin-dot')?.classList.add('scale-125', 'bg-teal-700');
+                pin.querySelector('.map-pin-dot')?.classList.add('scale-125', 'text-teal-700');
                 pin.querySelector('.map-pin-tooltip')?.classList.remove('opacity-0', 'scale-95');
                 pin.querySelector('.map-pin-tooltip')?.classList.add('opacity-100', 'scale-100');
             });
@@ -481,7 +504,7 @@
                 const pin = document.getElementById('map-pin-' + destKey);
                 if (!pin) return;
                 pin.classList.remove('z-30');
-                pin.querySelector('.map-pin-dot')?.classList.remove('scale-125', 'bg-teal-700');
+                pin.querySelector('.map-pin-dot')?.classList.remove('scale-125', 'text-teal-700');
                 pin.querySelector('.map-pin-tooltip')?.classList.add('opacity-0', 'scale-95');
                 pin.querySelector('.map-pin-tooltip')?.classList.remove('opacity-100', 'scale-100');
             });
