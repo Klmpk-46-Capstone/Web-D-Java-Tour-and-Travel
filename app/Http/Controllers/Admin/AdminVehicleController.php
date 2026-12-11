@@ -77,6 +77,39 @@ class AdminVehicleController extends Controller
         ));
     }
 
+    public function show(Vehicle $vehicle): View
+    {
+        $today = Carbon::today();
+
+        $units = $vehicle->units()
+            ->with('vehicle')
+            ->orderBy('plate_number')
+            ->get();
+
+        $usageByUnit = $this->fleet->usageForUnits(
+            $units->pluck('id'),
+            $today,
+            $today
+        );
+
+        $totalUnits = $units->count();
+        $activeUnits = $units->where('status', VehicleUnit::STATUS_ACTIVE)->count();
+        $maintenanceUnits = $units->where('status', VehicleUnit::STATUS_MAINTENANCE)->count();
+        $availableToday = $this->fleet->countAvailable($vehicle, $today, $today);
+        $inUseToday = max(0, $activeUnits - $availableToday);
+
+        return view('admin.armada.view', compact(
+            'vehicle',
+            'units',
+            'usageByUnit',
+            'totalUnits',
+            'activeUnits',
+            'availableToday',
+            'inUseToday',
+            'maintenanceUnits'
+        ));
+    }
+
     public function create(): View
     {
         return view('admin.armada.create', [

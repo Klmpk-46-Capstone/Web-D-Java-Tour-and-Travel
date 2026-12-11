@@ -157,10 +157,9 @@
                             <td class="py-3.5 px-4 text-right whitespace-nowrap">
                                 <div class="inline-flex items-center gap-2">
                                     <a
-                                        href="{{ route('armada.show', $vehicle->slug) }}"
-                                        target="_blank"
+                                        href="{{ route('admin.armada.show', $vehicle->id) }}"
                                         class="p-1.5 text-slate-400 hover:text-teal-700 rounded-lg hover:bg-slate-100 transition"
-                                        title="Lihat Detail Armada di Halaman Customer"
+                                        title="Lihat Daftar Plat Kendaraan"
                                     >
                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
                                     </a>
