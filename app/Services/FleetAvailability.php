@@ -183,6 +183,60 @@ class FleetAvailability
     }
 
     /**
+     * Alokasikan unit (plat) untuk booking private trip paket wisata.
+     *
+     * Dipilih tipe armada aktif dengan kapasitas terkecil yang masih muat untuk
+     * jumlah peserta dan punya unit bebas pada rentang tanggal booking. Bila
+     * booking sudah punya unit, unit tersebut dipertahankan. Dipanggil saat DP berhasil.
+     */
+    public function allocateForPrivateBooking(Booking $booking): ?VehicleUnit
+    {
+        if (! $booking->isPrivateTrip() || ! $booking->private_departure_date) {
+            return null;
+        }
+
+        return DB::transaction(function () use ($booking) {
+            $locked = Booking::query()->whereKey($booking->id)->lockForUpdate()->first();
+
+            if (! $locked) {
+                return null;
+            }
+
+            if ($locked->vehicle_unit_id) {
+                return $locked->vehicleUnit;
+            }
+
+            [$from, $to] = $this->bookingRange($locked);
+
+            $vehicles = Vehicle::query()
+                ->where('is_active', true)
+                ->where('seats', '>=', max(1, (int) $locked->pax))
+                ->whereHas('activeUnits')
+                ->orderBy('seats')
+                ->orderBy('id')
+                ->get();
+
+            foreach ($vehicles as $vehicle) {
+                $unit = $this->allocate($vehicle, $from, $to, null, $locked);
+
+                if ($unit) {
+                    $locked->forceFill([
+                        'vehicle_unit_id' => $unit->id,
+                        'selected_armada' => $vehicle->name,
+                    ])->save();
+
+                    $booking->setRawAttributes($locked->getAttributes(), true);
+                    $booking->unsetRelation('vehicleUnit');
+
+                    return $unit;
+                }
+            }
+
+            return null;
+        });
+    }
+
+    /**
      * Peta unit_id => Trip|Booking pertama yang menempati rentang tersebut.
      *
      * @param  iterable<int>  $unitIds
@@ -229,9 +283,9 @@ class FleetAvailability
             ->with('vehicle')
             ->whereIn('vehicle_unit_id', $ids)
             ->whereIn('booking_status', self::BOOKING_HOLDING_STATUSES)
-            ->whereNotNull('rental_date')
-            ->whereDate('rental_date', '<=', $toDate->toDateString())
-            ->orderBy('rental_date')
+            ->whereRaw('COALESCE(rental_date, private_departure_date) IS NOT NULL')
+            ->whereRaw('DATE(COALESCE(rental_date, private_departure_date)) <= ?', [$toDate->toDateString()])
+            ->orderByRaw('COALESCE(rental_date, private_departure_date)')
             ->orderBy('id')
             ->get()
             ->each(function (Booking $booking) use (&$usage, $fromDate, $toDate) {
@@ -269,8 +323,8 @@ class FleetAvailability
         return Booking::query()
             ->where('vehicle_unit_id', $unit->id)
             ->whereIn('booking_status', self::BOOKING_HOLDING_STATUSES)
-            ->whereNotNull('rental_date')
-            ->get(['rental_date', 'duration'])
+            ->whereRaw('COALESCE(rental_date, private_departure_date) IS NOT NULL')
+            ->get(['rental_date', 'duration', 'trip_type', 'private_departure_date', 'private_return_date'])
             ->contains(function (Booking $booking) use ($today) {
                 [, $end] = $this->bookingRange($booking);
 
@@ -314,9 +368,9 @@ class FleetAvailability
             ->whereIn('vehicle_unit_id', $unitIds)
             ->whereIn('booking_status', self::BOOKING_HOLDING_STATUSES)
             ->when($ignoreBooking, fn ($query) => $query->where('id', '!=', $ignoreBooking->id))
-            ->whereNotNull('rental_date')
-            ->whereDate('rental_date', '<=', $to->toDateString())
-            ->get(['vehicle_unit_id', 'rental_date', 'duration'])
+            ->whereRaw('COALESCE(rental_date, private_departure_date) IS NOT NULL')
+            ->whereRaw('DATE(COALESCE(rental_date, private_departure_date)) <= ?', [$to->toDateString()])
+            ->get(['vehicle_unit_id', 'rental_date', 'duration', 'trip_type', 'private_departure_date', 'private_return_date'])
             ->each(function (Booking $booking) use (&$used, $from, $to) {
                 [$start, $end] = $this->bookingRange($booking);
 
@@ -348,6 +402,14 @@ class FleetAvailability
      */
     private function bookingRange(Booking $booking): array
     {
+        // Private trip paket wisata memakai tanggal berangkat/pulang sendiri, bukan rental_date.
+        if (! $booking->rental_date && $booking->private_departure_date) {
+            $start = Carbon::parse($booking->private_departure_date)->startOfDay();
+            $end = Carbon::parse($booking->private_return_date ?? $booking->private_departure_date)->startOfDay();
+
+            return [$start, $end->lt($start) ? $start->copy() : $end];
+        }
+
         $start = Carbon::parse($booking->rental_date)->startOfDay();
         $duration = max(1, (int) ($booking->duration ?? 1));
 

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Pembayaran;
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
 use App\Models\Transaction;
+use App\Services\FleetAvailability;
 use App\Services\XenditPaymentService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -626,6 +627,19 @@ class PembayaranController extends Controller
                 }
 
                 $booking->save();
+
+                // Private trip: plat dialokasikan otomatis begitu DP berhasil, sama seperti
+                // trip sharing yang platnya menempel pada batch.
+                if ($dpPaid && $booking->isPrivateTrip() && ! $booking->vehicle_unit_id) {
+                    $unit = app(FleetAvailability::class)->allocateForPrivateBooking($booking);
+
+                    if (! $unit) {
+                        Log::warning('Plat private trip belum bisa dialokasikan otomatis.', [
+                            'booking_code' => $booking->booking_code,
+                            'pax' => $booking->pax,
+                        ]);
+                    }
+                }
             } elseif (in_array($remoteStatus, ['FAILED', 'EXPIRED', 'CANCELED'], true)) {
                 $lockedTransaction->status = strtolower($remoteStatus);
                 $lockedTransaction->save();

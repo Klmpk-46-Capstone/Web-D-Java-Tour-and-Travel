@@ -7,7 +7,10 @@ use App\Models\Package;
 use App\Models\Trip;
 use App\Models\User;
 use App\Models\Vehicle;
+use App\Models\Transaction;
 use App\Models\VehicleUnit;
+use App\Services\FleetAvailability;
+use App\Services\XenditPaymentService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -304,5 +307,149 @@ class PrivateTripBookingTest extends TestCase
 
         $trip->refresh();
         $this->assertSame(2, $trip->booked_seats);
+    }
+
+    public function test_private_booking_gets_plate_automatically_after_dp_is_paid(): void
+    {
+        $vehicle = $this->makePrivateFleet('Hiace Private', 14, ['N 1111 PV']);
+        $booking = $this->makePrivateBooking(pax: 4);
+        $transaction = $this->makeDpTransaction($booking);
+
+        $this->assertNull($booking->revealed_plate);
+
+        $this->mockXenditSucceeded($transaction);
+
+        $this->actingAs($this->customer)
+            ->post(route('pembayaran.cek-status', $booking->booking_code), [
+                'transaction_id' => $transaction->id,
+            ])
+            ->assertRedirect();
+
+        $booking->refresh();
+        $this->assertSame('partial', $booking->payment_status);
+        $this->assertNotNull($booking->vehicle_unit_id);
+        $this->assertSame('N 1111 PV', $booking->revealed_plate);
+        $this->assertSame($vehicle->name, $booking->selected_armada);
+    }
+
+    public function test_private_booking_picks_smallest_vehicle_that_fits_and_skips_busy_units(): void
+    {
+        $this->makePrivateFleet('Innova Private', 7, ['N 2001 PV']);
+        $this->makePrivateFleet('Hiace Private', 14, ['N 2002 PV', 'N 2003 PV']);
+        $fleet = app(FleetAvailability::class);
+
+        $first = $this->makePrivateBooking(pax: 5);
+        $second = $this->makePrivateBooking(pax: 5);
+        $big = $this->makePrivateBooking(pax: 10);
+
+        // 5 pax muat di 7 seater, sisanya pindah ke unit lain karena tanggal bentrok.
+        $this->assertSame('N 2001 PV', $fleet->allocateForPrivateBooking($first)->plate_number);
+        $this->assertSame('N 2002 PV', $fleet->allocateForPrivateBooking($second)->plate_number);
+        $this->assertSame('N 2003 PV', $fleet->allocateForPrivateBooking($big)->plate_number);
+
+        $overflow = $this->makePrivateBooking(pax: 3);
+        $this->assertNull($fleet->allocateForPrivateBooking($overflow));
+        $this->assertNull($overflow->fresh()->vehicle_unit_id);
+    }
+
+    public function test_private_booking_occupies_unit_so_sharing_trip_cannot_reuse_it(): void
+    {
+        $vehicle = $this->makePrivateFleet('Hiace Private', 14, ['N 3001 PV']);
+        $fleet = app(FleetAvailability::class);
+        $booking = $this->makePrivateBooking(pax: 2);
+
+        $unit = $fleet->allocateForPrivateBooking($booking);
+        $this->assertNotNull($unit);
+
+        $from = $booking->private_departure_date->toDateString();
+        $to = $booking->private_return_date->toDateString();
+
+        $this->assertFalse($fleet->isUnitAvailable($unit, $from, $to));
+        $this->assertSame(0, $fleet->countAvailable($vehicle, $from, $to));
+
+        $booking->update(['booking_status' => 'cancelled']);
+        $this->assertTrue($fleet->isUnitAvailable($unit, $from, $to));
+    }
+
+    /**
+     * @param  array<int, string>  $plates
+     */
+    private function makePrivateFleet(string $name, int $seats, array $plates): Vehicle
+    {
+        $vehicle = Vehicle::create([
+            'name' => $name,
+            'slug' => str($name)->slug() . '-' . Vehicle::count(),
+            'category' => 'mpv',
+            'seats' => $seats,
+            'price_per_day' => 500000,
+            'is_active' => true,
+        ]);
+
+        foreach ($plates as $plate) {
+            VehicleUnit::create([
+                'vehicle_id' => $vehicle->id,
+                'plate_number' => $plate,
+                'status' => VehicleUnit::STATUS_ACTIVE,
+            ]);
+        }
+
+        return $vehicle;
+    }
+
+    private function makePrivateBooking(int $pax): Booking
+    {
+        static $package = null;
+        $package = Package::first() ?? Package::create([
+            'name' => 'Private Plate Package',
+            'slug' => 'private-plate-package',
+            'category' => 'Wisata Bahari',
+            'route_type' => 'bahari',
+            'duration' => '2 Hari 1 Malam',
+            'price' => 500000,
+            'is_active' => true,
+        ]);
+
+        return Booking::create([
+            'booking_code' => 'DJT-' . strtoupper(uniqid()),
+            'user_id' => $this->customer->id,
+            'package_id' => $package->id,
+            'trip_type' => 'private',
+            'private_departure_date' => Carbon::today()->addDays(10),
+            'private_return_date' => Carbon::today()->addDays(11),
+            'duration' => 2,
+            'pax' => $pax,
+            'customer_name' => 'Private Customer',
+            'customer_email' => 'private@example.com',
+            'customer_phone' => '081200000000',
+            'total_price' => 2000000,
+            'down_payment' => 600000,
+            'payment_method' => 'Xendit',
+            'payment_status' => 'pending',
+            'booking_status' => 'pending',
+        ]);
+    }
+
+    private function makeDpTransaction(Booking $booking): Transaction
+    {
+        return $booking->transactions()->create([
+            'transaction_code' => 'TRX-' . strtoupper(uniqid()),
+            'amount' => 600000,
+            'payment_method' => 'Xendit',
+            'payment_channel' => 'QRIS',
+            'status' => 'pending',
+            'payment_stage' => 'dp',
+            'xendit_payment_request_id' => 'pr-test-' . $booking->id,
+        ]);
+    }
+
+    private function mockXenditSucceeded(Transaction $transaction): void
+    {
+        $this->mock(XenditPaymentService::class, function ($mock) use ($transaction) {
+            $mock->shouldReceive('getPaymentRequest')->andReturn([
+                'payment_request_id' => $transaction->xendit_payment_request_id,
+                'request_amount' => $transaction->amount,
+                'status' => 'SUCCEEDED',
+            ]);
+        });
     }
 }

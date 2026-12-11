@@ -87,18 +87,24 @@ class AdminFleetScheduleController extends Controller
             $bookings = Booking::query()
                 ->with(['vehicle', 'vehicleUnit.vehicle'])
                 ->whereNotNull('vehicle_unit_id')
-                ->whereNotNull('rental_date')
+                ->where(function ($q) {
+                    $q->whereNotNull('rental_date')->orWhereNotNull('private_departure_date');
+                })
                 ->whereIn('booking_status', ['pending', 'confirmed', 'completed'])
                 ->when($vehicleId, function ($q) use ($vehicleId) {
                     $q->whereHas('vehicleUnit', fn ($uq) => $uq->where('vehicle_id', $vehicleId));
                 })
-                ->orderBy('rental_date')
+                ->orderByRaw('COALESCE(rental_date, private_departure_date)')
                 ->get();
 
             foreach ($bookings as $booking) {
-                $start = Carbon::parse($booking->rental_date)->startOfDay();
+                $isPrivate = ! $booking->rental_date && $booking->private_departure_date !== null;
+                $start = Carbon::parse($booking->rental_date ?? $booking->private_departure_date)->startOfDay();
                 $duration = max(1, (int) ($booking->duration ?? 1));
-                $end = $start->copy()->addDays($duration - 1);
+                $end = $isPrivate && $booking->private_return_date
+                    ? Carbon::parse($booking->private_return_date)->startOfDay()
+                    : $start->copy()->addDays($duration - 1);
+                $duration = max(1, $start->diffInDays($end) + 1);
 
                 if ($dateFilter) {
                     $target = Carbon::parse($dateFilter)->startOfDay();
@@ -108,7 +114,7 @@ class AdminFleetScheduleController extends Controller
                 }
 
                 $timeValue = '';
-                if ($booking->pickup_details) {
+                if (! $isPrivate && $booking->pickup_details) {
                     try {
                         $timeValue = Carbon::parse($booking->pickup_details)->format('H:i');
                     } catch (\Throwable $e) {
@@ -119,7 +125,7 @@ class AdminFleetScheduleController extends Controller
                 $schedules->push([
                     'id' => $booking->id,
                     'type' => 'booking',
-                    'type_label' => 'Sewa Armada',
+                    'type_label' => $isPrivate ? 'Private Trip' : 'Sewa Armada',
                     'plate_number' => $booking->vehicleUnit?->plate_number ?? '-',
                     'vehicle_name' => $booking->vehicleUnit?->vehicle?->name ?? $booking->vehicle?->name ?? $booking->selected_armada ?? '-',
                     'start_date' => $start,
@@ -129,7 +135,7 @@ class AdminFleetScheduleController extends Controller
                     'duration' => $duration,
                     'time' => $timeValue,
                     'title' => 'Booking #' . $booking->booking_code,
-                    'subtitle' => $booking->customer_name . ' · ' . $duration . ' hari',
+                    'subtitle' => $booking->customer_name . ' · ' . $duration . ' hari' . ($isPrivate ? ' · ' . $booking->pax . ' pax' : ''),
                     'status_label' => $end->lt($today) ? 'Selesai' : ($start->lte($today) && $end->gte($today) ? 'Berlangsung' : 'Terjadwal'),
                     'status_class' => $end->lt($today) ? 'bg-slate-600 text-white' : ($start->lte($today) && $end->gte($today) ? 'bg-amber-600 text-white' : 'bg-teal-700 text-white'),
                     'url' => route('admin.bookings.show', $booking),
@@ -180,11 +186,12 @@ class AdminFleetScheduleController extends Controller
         }
 
         $booking = Booking::with('vehicleUnit')->findOrFail($id);
+        $isPrivate = ! $booking->rental_date && $booking->private_departure_date !== null;
 
         $validated = $request->validate([
             'start_date' => ['required', 'date'],
             'duration' => ['required', 'integer', 'min:1', 'max:30'],
-            'time' => ['required', 'string', 'max:20'],
+            'time' => [$isPrivate ? 'nullable' : 'required', 'string', 'max:20'],
         ], [
             'time.required' => 'Jam penjemputan wajib diisi.',
         ]);
@@ -197,6 +204,16 @@ class AdminFleetScheduleController extends Controller
             return back()->withErrors([
                 'start_date' => "Plat {$booking->vehicleUnit->plate_number} sudah terpakai pada rentang tanggal tersebut.",
             ]);
+        }
+
+        if ($isPrivate) {
+            $booking->update([
+                'private_departure_date' => $start->toDateString(),
+                'private_return_date' => $end->toDateString(),
+                'duration' => $duration,
+            ]);
+
+            return back()->with('success', 'Tanggal jadwal private trip berhasil diperbarui.');
         }
 
         $booking->update([
