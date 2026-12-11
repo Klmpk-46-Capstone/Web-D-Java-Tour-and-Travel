@@ -411,9 +411,16 @@
 
                     <div class="invoice-company">
 
-                        <h1 class="invoice-company-name">
-                            {{ $invoiceCompanyName }}
-                        </h1>
+                        <div class="mb-3 flex items-center gap-3">
+                            <img
+                                src="{{ asset('images/logo.png') }}"
+                                alt="Logo {{ $invoiceCompanyName }}"
+                                class="h-12 w-12 shrink-0 rounded-xl border border-slate-200 object-cover"
+                            >
+                            <h1 class="invoice-company-name">
+                                {{ $invoiceCompanyName }}
+                            </h1>
+                        </div>
 
                         @if ($invoiceCompanyAddress)
                             <p>{{ $invoiceCompanyAddress }}</p>

@@ -360,6 +360,7 @@ Route::middleware(['auth', 'admin', 'setlocale:id'])->prefix('admin')->name('adm
     Route::get('/armada', [AdminVehicleController::class, 'index'])->name('armada.index');
     Route::get('/armada/create', [AdminVehicleController::class, 'create'])->name('armada.create');
     Route::post('/armada', [AdminVehicleController::class, 'store'])->name('armada.store');
+    Route::get('/armada/{vehicle}', [AdminVehicleController::class, 'show'])->whereNumber('vehicle')->name('armada.show');
     Route::get('/armada/{vehicle}/edit', [AdminVehicleController::class, 'edit'])->name('armada.edit');
     Route::put('/armada/{vehicle}', [AdminVehicleController::class, 'update'])->name('armada.update');
     Route::delete('/armada/{vehicle}', [AdminVehicleController::class, 'destroy'])->name('armada.destroy');
