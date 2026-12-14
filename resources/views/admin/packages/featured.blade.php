@@ -67,7 +67,7 @@
                         <form action="{{ route('admin.packages.toggle-featured', $fp->id) }}" method="POST">
                             @csrf
                             <button type="submit" class="px-3 py-1.5 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-bold transition cursor-pointer">
-                                Copot Rekomendasi
+                                Tarik Rekomendasi
                             </button>
                         </form>
                     </div>

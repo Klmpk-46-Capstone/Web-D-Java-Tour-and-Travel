@@ -261,7 +261,7 @@ class AdminPackageController extends Controller
                 'is_featured' => $package->is_featured,
                 'message' => $package->is_featured
                     ? "Paket '{$package->name}' kini berstatus Rekomendasi Utama (Featured) di beranda customer."
-                    : "Paket '{$package->name}' dicopot dari Rekomendasi Utama.",
+                    : "Paket '{$package->name}' ditarik dari Rekomendasi Utama.",
             ]);
         }
 

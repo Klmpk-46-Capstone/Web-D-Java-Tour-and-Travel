@@ -128,9 +128,16 @@
             <header class="invoice-header mb-8 grid grid-cols-1 gap-6 sm:grid-cols-2">
 
                 <div class="break-words">
-                    <h1 class="mb-2 text-xl font-extrabold uppercase sm:text-2xl">
-                        {{ $company['name'] }}
-                    </h1>
+                    <div class="mb-3 flex items-center gap-3">
+                        <img
+                            src="{{ asset('images/logo.png') }}"
+                            alt="Logo {{ $company['name'] }}"
+                            class="h-12 w-12 shrink-0 rounded-xl border border-slate-200 object-cover"
+                        >
+                        <h1 class="text-xl font-extrabold uppercase sm:text-2xl">
+                            {{ $company['name'] }}
+                        </h1>
+                    </div>
 
                     @if ($company['address'])
                         <p>{{ $company['address'] }}</p>

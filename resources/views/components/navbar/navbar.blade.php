@@ -62,13 +62,15 @@
                     {{ $isEnglish ? 'Tour Packages' : 'Paket Wisata' }}
                 </a>
 
-                <a
-                    data-nav-key="booking"
-                    href="{{ localized_route('customer.bookings.index') }}"
-                    class="{{ request()->is('riwayat-transaksi*', 'en/riwayat-transaksi*') ? 'bg-teal-700 text-white' : 'text-slate-600 hover:bg-teal-700 hover:text-white' }} block rounded-full px-4 py-3 text-sm font-semibold no-underline transition-colors lg:whitespace-nowrap lg:px-3 lg:py-2.5"
-                >
-                    {{ $isEnglish ? 'Transaction History' : 'Riwayat Transaksi' }}
-                </a>
+                @auth
+                    <a
+                        data-nav-key="booking"
+                        href="{{ localized_route('customer.bookings.index') }}"
+                        class="{{ request()->is('riwayat-transaksi*', 'en/riwayat-transaksi*') ? 'bg-teal-700 text-white' : 'text-slate-600 hover:bg-teal-700 hover:text-white' }} block rounded-full px-4 py-3 text-sm font-semibold no-underline transition-colors lg:whitespace-nowrap lg:px-3 lg:py-2.5"
+                    >
+                        {{ $isEnglish ? 'Transaction History' : 'Riwayat Transaksi' }}
+                    </a>
+                @endauth
 
                 {{-- PILIH BAHASA KHUSUS MOBILE --}}
                 <div class="mt-2 border-t border-slate-200 pt-3 lg:hidden">
