@@ -34,8 +34,8 @@
 <div class="space-y-6">
 
     {{-- HEADER --}}
-    <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
-        <div>
+    <div class="flex flex-col xl:flex-row xl:items-end xl:justify-between gap-4">
+        <div class="min-w-0 flex-1">
             <div class="flex flex-wrap items-center gap-2 text-[11px] font-bold tracking-wider text-slate-400 uppercase mb-1">
                 @if (auth()->user()->isSuperAdmin())
                     <a href="{{ route('admin.trips.index') }}" class="hover:text-teal-700">Jadwal Operasional</a>
@@ -50,19 +50,27 @@
             <p class="text-xs text-slate-500 mt-1 max-w-2xl">Verifikasi kehadiran penumpang, status pembayaran, dan titik penjemputan sebelum armada berangkat.</p>
         </div>
 
-        <div class="no-print flex flex-wrap items-center gap-2">
-            <form action="{{ route('admin.manifest.index') }}" method="GET" class="flex items-center">
-                <label for="trip_select" class="sr-only">Pilih trip</label>
-                <select id="trip_select" name="trip_id" onchange="this.form.submit()" class="w-full sm:w-auto sm:min-w-80 max-w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-bold text-slate-800 shadow-2xs focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/15">
-                    @foreach ($trips as $tr)
+        <div class="no-print flex flex-col sm:flex-row sm:items-center gap-2.5 shrink-0">
+            <form action="{{ route('admin.manifest.index') }}" method="GET" class="relative w-full sm:w-80">
+                <label for="trip_select" class="sr-only">Pilih jadwal trip</label>
+                <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-teal-700">
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                </span>
+                <select id="trip_select" name="trip_id" onchange="this.form.submit()" @disabled($trips->isEmpty()) class="w-full appearance-none truncate rounded-xl border border-slate-200 bg-white pl-9 pr-9 py-2.5 text-xs font-bold text-slate-800 shadow-2xs transition hover:border-slate-300 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/15 cursor-pointer disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400">
+                    @forelse ($trips as $tr)
                         <option value="{{ $tr->id }}" @selected($selectedTrip && $selectedTrip->id === $tr->id)>
                             {{ $tr->manifest_schedule_label }}
                         </option>
-                    @endforeach
+                    @empty
+                        <option value="">Belum ada jadwal trip aktif</option>
+                    @endforelse
                 </select>
+                <span class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400">
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                </span>
             </form>
-            <button type="button" onclick="window.print()" class="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-teal-800 cursor-pointer">
-                <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4H7v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+            <button type="button" onclick="window.print()" class="inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-teal-700 px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-teal-800 cursor-pointer">
+                <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4H7v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
                 Cetak Lembar Sopir
             </button>
         </div>
@@ -191,16 +199,16 @@
         {{-- TABEL MANIFES --}}
         <section class="rounded-2xl border border-slate-200/90 bg-white shadow-2xs overflow-hidden">
             <div class="overflow-x-auto">
-                <table class="w-full min-w-[900px] text-left border-collapse">
+                <table class="w-full min-w-[780px] text-left border-collapse">
                     <thead>
                         <tr class="bg-slate-50 text-[10px] font-extrabold uppercase tracking-wider text-slate-400 border-b border-slate-100">
-                            <th class="py-3 px-4 w-12 text-center">No</th>
-                            <th class="py-3 px-4">Data Pemesan &amp; Dokumen</th>
-                            <th class="py-3 px-4">WhatsApp &amp; Kontak</th>
-                            <th class="py-3 px-4">Penjemputan &amp; Destinasi</th>
-                            <th class="py-3 px-4">Status Bayar</th>
-                            <th class="py-3 px-4">Check-in</th>
-                            <th class="py-3 px-4 text-center no-print">Aksi</th>
+                            <th class="py-3 px-3 w-10 text-center">No</th>
+                            <th class="py-3 px-3 min-w-[200px]">Data Pemesan &amp; Dokumen</th>
+                            <th class="py-3 px-3">WhatsApp &amp; Kontak</th>
+                            <th class="py-3 px-3">Penjemputan &amp; Destinasi</th>
+                            <th class="py-3 px-3 whitespace-nowrap">Status Bayar</th>
+                            <th class="py-3 px-3 whitespace-nowrap">Check-in</th>
+                            <th class="py-3 px-3 text-center no-print whitespace-nowrap">Aksi</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100 text-xs">
@@ -213,17 +221,17 @@
                                 if (\Illuminate\Support\Str::startsWith($wa, '0')) { $wa = '62' . substr($wa, 1); }
                             @endphp
                             <tr class="transition hover:bg-slate-50/70 {{ $p->booking_status === 'refund_requested' ? 'bg-rose-50/40' : '' }}">
-                                <td class="py-3.5 px-4 text-center font-extrabold text-slate-400">{{ str_pad($i + 1, 2, '0', STR_PAD_LEFT) }}</td>
-                                <td class="py-3.5 px-4">
-                                    <div class="flex items-center gap-3">
-                                        <span class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-teal-50 text-[11px] font-extrabold text-teal-700 ring-1 ring-teal-600/15">{{ $initial }}</span>
+                                <td class="py-3.5 px-3 text-center font-extrabold text-slate-400 whitespace-nowrap">{{ str_pad($i + 1, 2, '0', STR_PAD_LEFT) }}</td>
+                                <td class="py-3.5 px-3">
+                                    <div class="flex items-center gap-2.5">
+                                        <span class="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-teal-50 text-[11px] font-extrabold text-teal-700 ring-1 ring-teal-600/15">{{ $initial }}</span>
                                         <div class="min-w-0">
-                                            <div class="flex items-center gap-2">
+                                            <div class="flex flex-wrap items-center gap-1.5">
                                                 <p class="truncate font-extrabold text-slate-900">{{ $p->name }}</p>
                                                 @if ($p->is_lead)
-                                                    <span class="rounded-full bg-teal-50 px-2 py-0.5 text-[10px] font-extrabold text-teal-700 ring-1 ring-teal-600/20">PJ / Pemesan</span>
+                                                    <span class="shrink-0 whitespace-nowrap rounded-full bg-teal-50 px-2 py-0.5 text-[10px] font-extrabold text-teal-700 ring-1 ring-teal-600/20">PJ / Pemesan</span>
                                                 @else
-                                                    <span class="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">Anggota</span>
+                                                    <span class="shrink-0 whitespace-nowrap rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">Anggota</span>
                                                 @endif
                                             </div>
                                             <p class="font-mono text-[10px] font-bold text-teal-700">#{{ $p->booking_code }}</p>
@@ -242,48 +250,49 @@
                                         </div>
                                     </div>
                                 </td>
-                                <td class="py-3.5 px-4">
-                                    <p class="font-mono font-bold text-slate-800">{{ $p->phone ?: '-' }}</p>
-                                    <p class="truncate text-[11px] text-slate-400 max-w-[180px]">{{ $p->email ?: ($p->is_lead ? '-' : 'Via Kontak PJ') }}</p>
+                                <td class="py-3.5 px-3">
+                                    <p class="font-mono font-bold text-slate-800 whitespace-nowrap">{{ $p->phone ?: '-' }}</p>
+                                    <p class="truncate text-[11px] text-slate-400 max-w-[165px]">{{ $p->email ?: ($p->is_lead ? '-' : 'Via Kontak PJ') }}</p>
                                 </td>
-                                <td class="py-3.5 px-4 max-w-[240px]">
+                                <td class="py-3.5 px-3 max-w-[185px]">
                                     <p class="font-extrabold text-slate-800">{{ $p->pickup_location ?: 'Titik kumpul resmi' }}</p>
                                     @if ($p->pickup_details)<p class="line-clamp-2 text-[11px] text-slate-400">{{ $p->pickup_details }}</p>@endif
                                     @if ($p->notes)<p class="line-clamp-1 text-[11px] italic text-slate-400">“{{ $p->notes }}”</p>@endif
                                 </td>
-                                <td class="py-3.5 px-4">
-                                    <span class="inline-block rounded-full px-2.5 py-1 text-[10px] font-extrabold ring-1 {{ $payCls }}">{{ $payLabel }}</span>
-                                    <p class="mt-1 text-[10px] text-slate-400">{{ $p->booking?->formatted_total_price ?? ('Rp ' . number_format($p->booking?->total_price ?? 0, 0, ',', '.')) }} (Total {{ $p->booking?->pax ?? 1 }} pax)</p>
+                                <td class="py-3.5 px-3 whitespace-nowrap">
+                                    <span class="inline-block whitespace-nowrap rounded-full px-2.5 py-1 text-[10px] font-extrabold ring-1 {{ $payCls }}">{{ $payLabel }}</span>
+                                    <p class="mt-1 text-[10px] font-semibold text-slate-600">{{ $p->booking?->formatted_total_price ?? ('Rp ' . number_format($p->booking?->total_price ?? 0, 0, ',', '.')) }}</p>
+                                    <p class="text-[10px] text-slate-400">Total {{ $p->booking?->pax ?? 1 }} pax</p>
                                 </td>
-                                <td class="py-3.5 px-4">
+                                <td class="py-3.5 px-3 whitespace-nowrap">
                                     @if ($p->is_checked_in)
-                                        <span class="inline-flex items-center gap-1 rounded-full bg-teal-700 px-2.5 py-1 text-[10px] font-extrabold text-white">✓ Hadir</span>
+                                        <span class="inline-flex whitespace-nowrap items-center gap-1 rounded-full bg-teal-700 px-2.5 py-1 text-[10px] font-extrabold text-white">✓ Hadir</span>
                                         <p class="mt-1 text-[10px] text-slate-400">{{ $p->checked_in_at->format('d M, H:i') }} WIB</p>
                                     @else
-                                        <span class="inline-block rounded-full bg-amber-50 px-2.5 py-1 text-[10px] font-extrabold text-amber-700 ring-1 ring-amber-600/20">Belum Hadir</span>
+                                        <span class="inline-block whitespace-nowrap rounded-full bg-amber-50 px-2.5 py-1 text-[10px] font-extrabold text-amber-700 ring-1 ring-amber-600/20">Belum Hadir</span>
                                     @endif
                                 </td>
-                                <td class="py-3.5 px-4 no-print">
+                                <td class="py-3.5 px-3 no-print whitespace-nowrap">
                                     <div class="flex items-center justify-center gap-1.5">
-                                        <a href="{{ route('admin.manifest.passengers.show', ['booking' => $p->booking_id, 'index' => $p->passenger_index]) }}" title="Lihat detail penumpang & kelola identitas" class="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-700 shadow-2xs transition hover:bg-slate-50 hover:border-teal-500 hover:text-teal-700">
+                                        <a href="{{ route('admin.manifest.passengers.show', ['booking' => $p->booking_id, 'index' => $p->passenger_index]) }}" title="Lihat detail penumpang & kelola identitas" class="shrink-0 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-700 shadow-2xs transition hover:bg-slate-50 hover:border-teal-500 hover:text-teal-700">
                                             Detail
                                         </a>
 
-                                        <form action="{{ route('admin.manifest.check-in', $p->booking) }}" method="POST">
+                                        <form action="{{ route('admin.manifest.check-in', $p->booking) }}" method="POST" class="shrink-0">
                                             @csrf
                                             <input type="hidden" name="action" value="{{ $p->is_checked_in ? 'out' : 'in' }}">
                                             @if ($filter !== 'all')<input type="hidden" name="filter" value="{{ $filter }}">@endif
                                             @if ($search)<input type="hidden" name="q" value="{{ $search }}">@endif
                                             @if ($p->is_checked_in)
-                                                <button type="submit" title="Batalkan check-in" class="rounded-lg border border-slate-200 px-2.5 py-1.5 text-[11px] font-bold text-slate-500 transition hover:border-rose-300 hover:text-rose-600 cursor-pointer">Batal</button>
+                                                <button type="submit" title="Batalkan check-in" class="whitespace-nowrap rounded-lg border border-slate-200 px-2.5 py-1.5 text-[11px] font-bold text-slate-500 transition hover:border-rose-300 hover:text-rose-600 cursor-pointer">Batal</button>
                                             @elseif ($p->booking?->can_check_in)
-                                                <button type="submit" title="Check-in penumpang" class="rounded-lg bg-teal-700 px-3 py-1.5 text-[11px] font-bold text-white transition hover:bg-teal-800 cursor-pointer">Check-in</button>
+                                                <button type="submit" title="Check-in penumpang" class="whitespace-nowrap rounded-lg bg-teal-700 px-3 py-1.5 text-[11px] font-bold text-white transition hover:bg-teal-800 cursor-pointer">Check-in</button>
                                             @else
-                                                <button type="button" disabled title="Penumpang belum membayar / booking belum terkonfirmasi" class="rounded-lg bg-slate-100 px-3 py-1.5 text-[11px] font-bold text-slate-400 cursor-not-allowed">Check-in</button>
+                                                <button type="button" disabled title="Penumpang belum membayar / booking belum terkonfirmasi" class="whitespace-nowrap rounded-lg bg-slate-100 px-3 py-1.5 text-[11px] font-bold text-slate-400 cursor-not-allowed">Check-in</button>
                                             @endif
                                         </form>
                                         @if ($wa)
-                                            <a href="https://wa.me/{{ $wa }}" target="_blank" rel="noopener" title="Chat WhatsApp" class="grid h-8 w-8 place-items-center rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-600 transition hover:bg-emerald-100">
+                                            <a href="https://wa.me/{{ $wa }}" target="_blank" rel="noopener" title="Chat WhatsApp" class="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-600 transition hover:bg-emerald-100">
                                                 <svg class="h-4 w-4" fill="currentColor" viewBox="0 0 24 24"><path d="M20.5 3.5A11.8 11.8 0 0012 0a12 12 0 00-10.3 18L0 24l6.2-1.6A12 12 0 1012 0zm-8.5 20a9.9 9.9 0 01-5-1.4l-.4-.2-3.7 1 1-3.6-.2-.4A9.9 9.9 0 1112 23.5z"/></svg>
                                             </a>
                                         @endif
@@ -408,6 +417,22 @@
                 el.classList.add('hidden');
                 el.classList.remove('flex');
             });
+        });
+        document.querySelectorAll('#modalPassenger, #modalReminder').forEach((modal) => {
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) {
+                    modal.classList.add('hidden');
+                    modal.classList.remove('flex');
+                }
+            });
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                document.querySelectorAll('#modalPassenger, #modalReminder').forEach((modal) => {
+                    modal.classList.add('hidden');
+                    modal.classList.remove('flex');
+                });
+            }
         });
         @if ($errors->any() && $selectedTrip)
             const modal = document.getElementById('modalPassenger');

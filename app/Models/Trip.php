@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
 
 class Trip extends Model
 {
@@ -64,6 +65,23 @@ class Trip extends Model
     public function getStatusLabelAttribute(): string
     {
         return self::STATUS_LABELS[$this->status] ?? ucfirst((string) $this->status);
+    }
+
+    /**
+     * Label ringkas jadwal trip untuk dropdown Manifes Penumpang.
+     */
+    public function getManifestScheduleLabelAttribute(): string
+    {
+        $date = $this->departure_date?->translatedFormat('d M Y') ?? 'Tanpa Tanggal';
+        $title = trim((string) ($this->package?->name ?: $this->batch_name ?: 'Trip #' . $this->id));
+
+        return sprintf(
+            '%s · %s (%d/%d kursi)',
+            $date,
+            Str::limit($title, 34),
+            (int) $this->booked_seats,
+            (int) $this->quota
+        );
     }
 
     /**

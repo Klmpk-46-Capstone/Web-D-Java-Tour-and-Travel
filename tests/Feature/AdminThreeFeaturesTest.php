@@ -324,6 +324,37 @@ class AdminThreeFeaturesTest extends TestCase
     }
 
     /**
+     * Test 4b: Manifes Penumpang trip dropdown renders schedule labels and switches trips
+     */
+    public function test_manifest_trip_dropdown_renders_schedule_labels(): void
+    {
+        $tripA = Trip::create([
+            'package_id' => $this->package->id,
+            'batch_name' => 'Batch Alpha',
+            'departure_date' => Carbon::now()->addDays(2),
+            'quota' => 14,
+            'booked_seats' => 3,
+            'status' => 'available',
+        ]);
+
+        $tripB = Trip::create([
+            'package_id' => $this->package->id,
+            'batch_name' => 'Batch Beta',
+            'departure_date' => Carbon::now()->addDays(9),
+            'quota' => 10,
+            'booked_seats' => 1,
+            'status' => 'available',
+        ]);
+
+        $response = $this->actingAs($this->adminOps)->get('/admin/manifest?trip_id=' . $tripB->id);
+        $response->assertOk();
+        $response->assertSee($tripA->manifest_schedule_label);
+        $response->assertSee($tripB->manifest_schedule_label);
+        $response->assertSee('3/14 kursi');
+        $response->assertSee('1/10 kursi');
+    }
+
+    /**
      * Test 5: Manifes CSV Export
      */
     public function test_manifest_export_csv(): void
