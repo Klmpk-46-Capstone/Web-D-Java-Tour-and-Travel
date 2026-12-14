@@ -4,27 +4,22 @@ namespace App\Http\Controllers\Pembayaran;
 
 use App\Http\Controllers\Controller;
 use App\Models\Transaction;
+use App\Services\PaymentStatusSynchronizer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
 
 class XenditWebhookController extends Controller
 {
     /**
-     * Memproses notifikasi pembayaran dari Xendit.
+     * Memproses notifikasi pembayaran dari Xendit (Payment Request v3 dan Invoice legacy).
      */
-    public function handle(Request $request): JsonResponse
+    public function handle(Request $request, PaymentStatusSynchronizer $synchronizer): JsonResponse
     {
-        $callbackToken = (string) config(
-            'services.xendit.callback_token'
-        );
-
-        $receivedToken = (string) $request->header(
-            'x-callback-token',
-            ''
-        );
+        $callbackToken = (string) config('services.xendit.callback_token');
+        $receivedToken = (string) $request->header('x-callback-token', '');
 
         if (
             $callbackToken === ''
@@ -33,9 +28,36 @@ class XenditWebhookController extends Controller
         ) {
             Log::warning('Callback Xendit ditolak karena token tidak valid.');
 
-            return response()->json([
-                'message' => 'Unauthorized.',
-            ], 401);
+            return response()->json(['message' => 'Unauthorized.'], 401);
+        }
+
+        if ($request->has('data') && is_array($request->input('data'))) {
+            $payload = $request->validate([
+                'event' => ['nullable', 'string', 'max:100'],
+                'data.payment_request_id' => ['nullable', 'string', 'max:150'],
+                'data.id' => ['nullable', 'string', 'max:150'],
+                'data.reference_id' => ['required', 'string', 'max:150'],
+                'data.status' => ['required', 'string', 'max:50'],
+                'data.request_amount' => ['nullable', 'numeric', 'min:0'],
+                'data.amount' => ['nullable', 'numeric', 'min:0'],
+            ]);
+
+            $data = $payload['data'];
+            $remoteId = (string) ($data['payment_request_id'] ?? $data['id'] ?? '');
+            if ($remoteId === '') {
+                return response()->json(['message' => 'Payment request ID is required.'], 422);
+            }
+
+            return $this->finalizeWebhook(
+                synchronizer: $synchronizer,
+                idColumn: 'xendit_payment_request_id',
+                remoteId: $remoteId,
+                referenceId: (string) $data['reference_id'],
+                remoteStatus: strtoupper((string) $data['status']),
+                reportedAmount: (int) ($data['request_amount'] ?? $data['amount'] ?? 0),
+                paidStatuses: ['SUCCEEDED', 'PAID', 'SETTLED'],
+                mismatchMessage: 'Payment request mismatch.',
+            );
         }
 
         $payload = $request->validate([
@@ -46,117 +68,89 @@ class XenditWebhookController extends Controller
             'amount' => ['nullable', 'numeric', 'min:0'],
         ]);
 
+        return $this->finalizeWebhook(
+            synchronizer: $synchronizer,
+            idColumn: 'xendit_invoice_id',
+            remoteId: (string) $payload['id'],
+            referenceId: (string) $payload['external_id'],
+            remoteStatus: strtoupper((string) $payload['status']),
+            reportedAmount: (int) ($payload['paid_amount'] ?? $payload['amount'] ?? 0),
+            paidStatuses: ['PAID', 'SETTLED'],
+            mismatchMessage: 'Invoice mismatch.',
+        );
+    }
+
+    /**
+     * Memverifikasi kecocokan transaksi dan nominal lalu menyelaraskan status pembayaran.
+     *
+     * @param  array<int, string>  $paidStatuses
+     */
+    private function finalizeWebhook(
+        PaymentStatusSynchronizer $synchronizer,
+        string $idColumn,
+        string $remoteId,
+        string $referenceId,
+        string $remoteStatus,
+        int $reportedAmount,
+        array $paidStatuses,
+        string $mismatchMessage,
+    ): JsonResponse {
         try {
-            DB::transaction(function () use ($payload) {
-                $transaction = Transaction::query()
-                    ->where('external_id', $payload['external_id'])
-                    ->lockForUpdate()
-                    ->first();
+            $transaction = Transaction::query()
+                ->where($idColumn, $remoteId)
+                ->orWhere('external_id', $referenceId)
+                ->first();
 
-                if (! $transaction) {
-                    Log::warning('Transaksi callback Xendit tidak ditemukan.', [
-                        'external_id' => $payload['external_id'],
-                    ]);
+            if (! $transaction) {
+                Log::warning('Transaksi callback Xendit tidak ditemukan.', [
+                    'id_column' => $idColumn,
+                    'remote_id' => $remoteId,
+                    'reference_id' => $referenceId,
+                ]);
 
-                    abort(404, 'Transaction not found.');
-                }
+                return response()->json(['message' => 'Transaction not found.'], 404);
+            }
 
-                if (
-                    ! filled($transaction->xendit_invoice_id)
-                    || ! hash_equals(
-                        (string) $transaction->xendit_invoice_id,
-                        (string) $payload['id']
-                    )
-                ) {
-                    Log::warning('ID invoice Xendit tidak cocok.', [
-                        'transaction_id' => $transaction->id,
-                    ]);
+            $storedId = (string) ($transaction->{$idColumn} ?? '');
+            if ($storedId === '' || ! hash_equals($storedId, $remoteId)) {
+                Log::warning('ID pembayaran Xendit tidak cocok.', [
+                    'transaction_id' => $transaction->id,
+                    'id_column' => $idColumn,
+                ]);
 
-                    abort(422, 'Invoice mismatch.');
-                }
+                return response()->json(['message' => $mismatchMessage], 422);
+            }
 
-                $booking = $transaction->booking()
-                    ->lockForUpdate()
-                    ->first();
+            $booking = $transaction->booking()->first();
+            if (! $booking) {
+                return response()->json(['message' => 'Booking not found.'], 404);
+            }
 
-                if (! $booking) {
-                    abort(404, 'Booking not found.');
-                }
+            $expectedAmount = (int) $transaction->amount;
+            if (in_array($remoteStatus, $paidStatuses, true) && ($expectedAmount < 1 || $reportedAmount !== $expectedAmount)) {
+                Log::warning('Nominal callback Xendit tidak cocok.', [
+                    'transaction_id' => $transaction->id,
+                    'expected_amount' => $expectedAmount,
+                    'reported_amount' => $reportedAmount,
+                ]);
 
-                $expectedAmount = (int) $transaction->amount;
-                $reportedAmount = (int) ($payload['paid_amount'] ?? $payload['amount'] ?? 0);
+                return response()->json(['message' => 'Payment amount mismatch.'], 422);
+            }
 
-                if ($payload['status'] === 'PAID' || $payload['status'] === 'SETTLED') {
-                    if ($expectedAmount < 1 || $reportedAmount !== $expectedAmount) {
-                        Log::warning('Nominal callback Xendit tidak cocok.', [
-                            'transaction_id' => $transaction->id,
-                            'expected_amount' => $expectedAmount,
-                            'reported_amount' => $reportedAmount,
-                        ]);
+            $synchronizer->sync($booking, $transaction, $remoteStatus);
 
-                        abort(422, 'Payment amount mismatch.');
-                    }
-                }
-
-                if (in_array($transaction->status, [
-                    'paid',
-                    'settled',
-                    'completed',
-                ], true)) {
-                    return;
-                }
-
-                if (in_array($booking->booking_status, [
-                    'cancelled',
-                    'refund_requested',
-                ], true)) {
-                    Log::warning(
-                        'Pembayaran diterima untuk booking yang dibatalkan atau refund.',
-                        [
-                            'booking_id' => $booking->id,
-                            'transaction_id' => $transaction->id,
-                        ]
-                    );
-
-                    return;
-                }
-
-                if (in_array($payload['status'], ['PAID', 'SETTLED'], true)) {
-                    $transaction->forceFill([
-                        'status' => 'paid',
-                        'paid_at' => now(),
-                    ])->save();
-
-                    $booking->forceFill([
-                        'payment_status' => $expectedAmount >= (int) $booking->total_price
-                            ? 'paid'
-                            : 'partial',
-                        'booking_status' => 'confirmed',
-                    ])->save();
-
-                    return;
-                }
-
-                if ($payload['status'] === 'EXPIRED') {
-                    $transaction->forceFill([
-                        'status' => 'expired',
-                    ])->save();
-                }
-            });
-
-            return response()->json([
-                'message' => 'Webhook processed.',
-            ]);
+            return response()->json(['message' => 'Webhook processed.']);
         } catch (Throwable $exception) {
+            if ($exception instanceof HttpExceptionInterface) {
+                return response()->json(['message' => $exception->getMessage()], $exception->getStatusCode());
+            }
+
             Log::error('Gagal memproses callback Xendit.', [
-                'external_id' => $payload['external_id'] ?? null,
+                'reference_id' => $referenceId,
                 'exception' => $exception::class,
             ]);
 
-            return response()->json([
-                'message' => 'Webhook processing failed.',
-            ], 500);
+            return response()->json(['message' => 'Webhook processing failed.'], 500);
         }
     }
 }
-

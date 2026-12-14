@@ -98,16 +98,6 @@
                 <span class="text-[10px] text-slate-400 font-semibold">WIB</span>
             </div>
 
-            {{-- Quick action button --}}
-            <button 
-                type="button"
-                onclick="document.getElementById('modalQuickTrip').classList.remove('hidden')"
-                class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-teal-600/30 text-teal-700 bg-teal-50/60 hover:bg-teal-100/70 text-xs font-bold transition shadow-xs cursor-pointer"
-            >
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
-                Buat Trip Baru
-            </button>
-
             {{-- Notification Badge (Dropdown) --}}
             <div class="relative" id="adminNotifWrapper">
                 <button
@@ -360,15 +350,6 @@
                     </button>
                 </div>
 
-                {{-- Quick Trip Mobile --}}
-                <button
-                    type="button"
-                    onclick="document.getElementById('modalQuickTrip').classList.remove('hidden')"
-                    class="sm:hidden w-full flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-teal-700 text-white text-xs font-bold shadow-xs cursor-pointer"
-                >
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
-                    Buat Trip Baru
-                </button>
                 {{-- MAIN MENU --}}
                 <div>
                     <div class="px-3 mb-2 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">

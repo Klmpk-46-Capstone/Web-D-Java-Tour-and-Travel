@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Pembayaran;
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
 use App\Models\Transaction;
-use App\Services\FleetAvailability;
+use App\Services\PaymentStatusSynchronizer;
 use App\Services\XenditPaymentService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -57,7 +57,7 @@ class PembayaranController extends Controller
         $pendingTransaction = $booking->transactions()
             ->where('payment_stage', $stage)
             ->whereNotNull('xendit_payment_request_id')
-            ->whereNotIn('status', array_merge(self::PAID_STATUSES, ['cancelled', 'canceled']))
+            ->whereNotIn('status', array_merge(self::PAID_STATUSES, ['cancelled', 'canceled', 'expired', 'failed']))
             ->latest('id')
             ->first();
 
@@ -214,9 +214,13 @@ class PembayaranController extends Controller
                 'error' => $e->getMessage(),
             ]);
 
+            $detail = config('app.debug') && $e->getMessage() !== ''
+                ? ' (' . $e->getMessage() . ')'
+                : '';
+
             return back()->with('error', $this->message(
-                'Gagal membuat pembayaran. Periksa channel dan konfigurasi Xendit.',
-                'Failed to create the payment. Check the channel and Xendit configuration.'
+                'Gagal membuat pembayaran. Periksa channel dan konfigurasi Xendit.' . $detail,
+                'Failed to create the payment. Check the channel and Xendit configuration.' . $detail
             ));
         }
 
@@ -594,57 +598,7 @@ class PembayaranController extends Controller
         Transaction $transaction,
         string $remoteStatus
     ): void {
-        DB::transaction(function () use ($booking, $transaction, $remoteStatus) {
-            $lockedTransaction = Transaction::whereKey($transaction->id)
-                ->lockForUpdate()
-                ->firstOrFail();
-
-            if (in_array(strtolower((string) $lockedTransaction->status), self::PAID_STATUSES, true)) {
-                return;
-            }
-
-            if ($remoteStatus === self::XENDIT_SUCCEEDED) {
-                $lockedTransaction->status = 'paid';
-                $lockedTransaction->paid_at = now();
-                $lockedTransaction->save();
-
-                $paidStages = $booking->transactions()
-                    ->whereIn('status', self::PAID_STATUSES)
-                    ->pluck('payment_stage')
-                    ->map(fn ($stage) => strtolower((string) $stage));
-
-                $dpPaid = $paidStages->contains('dp');
-                $pelunasanPaid = $paidStages->contains('pelunasan');
-
-                if ($dpPaid && $pelunasanPaid) {
-                    $booking->payment_status = 'paid';
-                    $booking->booking_status = 'confirmed';
-                } elseif ($dpPaid) {
-                    $booking->payment_status = 'partial';
-                    $booking->booking_status = 'confirmed';
-                } else {
-                    $booking->payment_status = 'pending';
-                }
-
-                $booking->save();
-
-                // Private trip: plat dialokasikan otomatis begitu DP berhasil, sama seperti
-                // trip sharing yang platnya menempel pada batch.
-                if ($dpPaid && $booking->isPrivateTrip() && ! $booking->vehicle_unit_id) {
-                    $unit = app(FleetAvailability::class)->allocateForPrivateBooking($booking);
-
-                    if (! $unit) {
-                        Log::warning('Plat private trip belum bisa dialokasikan otomatis.', [
-                            'booking_code' => $booking->booking_code,
-                            'pax' => $booking->pax,
-                        ]);
-                    }
-                }
-            } elseif (in_array($remoteStatus, ['FAILED', 'EXPIRED', 'CANCELED'], true)) {
-                $lockedTransaction->status = strtolower($remoteStatus);
-                $lockedTransaction->save();
-            }
-        });
+        app(PaymentStatusSynchronizer::class)->sync($booking, $transaction, $remoteStatus);
     }
 
     /**
@@ -721,26 +675,29 @@ class PembayaranController extends Controller
         $properties = [];
 
         if (str_ends_with($channel, '_VIRTUAL_ACCOUNT')) {
-            $cleanName = preg_replace('/[^A-Za-z0-9 ]/', '', (string) ($booking->customer_name ?: 'Pelanggan DJava'));
+            $cleanName = trim((string) preg_replace('/[^A-Za-z0-9 ]/', '', (string) $booking->customer_name));
             $properties = [
-                'display_name' => substr($cleanName, 0, 50),
+                'display_name' => substr($cleanName !== '' ? $cleanName : 'Pelanggan DJava', 0, 50),
                 'expires_at' => now()->addHours(24)->utc()->toIso8601String(),
             ];
         } elseif (in_array($channel, ['ALFAMART', 'INDOMARET'], true)) {
+            $cleanCustomer = trim((string) $booking->customer_name);
             $properties = [
-                'customer_name' => substr((string) ($booking->customer_name ?: 'Pelanggan DJava'), 0, 255),
+                'customer_name' => substr($cleanCustomer !== '' ? $cleanCustomer : 'Pelanggan DJava', 0, 255),
                 'expires_at' => now()->addHours(48)->utc()->toIso8601String(),
             ];
         } elseif (in_array($channel, ['DANA', 'SHOPEEPAY'], true)) {
             $properties = [
                 'success_return_url' => localized_route('customer.bookings.index'),
+                'failure_return_url' => localized_route('pembayaran.failure'),
             ];
         } elseif ($channel === 'OVO') {
-            $phone = preg_replace('/[^0-9+]/', '', (string) $customerPhone);
-            if ($phone) {
+            $phone = $this->normalizeIndonesianE164($customerPhone);
+            if ($phone !== '') {
                 $properties = [
                     'account_mobile_number' => $phone,
                     'success_return_url' => localized_route('customer.bookings.index'),
+                    'failure_return_url' => localized_route('pembayaran.failure'),
                 ];
             }
         } elseif ($channel === 'QRIS') {
@@ -750,6 +707,31 @@ class PembayaranController extends Controller
         }
 
         return $properties;
+    }
+
+    /**
+     * Menormalkan nomor HP Indonesia ke format E.164 (+62...) untuk channel OVO.
+     */
+    private function normalizeIndonesianE164(?string $rawPhone): string
+    {
+        $digits = preg_replace('/[^0-9+]/', '', (string) $rawPhone);
+        if ($digits === '') {
+            return '';
+        }
+
+        if (str_starts_with($digits, '+')) {
+            return $digits;
+        }
+
+        if (str_starts_with($digits, '0')) {
+            return '+62' . substr($digits, 1);
+        }
+
+        if (str_starts_with($digits, '62')) {
+            return '+' . $digits;
+        }
+
+        return '+62' . $digits;
     }
 
     /**

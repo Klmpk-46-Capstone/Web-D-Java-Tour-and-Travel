@@ -121,12 +121,14 @@ class XenditPaymentService
             Log::error('Xendit create payment request gagal.', [
                 'http_status' => $response->status(),
                 'error_code' => $response->json('error_code'),
+                'error_body' => $response->json() ?? $response->body(),
             ]);
 
-            throw new RuntimeException(
-                $response->json('message')
-                    ?? 'Xendit gagal membuat instruksi pembayaran.'
-            );
+            $detail = $response->json('message')
+                ?? $response->json('error_code')
+                ?? 'Xendit gagal membuat instruksi pembayaran.';
+
+            throw new RuntimeException($detail);
         }
 
         return $response->json();
