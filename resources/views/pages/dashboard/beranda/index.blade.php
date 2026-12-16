@@ -32,7 +32,9 @@
     @include('components.navbar.navbar')
 
     <main>
-        <div class="pt-6"><x-catalog.validation-errors /></div>
+        @if ($errors->any())
+            <div class="pt-6"><x-catalog.validation-errors /></div>
+        @endif
         @include('pages.dashboard.beranda.components.form_pencarian')
 
         @if ($searchActive)

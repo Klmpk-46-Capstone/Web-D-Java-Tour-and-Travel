@@ -1,18 +1,36 @@
 {{-- FORM PENCARIAN --}}
-<section class="py-16 pb-12 text-center md:px-0 md:py-24 md:pb-20">
-    <div class="container mx-auto px-4">
-        <h1 class="mx-auto mb-3 max-w-5xl text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl md:text-6xl">
+<section class="relative overflow-hidden bg-indigo-50 py-16 pb-16 text-center md:px-0 md:py-24 md:pb-24">
+    <div
+        class="pointer-events-none absolute inset-0 scale-105 bg-cover bg-center bg-no-repeat blur-[3px] brightness-95 saturate-90"
+        style="background-image: url('{{ asset('images/hero-background-jatim.jpeg') }}');"
+        aria-hidden="true"
+    ></div>
+
+    {{-- Tint overlay netral-gelap & slate-teal lembut untuk meredam kontras foto --}}
+    <div
+        class="pointer-events-none absolute inset-0 bg-gradient-to-b from-slate-900/60 via-teal-950/45 to-slate-900/45"
+        aria-hidden="true"
+    ></div>
+
+    {{-- Bottom gradient fade menyatu ke latar kanvas halaman --}}
+    <div
+        class="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-b from-transparent via-indigo-50/80 to-indigo-50 sm:h-36"
+        aria-hidden="true"
+    ></div>
+
+    <div class="container relative z-10 mx-auto px-4">
+        <h1 class="mx-auto mb-3 max-w-5xl text-4xl font-extrabold leading-tight tracking-tight text-white drop-shadow-[0_2px_10px_rgba(15,23,42,0.55)] sm:text-5xl md:text-6xl">
             Eksplorasi Jawa Timur
-            <span class="block italic text-teal-700">Tanpa Kompromi</span>
+            <span class="block italic text-teal-200 drop-shadow-[0_2px_10px_rgba(15,23,42,0.65)]">Tanpa Kompromi</span>
         </h1>
 
-        <p class="mx-auto max-w-3xl text-sm leading-relaxed text-slate-500 md:text-base">
+        <p class="mx-auto max-w-3xl text-sm font-medium leading-relaxed text-slate-100/95 drop-shadow-[0_1px_6px_rgba(15,23,42,0.6)] md:text-base">
             Rental armada privat dan perjalanan wisata Jawa Timur,
             dari Bromo hingga Ijen dan Tumpak Sewu,
             sesuai kebutuhan perjalananmu.
         </p>
 
-        <form class="mx-auto mt-7 max-w-6xl rounded-2xl border border-slate-100 bg-white p-4 text-left shadow-lg md:mt-10 md:p-6" action="{{ route('home') }}#hasil-pencarian" method="GET">
+        <form class="mx-auto mt-7 max-w-6xl rounded-2xl border border-slate-200/80 bg-white p-4 text-left shadow-lg md:mt-10 md:p-6" action="{{ route('home') }}#hasil-pencarian" method="GET">
             <input type="hidden" name="search" value="1">
 
             <div class="mb-4 flex flex-wrap gap-2">

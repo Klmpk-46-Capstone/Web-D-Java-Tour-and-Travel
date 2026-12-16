@@ -197,10 +197,14 @@ class RiwayatTransaksiController extends Controller
             true
         );
 
+        $isBlockedByScheduleApproval = !$dpPaid
+            && $booking->isBlockedByPrivateScheduleApproval();
+
         $canPay = !$isCancelled
             && !$isRefundRequested
             && !$isCompleted
-            && !$isPaid;
+            && !$isPaid
+            && !$isBlockedByScheduleApproval;
 
         $paymentStage = $dpPaid ? 'pelunasan' : 'dp';
 
@@ -287,6 +291,7 @@ class RiwayatTransaksiController extends Controller
                 'isCancelled',
                 'isRefundRequested',
                 'isCompleted',
+                'isBlockedByScheduleApproval',
                 'canPay',
                 'paymentStage',
                 'billAmount',

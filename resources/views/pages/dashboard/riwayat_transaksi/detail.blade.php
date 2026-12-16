@@ -190,6 +190,24 @@
             </div>
         </div>
 
+        @if (session('success'))
+            <div role="status" class="mb-5 rounded-xl border border-teal-200 bg-teal-50 px-4 py-3 text-sm font-medium text-teal-800">
+                {{ session('success') }}
+            </div>
+        @endif
+
+        @if (session('warning'))
+            <div role="alert" class="mb-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900">
+                {{ session('warning') }}
+            </div>
+        @endif
+
+        @if (session('error'))
+            <div role="alert" class="mb-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800">
+                {{ session('error') }}
+            </div>
+        @endif
+
         {{-- Invoice --}}
         <article class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
 
@@ -229,6 +247,10 @@
                         <p class="mt-1 text-sm font-semibold text-amber-800">
                             {{ $dpPaid ? 'Sisa pelunasan' : 'Wajib DP 30%' }}:
                             Rp {{ number_format($billAmount, 0, ',', '.') }}
+                        </p>
+                    @elseif (!empty($isBlockedByScheduleApproval))
+                        <p class="mt-1 text-sm font-semibold text-amber-800">
+                            Menunggu ACC jadwal dari admin sebelum dapat melakukan pembayaran DP
                         </p>
                     @else
                         <p class="mt-1 text-sm font-semibold text-teal-700">
@@ -285,6 +307,18 @@
                                         <span class="rounded-full px-3 py-1 text-xs font-semibold {{ $booking->include_tour_guide ? 'bg-amber-50 text-amber-800 border border-amber-200' : 'bg-slate-100 text-slate-600' }}">
                                             {{ $booking->include_tour_guide ? '+ Tour Guide (Rp ' . number_format((int) $booking->tour_guide_fee, 0, ',', '.') . ')' : 'Driver Include (Tanpa Tour Guide)' }}
                                         </span>
+
+                                        @if (! in_array($booking->booking_status, ['cancelled', 'canceled', 'refunded'], true))
+                                            @if ($booking->isPrivateScheduleApproved())
+                                                <span class="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-800">
+                                                    Jadwal Di-ACC Admin
+                                                </span>
+                                            @else
+                                                <span class="rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-bold text-amber-800">
+                                                    Menunggu ACC / Diskusi Jadwal
+                                                </span>
+                                            @endif
+                                        @endif
                                     @endif
 
                                     @if ($package?->badge)
@@ -369,6 +403,32 @@
                                 </p>
                             </div>
                         </div>
+
+                        @if ($booking->isPrivateTrip() && ! in_array($booking->booking_status, ['cancelled', 'canceled', 'refunded'], true))
+                            @php $isScheduleAcc = $booking->isPrivateScheduleApproved(); @endphp
+                            <div class="mt-4 rounded-xl border p-4 {{ $isScheduleAcc ? 'border-emerald-200 bg-emerald-50/70' : 'border-amber-200 bg-amber-50/80' }}">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <p class="text-sm font-bold {{ $isScheduleAcc ? 'text-emerald-900' : 'text-amber-900' }}">
+                                        {{ $isScheduleAcc ? 'Jadwal Private Trip Di-ACC Admin' : 'Menunggu ACC Admin / Perlu Diskusi Jadwal' }}
+                                    </p>
+                                    @if ($booking->private_schedule_reviewed_at)
+                                        <span class="text-xs font-medium text-slate-500">
+                                            Diperbarui {{ $booking->private_schedule_reviewed_at->translatedFormat('d M Y, H:i') }} WIB
+                                        </span>
+                                    @endif
+                                </div>
+                                <p class="mt-1 text-sm {{ $isScheduleAcc ? 'text-emerald-800' : 'text-amber-800' }}">
+                                    {{ $isScheduleAcc
+                                        ? 'Jadwal keberangkatan dan kepulangan Private Trip Anda telah disetujui oleh tim operasional.'
+                                        : 'Tim kami sedang meninjau atau mendiskusikan kecocokan jadwal trip Anda. Pesanan Anda tetap aktif dan aman.' }}
+                                </p>
+                                @if (filled($booking->private_schedule_notes))
+                                    <div class="mt-2.5 rounded-lg bg-white/80 px-3 py-2 text-sm text-slate-800 border {{ $isScheduleAcc ? 'border-emerald-200/80' : 'border-amber-200/80' }}">
+                                        <span class="font-semibold">Catatan Admin:</span> {{ e($booking->private_schedule_notes) }}
+                                    </div>
+                                @endif
+                            </div>
+                        @endif
                     </section>
 
                     {{-- Ringkasan Pembayaran --}}
@@ -526,6 +586,37 @@
                             <p class="mt-3 text-center text-sm text-slate-500">
                                 Nominal dan status pembayaran ditentukan oleh server.
                             </p>
+                        </section>
+                    @elseif (!empty($isBlockedByScheduleApproval))
+                        <section class="rounded-xl border border-amber-300 bg-amber-50/70 p-4 sm:p-5">
+                            <div class="flex items-start gap-3">
+                                <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-800">
+                                    <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                        <circle cx="12" cy="12" r="9"></circle>
+                                        <path d="M12 7v5l3 2"></path>
+                                    </svg>
+                                </div>
+
+                                <div class="min-w-0 flex-1">
+                                    <h2 class="text-xl font-bold text-slate-900">
+                                        Pembayaran Uang Muka (DP) Menunggu ACC Jadwal
+                                    </h2>
+
+                                    <p class="mt-1 text-sm leading-6 text-slate-700">
+                                        Menunggu ACC jadwal dari admin sebelum dapat melakukan pembayaran DP (30% sebesar
+                                        <span class="font-bold text-amber-900">Rp {{ number_format($billAmount, 0, ',', '.') }}</span>).
+                                        Setelah jadwal disetujui, tombol Bayar DP akan aktif secara otomatis.
+                                    </p>
+                                </div>
+                            </div>
+
+                            <button
+                                type="button"
+                                disabled
+                                class="mt-4 inline-flex h-12 w-full cursor-not-allowed items-center justify-center gap-2 rounded-lg bg-slate-200 px-5 py-3 text-base font-bold text-slate-500"
+                            >
+                                Bayar DP Belum Tersedia (Menunggu ACC Jadwal)
+                            </button>
                         </section>
                     @elseif ($isPaid && !$isCancelled && !$isRefundRequested)
                         <section class="rounded-xl border border-teal-200 bg-teal-50 p-5 sm:p-6">

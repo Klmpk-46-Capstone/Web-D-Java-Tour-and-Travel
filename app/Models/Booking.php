@@ -17,6 +17,14 @@ class Booking extends Model
      */
     public const SEAT_HOLDING_STATUSES = ['pending', 'confirmed', 'completed', 'refund_requested'];
 
+    public const PRIVATE_SCHEDULE_PENDING = 'pending_discussion';
+    public const PRIVATE_SCHEDULE_APPROVED = 'approved';
+
+    public const PRIVATE_SCHEDULE_STATUS_LABELS = [
+        self::PRIVATE_SCHEDULE_PENDING => 'Belum ACC / Perlu Diskusi Jadwal',
+        self::PRIVATE_SCHEDULE_APPROVED => 'ACC (Jadwal Disetujui)',
+    ];
+
     protected $fillable = [
         'booking_code',
         'user_id',
@@ -56,6 +64,10 @@ class Booking extends Model
         'notes',
         'checked_in_at',
         'checked_in_by',
+        'private_schedule_status',
+        'private_schedule_notes',
+        'private_schedule_reviewed_at',
+        'private_schedule_reviewed_by',
     ];
 
     protected $casts = [
@@ -72,6 +84,7 @@ class Booking extends Model
         'tour_guide_fee' => 'integer',
         'unit_price' => 'integer',
         'checked_in_at' => 'datetime',
+        'private_schedule_reviewed_at' => 'datetime',
     ];
 
     /**
@@ -172,6 +185,50 @@ class Booking extends Model
     public function isPrivateTrip(): bool
     {
         return $this->trip_type === 'private';
+    }
+
+    public function isPrivateScheduleApproved(): bool
+    {
+        return $this->isPrivateTrip() && $this->private_schedule_status === self::PRIVATE_SCHEDULE_APPROVED;
+    }
+
+    public function isBlockedByPrivateScheduleApproval(): bool
+    {
+        return $this->isPrivateTrip() && ! $this->isPrivateScheduleApproved();
+    }
+
+    public function getPrivateScheduleStatusLabelAttribute(): string
+    {
+        $status = $this->private_schedule_status ?: self::PRIVATE_SCHEDULE_PENDING;
+
+        return self::PRIVATE_SCHEDULE_STATUS_LABELS[$status] ?? self::PRIVATE_SCHEDULE_STATUS_LABELS[self::PRIVATE_SCHEDULE_PENDING];
+    }
+
+    public function scheduleReviewer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'private_schedule_reviewed_by');
+    }
+
+    public function whatsappDiscussionUrl(): ?string
+    {
+        $digits = preg_replace('/\D+/', '', (string) $this->customer_phone);
+
+        if ($digits === '') {
+            return null;
+        }
+
+        if (str_starts_with($digits, '0')) {
+            $digits = '62' . substr($digits, 1);
+        } elseif (str_starts_with($digits, '8')) {
+            $digits = '62' . $digits;
+        }
+
+        $dep = $this->private_departure_date?->translatedFormat('d F Y') ?? '-';
+        $ret = $this->private_return_date?->translatedFormat('d F Y') ?? '-';
+        $packageName = $this->package?->name ?? 'Private Trip';
+        $message = "Halo {$this->customer_name}, kami dari tim D'Java Tour & Travel terkait pengajuan Private Trip \"{$packageName}\" ({$this->booking_code}) untuk jadwal {$dep} s/d {$ret}. Kami ingin berdiskusi mengenai kecocokan waktu keberangkatan.";
+
+        return 'https://wa.me/' . $digits . '?text=' . rawurlencode($message);
     }
 
     public function getTripTypeLabelAttribute(): string

@@ -412,6 +412,18 @@ class PaketWisataController extends Controller
             return $booking;
         });
 
+        if ($booking->isBlockedByPrivateScheduleApproval()) {
+            return redirect()->to(localized_route('customer.bookings.detail', [
+                'bookingCode' => $booking->booking_code,
+            ]))->with(
+                'success',
+                (app()->getLocale() === 'en'
+                    ? 'Private Trip request created successfully. Your requested schedule is awaiting Admin approval (ACC) before down payment (DP) can proceed. Booking code: '
+                    : 'Pengajuan Private Trip berhasil dibuat. Jadwal perjalanan Anda sedang menunggu persetujuan (ACC) Admin sebelum dapat melakukan pembayaran DP. Kode booking: ')
+                    . $booking->booking_code
+            );
+        }
+
         return redirect()->to(localized_route('pembayaran.mulai', [
             'bookingCode' => $booking->booking_code,
         ]))->with(

@@ -343,6 +343,8 @@ Route::middleware(['auth', 'admin', 'setlocale:id'])->prefix('admin')->name('adm
     // 1. Dashboard Analitik
     Route::get('/', [AdminDashboardController::class, 'index'])->name('root');
     Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
+    Route::get('/dashboard/export-csv', [AdminDashboardController::class, 'exportCsv'])->name('dashboard.export-csv');
+    Route::get('/dashboard/summary-pdf', [AdminDashboardController::class, 'printSummary'])->name('dashboard.summary-pdf');
     Route::get('/real-time-feed', [AdminDashboardController::class, 'realTimeFeed'])->name('realtime.feed');
 
     // 2. Paket & Itinerary
@@ -394,6 +396,7 @@ Route::middleware(['auth', 'admin', 'setlocale:id'])->prefix('admin')->name('adm
     Route::post('/trips', [AdminTripController::class, 'store'])->name('trips.store');
     Route::post('/trips/sync', [AdminTripController::class, 'sync'])->name('trips.sync');
     Route::post('/trips/quick-add-batch', [AdminTripController::class, 'quickAddBatch'])->name('trips.quick-add-batch');
+    Route::put('/trips/private/{booking}', [AdminTripController::class, 'updatePrivateSchedule'])->name('trips.private.update');
     Route::put('/trips/{trip}', [AdminTripController::class, 'update'])->name('trips.update');
     Route::delete('/trips/{trip}', [AdminTripController::class, 'destroy'])->name('trips.destroy');
 

@@ -24,10 +24,19 @@
         'completed'   => 'bg-slate-100 text-slate-700 ring-slate-500/20',
         'cancelled'   => 'bg-slate-100 text-slate-500 ring-slate-400/20',
     ];
+    $privateStatusTone = [
+        \App\Models\Booking::PRIVATE_SCHEDULE_PENDING => 'bg-amber-50 text-amber-800 ring-amber-600/25',
+        \App\Models\Booking::PRIVATE_SCHEDULE_APPROVED => 'bg-emerald-50 text-emerald-800 ring-emerald-600/25',
+    ];
+    $privateStatusShort = [
+        \App\Models\Booking::PRIVATE_SCHEDULE_PENDING => 'Perlu Diskusi',
+        \App\Models\Booking::PRIVATE_SCHEDULE_APPROVED => 'ACC',
+    ];
     $q = fn (array $extra = []) => array_filter(array_merge([
         'month' => $month->format('Y-m'),
         'package_id' => $packageId,
         'trip_id' => $selectedTrip?->id,
+        'private_booking_id' => $selectedPrivateBooking?->id,
     ], $extra), fn ($v) => $v !== null && $v !== '');
     $inputCls = 'w-full text-xs sm:text-sm bg-white border border-slate-200 rounded-xl px-3 py-2.5 text-slate-800 focus:outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-600/15 transition';
     $labelCls = 'block text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1.5';
@@ -90,7 +99,15 @@
                     </span>
                 @endif
             </div>
-            <p class="mt-1 text-[11px] text-slate-400">Dibanding {{ $month->subMonth()->translatedFormat('F Y') }}</p>
+            <p class="mt-1 text-[11px] text-slate-400">
+                Dibanding {{ $month->subMonth()->translatedFormat('F Y') }}
+                <span class="block mt-0.5 text-slate-500 font-semibold">
+                    {{ $stats['sharing_count'] ?? 0 }} Sharing · {{ $stats['private_count'] ?? 0 }} Private
+                    @if (($stats['private_pending_count'] ?? 0) > 0)
+                        <span class="text-amber-600">({{ $stats['private_pending_count'] }} Perlu ACC)</span>
+                    @endif
+                </span>
+            </p>
         </div>
 
         <div class="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs">
@@ -191,24 +208,49 @@
                         @foreach ($calendar as $week)
                             @foreach ($week as $day)
                                 @php
-                                    $isSelectedDay = $selectedTrip && $day['date']->betweenIncluded($selectedTrip->departure_date, $selectedTrip->return_date ?? $selectedTrip->departure_date);
-                                    $shown = $day['trips']->take(2);
-                                    $more = $day['trips']->count() - $shown->count();
+                                    $isSelectedSharingDay = $selectedTrip && $day['date']->betweenIncluded($selectedTrip->departure_date, $selectedTrip->return_date ?? $selectedTrip->departure_date);
+                                    $isSelectedPrivateDay = $selectedPrivateBooking && $day['date']->betweenIncluded($selectedPrivateBooking->private_departure_date, $selectedPrivateBooking->private_return_date ?? $selectedPrivateBooking->private_departure_date);
+                                    $isSelectedDay = $isSelectedSharingDay || $isSelectedPrivateDay;
+
+                                    $dayItems = $day['trips']->map(fn ($t) => ['kind' => 'sharing', 'item' => $t])
+                                        ->concat(
+                                            ($day['privateBookings'] ?? collect())->map(fn ($pb) => ['kind' => 'private', 'item' => $pb])
+                                        );
+                                    $shown = $dayItems->take(2);
+                                    $more = $dayItems->count() - $shown->count();
                                 @endphp
                                 <div class="min-w-0 min-h-14 sm:min-h-20 rounded-lg sm:rounded-xl border p-1 sm:p-1.5 transition
                                     {{ $day['in_month'] ? 'bg-slate-50/70 border-slate-100' : 'bg-white border-transparent opacity-50' }}
-                                    {{ $isSelectedDay ? 'ring-2 ring-teal-600 bg-teal-50/50 border-teal-200' : '' }}">
+                                    {{ $isSelectedSharingDay ? 'ring-2 ring-teal-600 bg-teal-50/50 border-teal-200' : ($isSelectedPrivateDay ? 'ring-2 ring-indigo-600 bg-indigo-50/50 border-indigo-200' : '') }}">
                                     <div class="mb-1 flex items-center justify-between">
                                         <span class="text-[10px] sm:text-[11px] font-extrabold {{ $day['is_today'] ? 'grid h-4 w-4 sm:h-5 sm:w-5 place-items-center rounded-full bg-teal-700 text-white' : ($day['is_sunday'] ? 'text-rose-500' : 'text-slate-700') }}">{{ $day['date']->day }}</span>
                                     </div>
                                     <div class="space-y-0.5 sm:space-y-1">
-                                        @foreach ($shown as $t)
-                                            @php $tone = $t->status === 'cancelled' ? 'bg-slate-200 text-slate-500 line-through' : ($routeTone[$t->package->route_type ?? ''] ?? 'bg-teal-100 text-teal-800 hover:bg-teal-200'); @endphp
-                                            <a href="{{ route('admin.trips.index', $q(['trip_id' => $t->id, 'month' => $month->format('Y-m')])) }}"
-                                               title="{{ $t->batch_name }} · {{ $t->booked_seats }}/{{ $t->quota }} pax"
-                                               class="block truncate rounded sm:rounded-md px-1 sm:px-1.5 py-0.5 text-[8px] sm:text-[9px] font-bold leading-tight transition {{ $tone }}">
-                                                {{ \Illuminate\Support\Str::limit($t->package->name ?? $t->batch_name, 13, '') }}
-                                            </a>
+                                        @foreach ($shown as $entry)
+                                            @if ($entry['kind'] === 'sharing')
+                                                @php
+                                                    $t = $entry['item'];
+                                                    $tone = $t->status === 'cancelled' ? 'bg-slate-200 text-slate-500 line-through' : ($routeTone[$t->package->route_type ?? ''] ?? 'bg-teal-100 text-teal-800 hover:bg-teal-200');
+                                                @endphp
+                                                <a href="{{ route('admin.trips.index', $q(['trip_id' => $t->id, 'private_booking_id' => null, 'month' => $month->format('Y-m')])) }}"
+                                                   title="[Sharing Trip] {{ $t->package->name ?? $t->batch_name }} · {{ $t->booked_seats }}/{{ $t->quota }} pax"
+                                                   class="block truncate rounded sm:rounded-md px-1 sm:px-1.5 py-0.5 text-[8px] sm:text-[9px] font-bold leading-tight transition {{ $tone }}">
+                                                    [S] {{ \Illuminate\Support\Str::limit($t->package->name ?? $t->batch_name, 10, '') }}
+                                                </a>
+                                            @else
+                                                @php
+                                                    $pb = $entry['item'];
+                                                    $isAcc = $pb->isPrivateScheduleApproved();
+                                                    $pTone = $isAcc
+                                                        ? 'bg-indigo-100 text-indigo-800 hover:bg-indigo-200'
+                                                        : 'bg-amber-100 text-amber-900 hover:bg-amber-200 ring-1 ring-amber-400/50';
+                                                @endphp
+                                                <a href="{{ route('admin.trips.index', $q(['private_booking_id' => $pb->id, 'trip_id' => null, 'month' => $month->format('Y-m'), 'tab' => 'detail'])) }}"
+                                                   title="[Private Trip · {{ $pb->private_schedule_status_label }}] {{ $pb->package->name ?? 'Private' }} - {{ $pb->customer_name }} ({{ $pb->pax }} pax)"
+                                                   class="block truncate rounded sm:rounded-md px-1 sm:px-1.5 py-0.5 text-[8px] sm:text-[9px] font-bold leading-tight transition {{ $pTone }}">
+                                                    [P] {{ \Illuminate\Support\Str::limit($pb->customer_name, 10, '') }}
+                                                </a>
+                                            @endif
                                         @endforeach
                                         @if ($more > 0)
                                             <span class="block px-0.5 sm:px-1 text-[8px] sm:text-[9px] font-bold text-slate-400">+{{ $more }}</span>
@@ -223,51 +265,234 @@
 
             {{-- Legenda --}}
             <div class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[11px] font-semibold text-slate-500">
-                <span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full {{ $routeDot['bahari'] }}"></span> Wisata Bahari</span>
-                <span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full {{ $routeDot['gunung'] }}"></span> Gunung &amp; Sunrise</span>
-                <span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full {{ $routeDot['heritage'] }}"></span> Heritage &amp; City Tour</span>
+                <span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full {{ $routeDot['bahari'] }}"></span> Sharing: Bahari</span>
+                <span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full {{ $routeDot['gunung'] }}"></span> Sharing: Gunung</span>
+                <span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full {{ $routeDot['heritage'] }}"></span> Sharing: Heritage</span>
+                <span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-indigo-500"></span> Private Trip (ACC)</span>
+                <span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-amber-500"></span> Private Trip (Perlu Diskusi)</span>
                 <span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-slate-300"></span> Dibatalkan</span>
             </div>
         </section>
 
         {{-- PANEL DETAIL --}}
+        @php
+            $unifiedList = $monthTrips->map(fn ($t) => [
+                'kind' => 'sharing',
+                'date' => $t->departure_date,
+                'item' => $t,
+            ])->concat(
+                $monthPrivateBookings->map(fn ($pb) => [
+                    'kind' => 'private',
+                    'date' => $pb->private_departure_date,
+                    'item' => $pb,
+                ])
+            )->sortBy(fn ($entry) => $entry['date']?->timestamp ?? 0)->values();
+        @endphp
         <section class="xl:col-span-5 rounded-2xl border border-slate-200/90 bg-white shadow-2xs" aria-label="Detail trip">
             <div class="flex border-b border-slate-100 p-1.5 gap-1.5">
-                <button type="button" data-tab="list" class="trip-tab flex-1 rounded-xl px-3 py-2 text-xs font-bold transition cursor-pointer">Trip Terjadwal ({{ $monthTrips->count() }})</button>
-                <button type="button" data-tab="detail" class="trip-tab flex-1 rounded-xl px-3 py-2 text-xs font-bold transition cursor-pointer">Detail &amp; Form Edit Trip</button>
+                <button type="button" data-tab="list" class="trip-tab flex-1 rounded-xl px-3 py-2 text-xs font-bold transition cursor-pointer">Trip Terjadwal ({{ $unifiedList->count() }})</button>
+                <button type="button" data-tab="detail" class="trip-tab flex-1 rounded-xl px-3 py-2 text-xs font-bold transition cursor-pointer">Detail &amp; Kelola Trip</button>
             </div>
 
             {{-- TAB: daftar trip --}}
             <div id="tab-list" class="hidden p-4 space-y-2 max-h-[640px] overflow-y-auto">
-                @forelse ($monthTrips as $t)
-                    @php $isSel = $selectedTrip && $selectedTrip->id === $t->id; @endphp
-                    <a href="{{ route('admin.trips.index', $q(['trip_id' => $t->id, 'month' => $month->format('Y-m'), 'tab' => 'detail'])) }}"
-                       class="flex items-center gap-3 rounded-xl border p-3 transition {{ $isSel ? 'border-teal-600/40 bg-teal-50/60' : 'border-slate-100 hover:border-teal-600/30 hover:bg-slate-50' }}">
-                        <div class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-slate-100 text-center leading-none">
-                            <div>
-                                <div class="text-sm font-black text-slate-800">{{ $t->departure_date->format('d') }}</div>
-                                <div class="text-[9px] font-bold uppercase text-slate-400">{{ $t->departure_date->translatedFormat('M') }}</div>
+                @forelse ($unifiedList as $entry)
+                    @if ($entry['kind'] === 'sharing')
+                        @php
+                            $t = $entry['item'];
+                            $isSel = $selectedTrip && $selectedTrip->id === $t->id;
+                        @endphp
+                        <a href="{{ route('admin.trips.index', $q(['trip_id' => $t->id, 'private_booking_id' => null, 'month' => $month->format('Y-m'), 'tab' => 'detail'])) }}"
+                           class="flex items-center gap-3 rounded-xl border p-3 transition {{ $isSel ? 'border-teal-600/40 bg-teal-50/60' : 'border-slate-100 hover:border-teal-600/30 hover:bg-slate-50' }}">
+                            <div class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-slate-100 text-center leading-none">
+                                <div>
+                                    <div class="text-sm font-black text-slate-800">{{ $t->departure_date->format('d') }}</div>
+                                    <div class="text-[9px] font-bold uppercase text-slate-400">{{ $t->departure_date->translatedFormat('M') }}</div>
+                                </div>
                             </div>
-                        </div>
-                        <div class="min-w-0 flex-1">
-                            <p class="truncate text-xs font-extrabold text-slate-900">{{ $t->package->name ?? 'Trip Khusus' }}</p>
-                            <p class="truncate text-[11px] text-slate-400">{{ $t->batch_name }}</p>
-                        </div>
-                        <div class="text-right shrink-0">
-                            <p class="text-xs font-extrabold text-slate-800">{{ $t->booked_seats }}/{{ $t->quota }}</p>
-                            <span class="mt-0.5 inline-block rounded-full px-2 py-0.5 text-[9px] font-extrabold ring-1 {{ $statusTone[$t->status] ?? $statusTone['available'] }}">{{ $t->status_label }}</span>
-                        </div>
-                    </a>
+                            <div class="min-w-0 flex-1">
+                                <div class="flex items-center gap-1.5 mb-0.5">
+                                    <span class="inline-flex items-center rounded-md bg-teal-100 px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-teal-800">Sharing Trip</span>
+                                </div>
+                                <p class="truncate text-xs font-extrabold text-slate-900">{{ $t->package->name ?? 'Trip Khusus' }}</p>
+                                <p class="truncate text-[11px] text-slate-400">{{ $t->batch_name }}</p>
+                            </div>
+                            <div class="text-right shrink-0">
+                                <p class="text-xs font-extrabold text-slate-800">{{ $t->booked_seats }}/{{ $t->quota }}</p>
+                                <span class="mt-0.5 inline-block rounded-full px-2 py-0.5 text-[9px] font-extrabold ring-1 {{ $statusTone[$t->status] ?? $statusTone['available'] }}">{{ $t->status_label }}</span>
+                            </div>
+                        </a>
+                    @else
+                        @php
+                            $pb = $entry['item'];
+                            $isSel = $selectedPrivateBooking && $selectedPrivateBooking->id === $pb->id;
+                            $pStatus = $pb->private_schedule_status ?: \App\Models\Booking::PRIVATE_SCHEDULE_PENDING;
+                        @endphp
+                        <a href="{{ route('admin.trips.index', $q(['private_booking_id' => $pb->id, 'trip_id' => null, 'month' => $month->format('Y-m'), 'tab' => 'detail'])) }}"
+                           class="flex items-center gap-3 rounded-xl border p-3 transition {{ $isSel ? 'border-indigo-600/40 bg-indigo-50/60' : 'border-slate-100 hover:border-indigo-600/30 hover:bg-slate-50' }}">
+                            <div class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-indigo-50 text-center leading-none border border-indigo-100">
+                                <div>
+                                    <div class="text-sm font-black text-indigo-800">{{ $pb->private_departure_date->format('d') }}</div>
+                                    <div class="text-[9px] font-bold uppercase text-indigo-500">{{ $pb->private_departure_date->translatedFormat('M') }}</div>
+                                </div>
+                            </div>
+                            <div class="min-w-0 flex-1">
+                                <div class="flex items-center gap-1.5 mb-0.5">
+                                    <span class="inline-flex items-center rounded-md bg-indigo-100 px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-indigo-800">Private Trip</span>
+                                    <span class="text-[10px] font-bold text-slate-400">{{ $pb->booking_code }}</span>
+                                </div>
+                                <p class="truncate text-xs font-extrabold text-slate-900">{{ $pb->package->name ?? 'Private Trip' }}</p>
+                                <p class="truncate text-[11px] text-slate-500">{{ $pb->customer_name }} · {{ $pb->pax }} pax</p>
+                            </div>
+                            <div class="text-right shrink-0">
+                                <p class="text-[10px] font-bold text-slate-500">
+                                    {{ $pb->private_departure_date->format('d/m') }} - {{ ($pb->private_return_date ?? $pb->private_departure_date)->format('d/m') }}
+                                </p>
+                                <span class="mt-0.5 inline-block rounded-full px-2 py-0.5 text-[9px] font-extrabold ring-1 {{ $privateStatusTone[$pStatus] ?? $privateStatusTone[\App\Models\Booking::PRIVATE_SCHEDULE_PENDING] }}">
+                                    {{ $privateStatusShort[$pStatus] ?? 'Perlu Diskusi' }}
+                                </span>
+                            </div>
+                        </a>
+                    @endif
                 @empty
                     <div class="rounded-xl border border-dashed border-slate-300 p-8 text-center text-xs text-slate-400">
-                        Belum ada trip pada bulan ini. Klik <strong>Tambah Jadwal Trip Baru</strong> untuk membuka kuota.
+                        Belum ada jadwal Sharing maupun pengajuan Private Trip pada bulan ini.
                     </div>
                 @endforelse
             </div>
 
             {{-- TAB: detail & form --}}
             <div id="tab-detail" class="hidden p-5">
-                @if ($selectedTrip)
+                @if ($selectedPrivateBooking)
+                    @php
+                        $pb = $selectedPrivateBooking;
+                        $pStatus = $pb->private_schedule_status ?: \App\Models\Booking::PRIVATE_SCHEDULE_PENDING;
+                        $waUrl = $pb->whatsappDiscussionUrl();
+                    @endphp
+
+                    <div class="flex items-start gap-3 rounded-2xl border border-indigo-600/20 bg-indigo-50/60 p-4">
+                        <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-indigo-700 text-white">
+                            <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+                        </span>
+                        <div class="min-w-0 flex-1">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div class="flex items-center gap-1.5">
+                                    <span class="rounded-md bg-indigo-700 px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-white">Private Trip</span>
+                                    <span class="text-[10px] font-extrabold tracking-wider text-indigo-800">{{ $pb->booking_code }}</span>
+                                </div>
+                                <span class="rounded-full px-2.5 py-0.5 text-[10px] font-extrabold ring-1 {{ $privateStatusTone[$pStatus] ?? $privateStatusTone[\App\Models\Booking::PRIVATE_SCHEDULE_PENDING] }}">
+                                    {{ $pb->private_schedule_status_label }}
+                                </span>
+                            </div>
+                            <h3 class="mt-1.5 text-sm font-extrabold leading-snug text-slate-900">{{ $pb->package->name ?? 'Private Trip' }}</h3>
+                            <p class="mt-0.5 text-[11px] font-semibold text-slate-600">
+                                Pemesan: {{ $pb->customer_name }} · {{ $pb->pax }} Peserta
+                                @if ($pb->include_tour_guide)
+                                    <span class="ml-1 inline-flex items-center rounded bg-amber-100 px-1.5 py-0.5 text-[9px] font-bold text-amber-800">+ Tour Guide</span>
+                                @else
+                                    <span class="ml-1 inline-flex items-center rounded bg-slate-100 px-1.5 py-0.5 text-[9px] font-bold text-slate-600">Include Driver</span>
+                                @endif
+                            </p>
+                        </div>
+                    </div>
+
+                    {{-- Ringkasan Info Customer & Komunikasi WhatsApp --}}
+                    <div class="mt-4 rounded-2xl border border-slate-200/80 bg-slate-50/70 p-3.5 space-y-2.5">
+                        <div class="grid grid-cols-2 gap-3 text-xs">
+                            <div>
+                                <p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Kontak Customer</p>
+                                <p class="mt-0.5 font-bold text-slate-800">{{ $pb->customer_phone ?: '-' }}</p>
+                                <p class="truncate text-[11px] text-slate-500">{{ $pb->customer_email }}</p>
+                            </div>
+                            <div>
+                                <p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Pembayaran &amp; Total</p>
+                                <p class="mt-0.5 font-extrabold text-slate-900">{{ $pb->formatted_total_price }}</p>
+                                <p class="text-[11px] font-semibold text-slate-500 uppercase">Status: {{ $pb->payment_status }}</p>
+                            </div>
+                        </div>
+
+                        @if ($pb->pickup_location)
+                            <div class="border-t border-slate-200/80 pt-2 text-[11px] text-slate-600">
+                                <span class="font-bold text-slate-700">Penjemputan:</span> {{ $pb->pickup_location }}
+                            </div>
+                        @endif
+
+                        @if ($waUrl)
+                            <a href="{{ $waUrl }}" target="_blank" rel="noopener noreferrer"
+                               class="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white shadow-2xs transition hover:bg-emerald-700">
+                                <svg class="h-4 w-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12.031 2c-5.516 0-9.969 4.453-9.969 9.969 0 1.766.469 3.484 1.344 5l-1.406 5.156 5.281-1.391c1.484.813 3.141 1.234 4.75 1.234 5.516 0 9.969-4.453 9.969-9.969s-4.453-9.969-9.969-9.969zm5.813 14.125c-.25.703-1.453 1.344-2 1.422-.531.078-1.203.109-1.938-.125-.453-.141-1.031-.328-1.766-.656-3.094-1.344-5.109-4.469-5.266-4.672-.156-.203-1.25-1.672-1.25-3.188 0-1.516.797-2.266 1.078-2.578.281-.313.609-.391.813-.391.203 0 .406.016.578.016.188 0 .438-.078.688.516.25.609.859 2.094.938 2.25.078.156.125.344.016.547-.109.203-.156.344-.313.531-.156.188-.328.422-.469.563-.156.156-.313.328-.141.641.172.313.781 1.297 1.672 2.094 1.156 1.031 2.125 1.344 2.438 1.5.313.156.484.125.672-.078.188-.203.781-.906.984-1.219.203-.313.422-.266.703-.156.281.109 1.797.844 2.109 1 .313.156.516.234.594.359.078.125.078.734-.172 1.438z"/></svg>
+                                Diskusi Jadwal via WhatsApp ({{ $pb->customer_phone }})
+                            </a>
+                        @endif
+                    </div>
+
+                    <form action="{{ route('admin.trips.private.update', $pb) }}" method="POST" class="mt-4 space-y-4">
+                        @csrf
+                        @method('PUT')
+
+                        <div>
+                            <label class="{{ $labelCls }}">Status Persetujuan Jadwal (ACC / Diskusi)</label>
+                            <div class="grid grid-cols-1 gap-2">
+                                <label class="flex items-start gap-2.5 rounded-xl border p-3 cursor-pointer transition {{ old('private_schedule_status', $pStatus) === \App\Models\Booking::PRIVATE_SCHEDULE_APPROVED ? 'border-emerald-500 bg-emerald-50/70' : 'border-slate-200 hover:bg-slate-50' }}">
+                                    <input type="radio" name="private_schedule_status" value="{{ \App\Models\Booking::PRIVATE_SCHEDULE_APPROVED }}"
+                                           @checked(old('private_schedule_status', $pStatus) === \App\Models\Booking::PRIVATE_SCHEDULE_APPROVED)
+                                           class="mt-0.5 h-4 w-4 text-emerald-600 focus:ring-emerald-600">
+                                    <div>
+                                        <p class="text-xs font-extrabold text-slate-900">ACC (Jadwal Disetujui)</p>
+                                        <p class="text-[11px] text-slate-500">Jadwal keberangkatan &amp; kepulangan customer disetujui dan siap dijalankan.</p>
+                                    </div>
+                                </label>
+
+                                <label class="flex items-start gap-2.5 rounded-xl border p-3 cursor-pointer transition {{ old('private_schedule_status', $pStatus) === \App\Models\Booking::PRIVATE_SCHEDULE_PENDING ? 'border-amber-500 bg-amber-50/70' : 'border-slate-200 hover:bg-slate-50' }}">
+                                    <input type="radio" name="private_schedule_status" value="{{ \App\Models\Booking::PRIVATE_SCHEDULE_PENDING }}"
+                                           @checked(old('private_schedule_status', $pStatus) === \App\Models\Booking::PRIVATE_SCHEDULE_PENDING)
+                                           class="mt-0.5 h-4 w-4 text-amber-600 focus:ring-amber-600">
+                                    <div>
+                                        <p class="text-xs font-extrabold text-slate-900">Belum ACC / Perlu Diskusi Jadwal</p>
+                                        <p class="text-[11px] text-slate-500">Bukan penolakan pesanan. Tandai jika waktu trip perlu didiskusikan atau dijadwalkan ulang bersama customer.</p>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="{{ $labelCls }}">Tanggal Berangkat</label>
+                                <input type="date" name="private_departure_date"
+                                       value="{{ old('private_departure_date', $pb->private_departure_date?->format('Y-m-d')) }}"
+                                       required class="{{ $inputCls }}">
+                            </div>
+                            <div>
+                                <label class="{{ $labelCls }}">Tanggal Kembali</label>
+                                <input type="date" name="private_return_date"
+                                       value="{{ old('private_return_date', ($pb->private_return_date ?? $pb->private_departure_date)?->format('Y-m-d')) }}"
+                                       required class="{{ $inputCls }}">
+                            </div>
+                        </div>
+                        <p class="-mt-2 text-[10px] text-slate-400">
+                            Sesuaikan tanggal keberangkatan &amp; kepulangan di atas apabila sudah ada kesepakatan waktu baru dengan customer sebelum klik ACC.
+                        </p>
+
+                        <div>
+                            <label class="{{ $labelCls }}">Catatan / Pesan Diskusi Jadwal untuk Customer</label>
+                            <textarea name="private_schedule_notes" rows="3"
+                                      placeholder="Tulis alasan penyesuaian waktu, usulan tanggal alternatif, atau konfirmasi kesiapan jadwal..."
+                                      class="{{ $inputCls }}">{{ old('private_schedule_notes', $pb->private_schedule_notes) }}</textarea>
+                        </div>
+
+                        @if ($pb->private_schedule_reviewed_at)
+                            <p class="text-[11px] text-slate-400">
+                                Terakhir ditinjau oleh <span class="font-bold text-slate-600">{{ $pb->scheduleReviewer?->name ?? 'Admin' }}</span>
+                                pada {{ $pb->private_schedule_reviewed_at->translatedFormat('d M Y, H:i') }} WIB.
+                            </p>
+                        @endif
+
+                        <button type="submit" class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-700 px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-indigo-800 cursor-pointer">
+                            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                            Simpan Status &amp; Jadwal Private Trip
+                        </button>
+                    </form>
+                @elseif ($selectedTrip)
                     @php
                         $t = $selectedTrip;
                         $tripCode = 'TRIP-' . $t->departure_date->format('Ymd') . '-' . str_pad($t->id, 2, '0', STR_PAD_LEFT);
@@ -278,8 +503,11 @@
                             <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M4 22V4a1 1 0 011-1h14l-3 5 3 5H5"/></svg>
                         </span>
                         <div class="min-w-0 flex-1">
-                            <div class="flex items-center justify-between gap-2">
-                                <span class="text-[10px] font-extrabold tracking-wider text-teal-700">{{ $tripCode }}</span>
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div class="flex items-center gap-1.5">
+                                    <span class="rounded-md bg-teal-700 px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-white">Sharing Trip</span>
+                                    <span class="text-[10px] font-extrabold tracking-wider text-teal-700">{{ $tripCode }}</span>
+                                </div>
                                 <span class="rounded-full px-2 py-0.5 text-[10px] font-extrabold ring-1 {{ $statusTone[$t->status] ?? $statusTone['available'] }}">{{ $t->status_label }}</span>
                             </div>
                             <h3 class="mt-1 text-sm font-extrabold leading-snug text-slate-900">{{ $t->package->name ?? 'Trip Khusus' }}</h3>

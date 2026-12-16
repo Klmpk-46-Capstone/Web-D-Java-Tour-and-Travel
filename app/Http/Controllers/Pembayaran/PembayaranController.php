@@ -53,6 +53,10 @@ class PembayaranController extends Controller
             ));
         }
 
+        if ($blockedRedirect = $this->guardPrivateScheduleApproval($booking, $stage)) {
+            return $blockedRedirect;
+        }
+
         // Jika instruksi aktif sudah ada dan pengguna tidak meminta ganti metode, arahkan langsung ke instruksi.
         $pendingTransaction = $booking->transactions()
             ->where('payment_stage', $stage)
@@ -100,6 +104,10 @@ class PembayaranController extends Controller
                 'Booking ini sudah lunas.',
                 'This booking is already fully paid.'
             ));
+        }
+
+        if ($blockedRedirect = $this->guardPrivateScheduleApproval($booking, $stage)) {
+            return $blockedRedirect;
         }
 
         $channel = strtoupper(trim($validated['channel_code']));
@@ -339,6 +347,10 @@ class PembayaranController extends Controller
         $stage = $request->query('stage', 'dp');
         abort_unless(in_array($stage, ['dp', 'pelunasan'], true), 404);
 
+        if ($blockedRedirect = $this->guardPrivateScheduleApproval($booking, $stage)) {
+            return $blockedRedirect;
+        }
+
         $transaction = $booking->transactions()
             ->where('payment_stage', $stage)
             ->whereNotIn('status', ['cancelled', 'canceled'])
@@ -518,6 +530,10 @@ class PembayaranController extends Controller
             ->whereKey($validated['transaction_id'])
             ->whereNotNull('xendit_payment_request_id')
             ->firstOrFail();
+
+        if ($blockedRedirect = $this->guardPrivateScheduleApproval($booking, (string) ($transaction->payment_stage ?: 'dp'))) {
+            return $blockedRedirect;
+        }
 
         if (strtoupper((string) $transaction->payment_channel) !== 'QRIS') {
             return back()->with('error', $this->message(
@@ -758,6 +774,25 @@ class PembayaranController extends Controller
             });
 
         return $fail ? $query->firstOrFail() : $query->first();
+    }
+
+    /**
+     * Memblokir pembayaran DP untuk pengajuan Private Trip yang jadwalnya belum di-ACC admin.
+     */
+    private function guardPrivateScheduleApproval(Booking $booking, string $stage): ?RedirectResponse
+    {
+        if ($stage === 'dp' && $booking->isBlockedByPrivateScheduleApproval()) {
+            return redirect()
+                ->to(localized_route('customer.bookings.detail', [
+                    'bookingCode' => $booking->booking_code,
+                ]))
+                ->with('error', $this->message(
+                    'Pembayaran DP untuk Private Trip belum dapat dilakukan. Mohon tunggu persetujuan (ACC) jadwal dari admin terlebih dahulu.',
+                    'Down payment (DP) for this Private Trip cannot be made yet. Please wait for admin schedule approval (ACC) first.'
+                ));
+        }
+
+        return null;
     }
 
     /**

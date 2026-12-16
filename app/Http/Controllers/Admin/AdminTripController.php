@@ -32,18 +32,30 @@ class AdminTripController extends Controller
     {
         $packageId = $request->integer('package_id') ?: null;
 
-        $selectedTrip = $request->filled('trip_id')
+        $selectedPrivateBooking = $request->filled('private_booking_id')
+            ? Booking::with(['package', 'user', 'transactions', 'scheduleReviewer'])
+                ->where('trip_type', 'private')
+                ->whereNotNull('private_departure_date')
+                ->find($request->query('private_booking_id'))
+            : null;
+
+        $selectedTrip = (! $selectedPrivateBooking && $request->filled('trip_id'))
             ? Trip::with(['package', 'vehicle', 'vehicleUnit'])->find($request->query('trip_id'))
             : null;
 
-        $month = $this->resolveMonth($request->query('month'), $selectedTrip);
+        $month = $this->resolveMonth($request->query('month'), $selectedTrip, $selectedPrivateBooking);
         $monthStart = $month->startOfMonth();
         $monthEnd = $month->endOfMonth();
 
         $monthTrips = $this->tripsOverlapping($monthStart, $monthEnd, $packageId);
+        $monthPrivateBookings = $this->privateBookingsOverlapping($monthStart, $monthEnd, $packageId);
+
+        if ($selectedPrivateBooking && ! $monthPrivateBookings->contains('id', $selectedPrivateBooking->id)) {
+            $selectedPrivateBooking = null;
+        }
 
         // Trip terpilih: dari query, atau trip berjalan/terdekat di bulan ini.
-        if (! $selectedTrip || ! $monthTrips->contains('id', $selectedTrip->id)) {
+        if (! $selectedPrivateBooking && (! $selectedTrip || ! $monthTrips->contains('id', $selectedTrip->id))) {
             $today = CarbonImmutable::today();
             $selectedTrip = $monthTrips->first(
                 fn (Trip $t) => $t->status !== 'cancelled'
@@ -52,10 +64,14 @@ class AdminTripController extends Controller
             ) ?? $monthTrips->first(
                 fn (Trip $t) => $t->departure_date->gte($today)
             ) ?? $monthTrips->first();
+
+            if (! $selectedTrip && $monthPrivateBookings->isNotEmpty()) {
+                $selectedPrivateBooking = $monthPrivateBookings->first();
+            }
         }
 
-        $stats = $this->buildStats($monthTrips, $monthStart);
-        $calendar = $this->buildCalendar($month, $monthTrips);
+        $stats = $this->buildStats($monthTrips, $monthPrivateBookings, $monthStart);
+        $calendar = $this->buildCalendar($month, $monthTrips, $monthPrivateBookings);
 
         $packages = Package::where('is_active', true)->orderBy('name')->get();
         $vehicles = Vehicle::where('is_active', true)->orderBy('name')->get();
@@ -66,14 +82,29 @@ class AdminTripController extends Controller
             ->orderBy('plate_number')
             ->get();
 
-        // Daftar paket yang punya trip di bulan ini (untuk chip filter).
-        $packageChips = $this->tripsOverlapping($monthStart, $monthEnd, null)
-            ->groupBy('package_id')
+        // Daftar paket yang punya trip (Sharing / Private) di bulan ini (untuk chip filter).
+        $chipItems = $this->tripsOverlapping($monthStart, $monthEnd, null)
+            ->map(fn (Trip $t) => [
+                'id' => $t->package_id,
+                'name' => $t->package->name ?? 'Trip Khusus',
+            ])
+            ->concat(
+                $this->privateBookingsOverlapping($monthStart, $monthEnd, null)
+                    ->map(fn (Booking $b) => [
+                        'id' => $b->package_id,
+                        'name' => $b->package->name ?? 'Private Trip',
+                    ])
+            )
+            ->filter(fn (array $item) => ! empty($item['id']));
+
+        $packageChips = $chipItems
+            ->groupBy('id')
             ->map(fn ($group) => [
-                'id' => $group->first()->package_id,
-                'name' => $group->first()->package->name ?? 'Trip Khusus',
+                'id' => $group->first()['id'],
+                'name' => $group->first()['name'],
                 'count' => $group->count(),
             ])
+            ->sortBy('name')
             ->values();
 
         $selectedPrice = (int) ($selectedTrip?->package?->price ?? 0);
@@ -102,7 +133,9 @@ class AdminTripController extends Controller
             'nextMonth' => $month->addMonth()->format('Y-m'),
             'currentMonth' => CarbonImmutable::today()->format('Y-m'),
             'monthTrips' => $monthTrips,
+            'monthPrivateBookings' => $monthPrivateBookings,
             'selectedTrip' => $selectedTrip,
+            'selectedPrivateBooking' => $selectedPrivateBooking,
             'selectedPrice' => $selectedPrice,
             'selectedTotal' => $selectedTotal,
             'stats' => $stats,
@@ -116,6 +149,7 @@ class AdminTripController extends Controller
             'standby' => $standby,
             'usageByUnit' => $usageByUnit,
             'statusLabels' => Trip::STATUS_LABELS,
+            'privateScheduleLabels' => Booking::PRIVATE_SCHEDULE_STATUS_LABELS,
         ]);
     }
 
@@ -317,6 +351,54 @@ class AdminTripController extends Controller
             ->with('success', "Batch trip tambahan berhasil dibuka untuk tanggal {$newDepDate->translatedFormat('d F Y')}. Kuota segar tersedia untuk customer!");
     }
 
+    /**
+     * Memperbarui status ACC / diskusi jadwal serta tanggal kesepakatan untuk pengajuan Private Trip customer.
+     */
+    public function updatePrivateSchedule(Request $request, Booking $booking): RedirectResponse
+    {
+        if (! $booking->isPrivateTrip()) {
+            abort(404);
+        }
+
+        $validated = $request->validate([
+            'private_departure_date' => ['required', 'date'],
+            'private_return_date' => ['required', 'date', 'after_or_equal:private_departure_date'],
+            'private_schedule_status' => [
+                'required',
+                'in:' . Booking::PRIVATE_SCHEDULE_PENDING . ',' . Booking::PRIVATE_SCHEDULE_APPROVED,
+            ],
+            'private_schedule_notes' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $depDate = Carbon::parse($validated['private_departure_date'])->startOfDay();
+        $retDate = Carbon::parse($validated['private_return_date'])->startOfDay();
+        $durationDays = max(1, (int) round($depDate->diffInDays($retDate)) + 1);
+
+        $booking->update([
+            'private_departure_date' => $depDate->toDateString(),
+            'private_return_date' => $retDate->toDateString(),
+            'duration' => $durationDays,
+            'private_schedule_status' => $validated['private_schedule_status'],
+            'private_schedule_notes' => filled($validated['private_schedule_notes'] ?? null)
+                ? trim($validated['private_schedule_notes'])
+                : null,
+            'private_schedule_reviewed_at' => now(),
+            'private_schedule_reviewed_by' => $request->user()?->id,
+        ]);
+
+        $statusMessage = $validated['private_schedule_status'] === Booking::PRIVATE_SCHEDULE_APPROVED
+            ? "Jadwal Private Trip {$booking->booking_code} telah di-ACC ({$depDate->translatedFormat('d M Y')} - {$retDate->translatedFormat('d M Y')})."
+            : "Jadwal Private Trip {$booking->booking_code} ditandai Belum ACC / Perlu Diskusi Jadwal. Pesanan tetap aktif untuk koordinasi dengan customer.";
+
+        return redirect()
+            ->route('admin.trips.index', [
+                'month' => $depDate->format('Y-m'),
+                'private_booking_id' => $booking->id,
+                'tab' => 'detail',
+            ])
+            ->with('success', $statusMessage);
+    }
+
     // ------------------------------------------------------------------
     // Helpers
     // ------------------------------------------------------------------
@@ -346,10 +428,14 @@ class AdminTripController extends Controller
         }
     }
 
-    private function resolveMonth(?string $input, ?Trip $selectedTrip): CarbonImmutable
+    private function resolveMonth(?string $input, ?Trip $selectedTrip, ?Booking $selectedPrivateBooking = null): CarbonImmutable
     {
         if ($input && preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $input)) {
             return CarbonImmutable::createFromFormat('Y-m-d', $input . '-01')->startOfDay();
+        }
+
+        if ($selectedPrivateBooking?->private_departure_date) {
+            return CarbonImmutable::parse($selectedPrivateBooking->private_departure_date)->startOfMonth();
         }
 
         if ($selectedTrip) {
@@ -357,6 +443,26 @@ class AdminTripController extends Controller
         }
 
         return CarbonImmutable::today()->startOfMonth();
+    }
+
+    private function privateBookingsOverlapping(CarbonImmutable $start, CarbonImmutable $end, ?int $packageId)
+    {
+        return Booking::with(['package', 'user', 'transactions', 'scheduleReviewer'])
+            ->where('trip_type', 'private')
+            ->whereNotNull('private_departure_date')
+            ->where('booking_status', '!=', 'cancelled')
+            ->whereDate('private_departure_date', '<=', $end->toDateString())
+            ->where(function ($q) use ($start) {
+                $q->whereDate('private_return_date', '>=', $start->toDateString())
+                    ->orWhere(function ($q2) use ($start) {
+                        $q2->whereNull('private_return_date')
+                            ->whereDate('private_departure_date', '>=', $start->toDateString());
+                    });
+            })
+            ->when($packageId, fn ($q) => $q->where('package_id', $packageId))
+            ->orderBy('private_departure_date')
+            ->orderBy('id')
+            ->get();
     }
 
     private function tripsOverlapping(CarbonImmutable $start, CarbonImmutable $end, ?int $packageId)
@@ -376,13 +482,13 @@ class AdminTripController extends Controller
             ->get();
     }
 
-    private function buildStats($monthTrips, CarbonImmutable $monthStart): array
+    private function buildStats($monthTrips, $monthPrivateBookings, CarbonImmutable $monthStart): array
     {
         $active = $monthTrips->where('status', '!=', 'cancelled');
         $today = CarbonImmutable::today();
 
         $prevStart = $monthStart->subMonth();
-        $prevCount = Trip::where('status', '!=', 'cancelled')
+        $prevSharingCount = Trip::where('status', '!=', 'cancelled')
             ->whereDate('departure_date', '<=', $prevStart->endOfMonth()->toDateString())
             ->where(function ($q) use ($prevStart) {
                 $q->whereDate('return_date', '>=', $prevStart->toDateString())
@@ -393,29 +499,68 @@ class AdminTripController extends Controller
             })
             ->count();
 
-        $running = $active->filter(
+        $prevPrivateCount = Booking::where('trip_type', 'private')
+            ->whereNotNull('private_departure_date')
+            ->where('booking_status', '!=', 'cancelled')
+            ->whereDate('private_departure_date', '<=', $prevStart->endOfMonth()->toDateString())
+            ->where(function ($q) use ($prevStart) {
+                $q->whereDate('private_return_date', '>=', $prevStart->toDateString())
+                    ->orWhere(function ($q2) use ($prevStart) {
+                        $q2->whereNull('private_return_date')
+                            ->whereDate('private_departure_date', '>=', $prevStart->toDateString());
+                    });
+            })
+            ->count();
+
+        $prevCount = $prevSharingCount + $prevPrivateCount;
+
+        $runningSharing = $active->filter(
             fn (Trip $t) => $t->status !== 'completed'
                 && $t->departure_date->lte($today)
                 && ($t->return_date ?? $t->departure_date)->gte($today)
+        );
+
+        $runningPrivate = $monthPrivateBookings->filter(
+            fn (Booking $b) => $b->booking_status !== 'completed'
+                && $b->private_departure_date->lte($today)
+                && ($b->private_return_date ?? $b->private_departure_date)->gte($today)
         );
 
         $quota = (int) $active->sum('quota');
         $booked = (int) $active->sum('booked_seats');
         $occupancy = $quota > 0 ? (int) round(($booked / $quota) * 100) : 0;
 
+        $sharingIds = $active->pluck('id');
+        $privateIds = $monthPrivateBookings->pluck('id');
         $revenue = (int) Transaction::where('status', 'success')
-            ->whereHas('booking', fn ($q) => $q->whereIn('trip_id', $active->pluck('id')))
+            ->whereHas('booking', function ($q) use ($sharingIds, $privateIds) {
+                $q->where(function ($nested) use ($sharingIds, $privateIds) {
+                    $nested->whereIn('trip_id', $sharingIds)
+                        ->orWhereIn('id', $privateIds);
+                });
+            })
             ->sum('amount');
 
+        $totalCount = $active->count() + $monthPrivateBookings->count();
         $growth = $prevCount > 0
-            ? (int) round((($active->count() - $prevCount) / $prevCount) * 100)
+            ? (int) round((($totalCount - $prevCount) / $prevCount) * 100)
             : null;
 
+        $runningNames = $runningSharing->pluck('package.name')
+            ->concat($runningPrivate->pluck('package.name'))
+            ->filter()
+            ->unique()
+            ->take(2)
+            ->implode(', ');
+
         return [
-            'total' => $active->count(),
+            'total' => $totalCount,
+            'sharing_count' => $active->count(),
+            'private_count' => $monthPrivateBookings->count(),
+            'private_pending_count' => $monthPrivateBookings->filter(fn (Booking $b) => ! $b->isPrivateScheduleApproved())->count(),
             'growth' => $growth,
-            'running' => $running->count(),
-            'running_names' => $running->pluck('package.name')->filter()->unique()->take(2)->implode(', '),
+            'running' => $runningSharing->count() + $runningPrivate->count(),
+            'running_names' => $runningNames,
             'occupancy' => $occupancy,
             'booked' => $booked,
             'quota' => $quota,
@@ -424,11 +569,11 @@ class AdminTripController extends Controller
     }
 
     /**
-     * Susun grid kalender (Senin–Minggu) lengkap dengan trip pada tiap hari.
+     * Susun grid kalender (Senin–Minggu) lengkap dengan trip Sharing & Private pada tiap hari.
      *
      * @return array<int, array<int, array<string, mixed>>>
      */
-    private function buildCalendar(CarbonImmutable $month, $monthTrips): array
+    private function buildCalendar(CarbonImmutable $month, $monthTrips, $monthPrivateBookings): array
     {
         $gridStart = $month->startOfMonth()->startOfWeek(Carbon::MONDAY);
         $gridEnd = $month->endOfMonth()->endOfWeek(Carbon::SUNDAY);
@@ -447,12 +592,20 @@ class AdminTripController extends Controller
                     )
                 )->values();
 
+                $dayPrivateBookings = $monthPrivateBookings->filter(
+                    fn (Booking $b) => $cursor->betweenIncluded(
+                        $b->private_departure_date,
+                        $b->private_return_date ?? $b->private_departure_date
+                    )
+                )->values();
+
                 $week[] = [
                     'date' => $cursor,
                     'in_month' => $cursor->month === $month->month,
                     'is_today' => $cursor->isSameDay($today),
                     'is_sunday' => $cursor->isSunday(),
                     'trips' => $dayTrips,
+                    'privateBookings' => $dayPrivateBookings,
                 ];
                 $cursor = $cursor->addDay();
             }

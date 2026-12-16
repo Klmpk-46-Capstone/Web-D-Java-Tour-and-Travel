@@ -174,6 +174,18 @@
                             {{ $booking->trip_type_label }}
                         </span>
                     @endif
+
+                    @if ($booking->isPrivateTrip() && ! in_array($booking->booking_status, ['cancelled', 'canceled', 'refunded'], true))
+                        @if ($booking->isPrivateScheduleApproved())
+                            <span class="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-800">
+                                Schedule Approved by Admin
+                            </span>
+                        @else
+                            <span class="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-800">
+                                Awaiting Schedule Approval / Discussion
+                            </span>
+                        @endif
+                    @endif
                 </div>
 
                 <h2 class="break-words text-lg font-bold leading-snug text-slate-900 sm:text-xl">
@@ -190,6 +202,12 @@
                     <span aria-hidden="true">•</span>
                     {{ e($locationText) }}
                 </p>
+
+                @if ($booking->isPrivateTrip() && filled($booking->private_schedule_notes) && ! in_array($booking->booking_status, ['cancelled', 'canceled', 'refunded'], true))
+                    <div class="mt-2.5 rounded-lg border px-3 py-2 text-xs {{ $booking->isPrivateScheduleApproved() ? 'border-emerald-200 bg-emerald-50/70 text-emerald-900' : 'border-amber-200 bg-amber-50/80 text-amber-900' }}">
+                        <span class="font-bold">Admin Schedule Note:</span> {{ e($booking->private_schedule_notes) }}
+                    </div>
+                @endif
             </div>
         </div>
 
@@ -213,15 +231,26 @@
                     </span>
 
                 @elseif ($isWaitingDp)
-                    <a
-                        href="{{ localized_route('pembayaran.mulai', [
-                            'bookingCode' => $booking->booking_code,
-                            'stage' => 'dp',
-                        ]) }}"
-                        class="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-teal-700 px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-teal-800"
-                    >
-                        Pay DP
-                    </a>
+                    @if ($booking->isBlockedByPrivateScheduleApproval())
+                        <button
+                            type="button"
+                            disabled
+                            title="Awaiting admin schedule approval before you can make a DP payment"
+                            class="inline-flex h-10 cursor-not-allowed items-center justify-center gap-2 rounded-lg bg-slate-200 px-3.5 py-2 text-sm font-semibold text-slate-500"
+                        >
+                            Pay DP
+                        </button>
+                    @else
+                        <a
+                            href="{{ localized_route('pembayaran.mulai', [
+                                'bookingCode' => $booking->booking_code,
+                                'stage' => 'dp',
+                            ]) }}"
+                            class="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-teal-700 px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-teal-800"
+                        >
+                            Pay DP
+                        </a>
+                    @endif
 
                 @elseif ($isWaitingPelunasan)
                     <a
@@ -285,6 +314,12 @@
                     Booking Details
                 </a>
             </div>
+
+            @if ($isWaitingDp && $booking->isBlockedByPrivateScheduleApproval())
+                <p class="text-xs font-medium text-amber-800 xl:text-right">
+                    Awaiting admin schedule approval before you can proceed with DP payment.
+                </p>
+            @endif
         </div>
     </div>
 </article>
