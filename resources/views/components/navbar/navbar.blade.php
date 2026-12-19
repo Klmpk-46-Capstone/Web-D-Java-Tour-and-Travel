@@ -1,11 +1,13 @@
 @php
     $isEnglish = app()->getLocale() === 'en';
+    $isHomeOverlay = request()->routeIs('home', 'en.home');
 @endphp
 
 <header
     id="mainNavbar"
     data-is-english="{{ $isEnglish ? 'true' : 'false' }}"
-    class="sticky top-0 z-50 bg-indigo-50 py-2 transition-all duration-300 md:py-3"
+    data-overlay="{{ $isHomeOverlay ? 'true' : 'false' }}"
+    class="{{ $isHomeOverlay ? 'fixed inset-x-0 top-0 z-50 bg-transparent' : 'sticky top-0 z-50 bg-indigo-50' }} py-2 transition-all duration-300 md:py-3"
 >
     <div class="container mx-auto px-4">
         <nav
@@ -459,10 +461,11 @@ document.addEventListener('DOMContentLoaded', function () {
     function updateNavbarOnScroll() {
         if (!mainNavbar || !navbarNav) return;
 
+        const isOverlay = mainNavbar.dataset.overlay === 'true';
         const isScrolled = window.scrollY > 20;
 
         // Header Background
-        if (isScrolled) {
+        if (isOverlay || isScrolled) {
             mainNavbar.classList.remove('bg-indigo-50');
             mainNavbar.classList.add('bg-transparent');
         } else {
@@ -472,10 +475,13 @@ document.addEventListener('DOMContentLoaded', function () {
 
         // Nav Glassmorphism
         if (isScrolled) {
-            navbarNav.classList.remove('bg-white', 'border-slate-200', 'shadow-sm');
+            navbarNav.classList.remove('bg-white', 'bg-white/85', 'border-slate-200', 'shadow-sm');
             navbarNav.classList.add('bg-white/70', 'backdrop-blur-md', 'border-white/50', 'shadow-lg');
+        } else if (isOverlay) {
+            navbarNav.classList.remove('bg-white', 'bg-white/70', 'border-slate-200', 'shadow-lg');
+            navbarNav.classList.add('bg-white/85', 'backdrop-blur-md', 'border-white/60', 'shadow-sm');
         } else {
-            navbarNav.classList.remove('bg-white/70', 'backdrop-blur-md', 'border-white/50', 'shadow-lg');
+            navbarNav.classList.remove('bg-white/70', 'bg-white/85', 'backdrop-blur-md', 'border-white/50', 'border-white/60', 'shadow-lg');
             navbarNav.classList.add('bg-white', 'border-slate-200', 'shadow-sm');
         }
     }

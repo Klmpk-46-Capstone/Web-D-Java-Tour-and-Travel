@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
 use App\Models\Trip;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -33,5 +34,27 @@ class AdminBookingController extends Controller
     {
         $booking->load(['package', 'trip.vehicleUnit', 'vehicle', 'vehicleUnit', 'user', 'transactions', 'refunds']);
         return view('admin.bookings.show', compact('booking'));
+    }
+
+    public function updateDriver(Request $request, Booking $booking): RedirectResponse
+    {
+        $validated = $request->validate([
+            'driver_name' => ['nullable', 'string', 'max:120'],
+        ]);
+
+        $driverName = filled($validated['driver_name'] ?? null)
+            ? trim($validated['driver_name'])
+            : null;
+
+        $booking->update([
+            'driver_name' => $driverName,
+        ]);
+
+        return back()->with(
+            'success',
+            $driverName
+                ? "Nama driver untuk booking #{$booking->booking_code} berhasil disimpan ({$driverName})."
+                : "Nama driver untuk booking #{$booking->booking_code} dikosongkan."
+        );
     }
 }

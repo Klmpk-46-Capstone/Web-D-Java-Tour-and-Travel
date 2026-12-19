@@ -352,7 +352,7 @@ class AdminTripController extends Controller
     }
 
     /**
-     * Memperbarui status ACC / diskusi jadwal serta tanggal kesepakatan untuk pengajuan Private Trip customer.
+     * Memperbarui status ACC / diskusi jadwal serta penugasan armada untuk Private Trip customer.
      */
     public function updatePrivateSchedule(Request $request, Booking $booking): RedirectResponse
     {
@@ -368,23 +368,93 @@ class AdminTripController extends Controller
                 'in:' . Booking::PRIVATE_SCHEDULE_PENDING . ',' . Booking::PRIVATE_SCHEDULE_APPROVED,
             ],
             'private_schedule_notes' => ['nullable', 'string', 'max:1000'],
+            'vehicle_id' => ['nullable', 'integer', 'exists:vehicles,id'],
+            'vehicle_unit_id' => ['nullable', 'integer', 'exists:vehicle_units,id'],
+            'driver_name' => ['nullable', 'string', 'max:120'],
         ]);
 
         $depDate = Carbon::parse($validated['private_departure_date'])->startOfDay();
         $retDate = Carbon::parse($validated['private_return_date'])->startOfDay();
         $durationDays = max(1, (int) round($depDate->diffInDays($retDate)) + 1);
+        $from = $depDate->toDateString();
+        $to = $retDate->toDateString();
 
-        $booking->update([
-            'private_departure_date' => $depDate->toDateString(),
-            'private_return_date' => $retDate->toDateString(),
+        $vehicle = ! empty($validated['vehicle_id']) ? Vehicle::find($validated['vehicle_id']) : null;
+        $driverName = filled($validated['driver_name'] ?? null) ? trim($validated['driver_name']) : null;
+        $errors = [];
+
+        if ($vehicle && (int) $booking->pax > (int) $vehicle->seats) {
+            $errors['vehicle_id'] = "Jumlah peserta ({$booking->pax} pax) melebihi kapasitas {$vehicle->name} ({$vehicle->seats} kursi).";
+        }
+
+        $unit = null;
+        if ($vehicle && empty($errors['vehicle_id'])) {
+            $requestedUnitId = $validated['vehicle_unit_id'] ?? null;
+
+            if (! empty($requestedUnitId)) {
+                $candidate = VehicleUnit::find($requestedUnitId);
+
+                if (! $candidate || (int) $candidate->vehicle_id !== (int) $vehicle->id) {
+                    $errors['vehicle_unit_id'] = 'Plat yang dipilih tidak sesuai dengan tipe armada.';
+                } elseif (! $this->fleet->isUnitAvailable($candidate, $from, $to, null, $booking)) {
+                    $errors['vehicle_unit_id'] = "Plat {$candidate->plate_number} sudah terpakai pada rentang tanggal tersebut.";
+                } else {
+                    $unit = $candidate;
+                }
+            } else {
+                $currentUnit = ($booking->vehicle_unit_id && (int) $booking->vehicle_id === (int) $vehicle->id)
+                    ? $booking->vehicleUnit
+                    : null;
+
+                if (
+                    $currentUnit
+                    && $currentUnit->status === VehicleUnit::STATUS_ACTIVE
+                    && $this->fleet->isUnitAvailable($currentUnit, $from, $to, null, $booking)
+                ) {
+                    $unit = $currentUnit;
+                } else {
+                    $unit = $this->fleet->allocate($vehicle, $from, $to, null, $booking);
+                }
+
+                if (! $unit) {
+                    $total = $this->fleet->countTotal($vehicle);
+                    $errors['vehicle_id'] = $total === 0
+                        ? 'Belum ada unit terdaftar untuk tipe ini.'
+                        : "Semua unit {$vehicle->name} sudah terpakai pada rentang tanggal tersebut.";
+                }
+            }
+        }
+
+        if ($driverName !== null && ! \Illuminate\Support\Facades\Schema::hasColumn('bookings', 'driver_name')) {
+            $errors['driver_name'] = 'Kolom driver_name belum tersedia di database. Silakan jalankan php artisan migrate terlebih dahulu.';
+        } elseif ($driverName !== null && $this->hasOverlap('driver_name', $driverName, $from, $to, null)) {
+            $errors['driver_name'] = 'Driver ini sudah bertugas pada trip lain di rentang tanggal tersebut.';
+        }
+
+        if ($errors) {
+            throw ValidationException::withMessages($errors);
+        }
+
+        $updatePayload = [
+            'private_departure_date' => $from,
+            'private_return_date' => $to,
             'duration' => $durationDays,
+            'vehicle_id' => $vehicle?->id,
+            'vehicle_unit_id' => $unit?->id,
+            'selected_armada' => $vehicle?->name,
             'private_schedule_status' => $validated['private_schedule_status'],
             'private_schedule_notes' => filled($validated['private_schedule_notes'] ?? null)
                 ? trim($validated['private_schedule_notes'])
                 : null,
             'private_schedule_reviewed_at' => now(),
             'private_schedule_reviewed_by' => $request->user()?->id,
-        ]);
+        ];
+
+        if (\Illuminate\Support\Facades\Schema::hasColumn('bookings', 'driver_name')) {
+            $updatePayload['driver_name'] = $driverName;
+        }
+
+        $booking->update($updatePayload);
 
         $statusMessage = $validated['private_schedule_status'] === Booking::PRIVATE_SCHEDULE_APPROVED
             ? "Jadwal Private Trip {$booking->booking_code} telah di-ACC ({$depDate->translatedFormat('d M Y')} - {$retDate->translatedFormat('d M Y')})."

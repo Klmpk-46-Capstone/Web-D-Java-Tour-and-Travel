@@ -1,5 +1,5 @@
 {{-- FORM PENCARIAN --}}
-<section class="relative overflow-hidden bg-indigo-50 py-16 pb-16 text-center md:px-0 md:py-24 md:pb-24">
+<section class="relative overflow-hidden bg-indigo-50 pt-36 pb-16 text-center md:px-0 md:pt-44 md:pb-24">
     <div
         class="pointer-events-none absolute inset-0 scale-105 bg-cover bg-center bg-no-repeat blur-[3px] brightness-95 saturate-90"
         style="background-image: url('{{ asset('images/hero-background-jatim.jpeg') }}');"

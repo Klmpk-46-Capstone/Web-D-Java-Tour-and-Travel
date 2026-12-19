@@ -120,6 +120,18 @@
                                 <td class="py-3 px-4">
                                     <div class="font-bold text-slate-900">{{ $item['title'] }}</div>
                                     <div class="text-[11px] text-slate-500">{{ $item['subtitle'] }}</div>
+                                    @if ($item['raw_driver_name'] !== '')
+                                        <div class="mt-0.5 text-[11px] font-semibold text-teal-700">
+                                            Supir: {{ $item['raw_driver_name'] }}
+                                        </div>
+                                    @else
+                                        <button
+                                            type="button"
+                                            class="quick-driver-btn mt-1 inline-flex items-center rounded-md border border-teal-200 bg-teal-50 px-2 py-0.5 text-[10px] font-bold text-teal-700 hover:bg-teal-100 transition cursor-pointer"
+                                        >
+                                            + Tambah Driver
+                                        </button>
+                                    @endif
                                 </td>
                                 <td class="py-3 px-4 text-center whitespace-nowrap">
                                     <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold {{ $item['status_class'] }}">
@@ -139,6 +151,7 @@
                                             data-end-date="{{ $item['end_date_input'] }}"
                                             data-duration="{{ $item['duration'] }}"
                                             data-time="{{ $item['time'] }}"
+                                            data-driver="{{ $item['raw_driver_name'] }}"
                                         >
                                             Edit
                                         </button>
@@ -231,6 +244,18 @@
                 >
             </div>
 
+            <div>
+                <label for="editDriverName" class="block text-xs font-bold text-slate-700 mb-1">Nama Supir / Driver</label>
+                <input
+                    id="editDriverName"
+                    type="text"
+                    name="driver_name"
+                    maxlength="120"
+                    placeholder="Contoh: Pak Budi"
+                    class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 focus:bg-white focus:outline-none focus:border-teal-600"
+                >
+            </div>
+
             <div class="pt-2 flex justify-end gap-2">
                 <button type="button" id="cancelEditScheduleModal" class="px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl transition cursor-pointer">
                     Batal
@@ -254,6 +279,7 @@
         const endDateInput = document.getElementById('editEndDate');
         const durationInput = document.getElementById('editDuration');
         const timeInput = document.getElementById('editTime');
+        const driverInput = document.getElementById('editDriverName');
         const endDateGroup = document.getElementById('editEndDateGroup');
         const durationGroup = document.getElementById('editDurationGroup');
         const closeBtn = document.getElementById('closeEditScheduleModal');
@@ -263,34 +289,52 @@
             modal?.classList.add('hidden');
         }
 
+        function openEditModalFromButton(btn, focusDriver = false) {
+            const type = btn.dataset.type;
+
+            form.action = btn.dataset.action;
+            subtitle.textContent = `${btn.dataset.plate} · ${btn.dataset.title}`;
+            startDateInput.value = btn.dataset.startDate || '';
+            timeInput.value = btn.dataset.time || '';
+            if (driverInput) {
+                driverInput.value = btn.dataset.driver || '';
+            }
+
+            if (type === 'booking') {
+                endDateGroup.classList.add('hidden');
+                endDateInput.disabled = true;
+                durationGroup.classList.remove('hidden');
+                durationInput.disabled = false;
+                durationInput.required = true;
+                durationInput.value = btn.dataset.duration || '1';
+                timeInput.required = true;
+            } else {
+                durationGroup.classList.add('hidden');
+                durationInput.disabled = true;
+                durationInput.required = false;
+                endDateGroup.classList.remove('hidden');
+                endDateInput.disabled = false;
+                endDateInput.value = btn.dataset.endDate || btn.dataset.startDate || '';
+                timeInput.required = false;
+            }
+
+            modal?.classList.remove('hidden');
+            if (focusDriver) {
+                driverInput?.focus();
+            }
+        }
+
         document.querySelectorAll('.edit-schedule-btn').forEach((btn) => {
-            btn.addEventListener('click', () => {
-                const type = btn.dataset.type;
+            btn.addEventListener('click', () => openEditModalFromButton(btn, false));
+        });
 
-                form.action = btn.dataset.action;
-                subtitle.textContent = `${btn.dataset.plate} · ${btn.dataset.title}`;
-                startDateInput.value = btn.dataset.startDate || '';
-                timeInput.value = btn.dataset.time || '';
-
-                if (type === 'booking') {
-                    endDateGroup.classList.add('hidden');
-                    endDateInput.disabled = true;
-                    durationGroup.classList.remove('hidden');
-                    durationInput.disabled = false;
-                    durationInput.required = true;
-                    durationInput.value = btn.dataset.duration || '1';
-                    timeInput.required = true;
-                } else {
-                    durationGroup.classList.add('hidden');
-                    durationInput.disabled = true;
-                    durationInput.required = false;
-                    endDateGroup.classList.remove('hidden');
-                    endDateInput.disabled = false;
-                    endDateInput.value = btn.dataset.endDate || btn.dataset.startDate || '';
-                    timeInput.required = false;
+        document.querySelectorAll('.quick-driver-btn').forEach((quickBtn) => {
+            quickBtn.addEventListener('click', () => {
+                const row = quickBtn.closest('tr');
+                const editBtn = row?.querySelector('.edit-schedule-btn');
+                if (editBtn) {
+                    openEditModalFromButton(editBtn, true);
                 }
-
-                modal?.classList.remove('hidden');
             });
         });
 

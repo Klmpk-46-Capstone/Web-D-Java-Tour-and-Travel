@@ -92,17 +92,10 @@
     <div class="max-w-5xl mx-auto px-4">
         {{-- Minimalist Card Container --}}
         <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 sm:p-5 md:p-6 transition-all">
-            
+
             {{-- Section Header: Compact Title on Left, Brief Description on Right --}}
             <div class="mb-4 sm:mb-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-6 border-b border-slate-100 pb-4">
                 <div class="space-y-1">
-                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-teal-50 text-[#0D9488] border border-teal-200/60">
-                        <svg class="w-3 h-3 text-[#0D9488]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
-                        </svg>
-                        {{ $isEn ? 'Interactive Map' : 'Peta Wisata Jawa Timur' }}
-                    </span>
                     <h2 class="m-0 text-xl sm:text-2xl font-bold tracking-tight text-slate-900 leading-snug">
                         {{ $isEn ? 'Explore East Java Tourist Destinations' : 'Eksplorasi Peta Wisata Jawa Timur' }}
                     </h2>

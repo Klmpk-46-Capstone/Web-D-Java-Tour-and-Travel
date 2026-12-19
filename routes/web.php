@@ -379,6 +379,9 @@ Route::middleware(['auth', 'admin', 'setlocale:id'])->prefix('admin')->name('adm
 
     // 3b. Jadwal Armada
     Route::get('/jadwal-armada', [AdminFleetScheduleController::class, 'index'])->name('fleet-schedules.index');
+    Route::get('/jadwal-armada/trip/{trip}', [AdminFleetScheduleController::class, 'showTrip'])
+        ->whereNumber('trip')
+        ->name('fleet-schedules.show-trip');
     Route::put('/jadwal-armada/{type}/{id}', [AdminFleetScheduleController::class, 'update'])
         ->whereIn('type', ['trip', 'booking'])
         ->whereNumber('id')
@@ -419,6 +422,7 @@ Route::middleware(['auth', 'admin', 'setlocale:id'])->prefix('admin')->name('adm
     // 8. Laporan Transaksi & Keuangan
     Route::get('/bookings', [AdminBookingController::class, 'index'])->name('bookings.index');
     Route::get('/bookings/{booking}', [AdminBookingController::class, 'show'])->name('bookings.show');
+    Route::patch('/bookings/{booking}/driver', [AdminBookingController::class, 'updateDriver'])->name('bookings.update-driver');
     Route::get('/reports', [AdminReportController::class, 'index'])->name('reports.index');
     Route::get('/transactions', [AdminReportController::class, 'index'])->name('transactions.index');
     Route::get('/reports/export-csv', [AdminReportController::class, 'exportCsv'])->name('reports.export-csv');

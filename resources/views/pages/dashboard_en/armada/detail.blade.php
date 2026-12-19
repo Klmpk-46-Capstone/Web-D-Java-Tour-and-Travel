@@ -130,22 +130,6 @@
                 </div>
 
                 <div class="flex flex-wrap gap-2 text-sm">
-                    <x-ui.badge variant="info">
-                        {{ $vehicle->seats }} seats
-                    </x-ui.badge>
-
-                    <x-ui.badge variant="info">
-                        {{ $vehicle->category_label }}
-                    </x-ui.badge>
-
-                    <x-ui.badge variant="neutral">
-                        {{ $vehicle->transmission ?: 'Transmission TBA' }}
-                    </x-ui.badge>
-
-                    <x-ui.badge variant="warning">
-                        {{ $vehicle->luggage_capacity }} bags
-                    </x-ui.badge>
-
                     <x-ui.badge :variant="$availableUnitsCount > 0 ? 'success' : 'danger'">
                         {{ $availableUnitsCount }} of {{ $totalUnitsCount }} units available
                         <span class="font-medium">&middot; {{ $availabilityDate->translatedFormat('d M') }}</span>
@@ -181,7 +165,6 @@
                             <div class="absolute bottom-4 left-4 right-4 flex flex-wrap items-center gap-2">
                                 <x-ui.badge variant="dark">{{ $vehicle->category_label }}</x-ui.badge>
                                 <x-ui.badge variant="solid">{{ $vehicle->seats }} seats</x-ui.badge>
-                                <x-ui.badge variant="success">Driver option available</x-ui.badge>
                             </div>
                         </div>
                     </x-ui.card>
