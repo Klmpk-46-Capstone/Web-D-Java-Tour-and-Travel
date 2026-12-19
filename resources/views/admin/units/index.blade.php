@@ -41,9 +41,9 @@
             </a>
         </div>
 
-        <div class="mt-4 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+        <div id="fleetSummaryGrid" class="mt-4 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
             @forelse ($summaries as $summary)
-                <div class="rounded-xl border border-slate-100 bg-slate-50/70 p-3.5">
+                <div class="fleet-summary-card rounded-xl border border-slate-100 bg-slate-50/70 p-3.5">
                     <div class="flex items-start justify-between gap-3">
                         <div class="min-w-0">
                             <p class="truncate text-xs font-extrabold text-slate-900">{{ $summary['vehicle']->name }}</p>
@@ -74,6 +74,29 @@
                 </div>
             @endforelse
         </div>
+
+        @if ($summaries->count() > 2)
+            <div id="fleetSummaryPagination" class="mt-4 hidden flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3.5 text-xs">
+                <p id="fleetSummaryInfo" class="m-0 font-medium text-slate-500"></p>
+                <div class="flex items-center gap-2">
+                    <button
+                        type="button"
+                        id="fleetSummaryPrev"
+                        class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-bold text-slate-700 transition hover:border-teal-700 hover:text-teal-700 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
+                    >
+                        &larr; Sebelumnya
+                    </button>
+                    <span id="fleetSummaryPageLabel" class="px-2 font-bold text-slate-700 tabular-nums">1 / 1</span>
+                    <button
+                        type="button"
+                        id="fleetSummaryNext"
+                        class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-bold text-slate-700 transition hover:border-teal-700 hover:text-teal-700 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
+                    >
+                        Selanjutnya &rarr;
+                    </button>
+                </div>
+            </div>
+        @endif
     </section>
 
     {{-- FILTER --}}
@@ -209,3 +232,73 @@
     </div>
 </div>
 @endsection
+
+@push('scripts')
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const cards = Array.from(document.querySelectorAll('#fleetSummaryGrid .fleet-summary-card'));
+        const pagination = document.getElementById('fleetSummaryPagination');
+        const info = document.getElementById('fleetSummaryInfo');
+        const pageLabel = document.getElementById('fleetSummaryPageLabel');
+        const prevBtn = document.getElementById('fleetSummaryPrev');
+        const nextBtn = document.getElementById('fleetSummaryNext');
+
+        if (!cards.length || !pagination) return;
+
+        let currentPage = 1;
+
+        function getPerPage() {
+            if (window.innerWidth >= 1280) return 6; // 3 kolom x 2 baris
+            if (window.innerWidth >= 768) return 4;  // 2 kolom x 2 baris
+            return 2;                                // 1 kolom x 2 baris
+        }
+
+        function render() {
+            const perPage = getPerPage();
+            const total = cards.length;
+            const totalPages = Math.max(1, Math.ceil(total / perPage));
+            currentPage = Math.min(Math.max(1, currentPage), totalPages);
+
+            const start = (currentPage - 1) * perPage;
+            const end = start + perPage;
+
+            cards.forEach((card, idx) => {
+                card.classList.toggle('hidden', idx < start || idx >= end);
+            });
+
+            if (totalPages <= 1) {
+                pagination.classList.add('hidden');
+                pagination.classList.remove('flex');
+                return;
+            }
+
+            pagination.classList.remove('hidden');
+            pagination.classList.add('flex');
+
+            const shownEnd = Math.min(end, total);
+            info.textContent = `Menampilkan ${start + 1}–${shownEnd} dari ${total} kategori armada`;
+            pageLabel.textContent = `${currentPage} / ${totalPages}`;
+            prevBtn.disabled = currentPage <= 1;
+            nextBtn.disabled = currentPage >= totalPages;
+        }
+
+        prevBtn?.addEventListener('click', () => {
+            if (currentPage > 1) {
+                currentPage -= 1;
+                render();
+            }
+        });
+
+        nextBtn?.addEventListener('click', () => {
+            const totalPages = Math.max(1, Math.ceil(cards.length / getPerPage()));
+            if (currentPage < totalPages) {
+                currentPage += 1;
+                render();
+            }
+        });
+
+        window.addEventListener('resize', render);
+        render();
+    });
+</script>
+@endpush

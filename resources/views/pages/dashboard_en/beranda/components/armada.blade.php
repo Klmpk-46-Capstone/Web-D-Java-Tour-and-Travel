@@ -26,15 +26,15 @@
         <div class="grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-6 xl:grid-cols-3">
             @forelse ($vehicles as $vehicle)
                 <article class="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white transition duration-300 hover:-translate-y-1 hover:shadow-lg">
-                    <div class="relative h-60 bg-blue-50 p-4 md:h-64 2xl:h-72">
+                    <div class="relative h-60 overflow-hidden bg-slate-100 md:h-64 2xl:h-72">
                         <span class="absolute left-4 top-3 z-10 rounded-md border border-teal-100 bg-white px-2 py-1.5 text-xs font-bold text-teal-700">{{ 'With Driver' }}</span>
                         @php
                             $vehicleImageUrl = $vehicle->image_url;
                         @endphp
                         @if ($vehicleImageUrl)
-                            <img class="h-full w-full rounded-lg bg-slate-100 object-contain" src="{{ $vehicleImageUrl }}" alt="{{ $vehicle->name }}" loading="lazy">
+                            <img class="h-full w-full object-cover" src="{{ $vehicleImageUrl }}" alt="{{ $vehicle->name }}" loading="lazy">
                         @else
-                            <div class="grid h-full w-full place-items-center rounded-lg px-6 py-10 text-center text-slate-500">Vehicle photo is not available yet.</div>
+                            <div class="grid h-full w-full place-items-center px-6 py-10 text-center text-slate-500">Vehicle photo is not available yet.</div>
                         @endif
                     </div>
 

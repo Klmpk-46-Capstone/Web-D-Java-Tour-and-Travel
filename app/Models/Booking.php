@@ -40,6 +40,7 @@ class Booking extends Model
         // Data Armada
         'vehicle_id',
         'vehicle_unit_id',
+        'driver_name',
         'rental_date',
         'duration',
         'rental_option',

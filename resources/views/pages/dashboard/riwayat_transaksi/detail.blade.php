@@ -179,14 +179,9 @@
                     ]) }}"
                     class="inline-flex h-10 items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100"
                 >
-                    Cetak Invoice
+                    Lihat Invoice
                 </a>
 
-                <button type="button"
-                        onclick="navigator.clipboard.writeText(window.location.href)"
-                        class="inline-flex h-10 items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold transition hover:bg-slate-100">
-                    Salin Tautan
-                </button>
             </div>
         </div>
 

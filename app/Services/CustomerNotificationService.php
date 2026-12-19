@@ -25,21 +25,20 @@ class CustomerNotificationService
         $tomorrow = Carbon::tomorrow()->toDateString();
         $today = Carbon::today()->toDateString();
 
-        // 1. Notifikasi H-1: Trip berangkat BESOK
-        $h1Bookings = Booking::with(['trip.package', 'vehicle'])
+        // 1. Notifikasi H-1: Trip / Sewa Armada berangkat BESOK
+        $h1Bookings = Booking::with(['trip.package', 'package', 'vehicle'])
             ->where('user_id', $user->id)
             ->whereIn('booking_status', ['confirmed', 'completed'])
             ->whereIn('payment_status', ['partial', 'paid'])
             ->where(function ($q) use ($tomorrow) {
-                // Trip paket wisata
                 $q->whereHas('trip', fn($t) => $t->whereDate('departure_date', $tomorrow))
-                  // Atau rental armada harian
+                  ->orWhereDate('private_departure_date', $tomorrow)
                   ->orWhereDate('rental_date', $tomorrow);
             })
             ->get();
 
         foreach ($h1Bookings as $b) {
-            $title = $b->trip?->package?->name ?? $b->vehicle?->name ?? 'Perjalanan Kamu';
+            $title = $b->trip?->package?->name ?? $b->package?->name ?? $b->vehicle?->name ?? $b->selected_armada ?? 'Perjalanan Kamu';
             $departureTime = 'Pagi';
             if ($b->trip?->departure_time) {
                 try {
@@ -47,6 +46,8 @@ class CustomerNotificationService
                 } catch (\Exception $e) {
                     $departureTime = 'Pagi';
                 }
+            } elseif (! $b->package_id && $b->pickup_details) {
+                $departureTime = $b->pickup_details . ' WIB';
             }
             $meetingPoint = $b->pickup_location ?: ($b->trip?->meeting_point ?: 'Titik kumpul yang telah dikonfirmasi');
 
@@ -64,19 +65,20 @@ class CustomerNotificationService
             ]);
         }
 
-        // 2. Notifikasi HARI-H: Trip berangkat HARI INI
-        $todayBookings = Booking::with(['trip.package', 'vehicle'])
+        // 2. Notifikasi HARI-H: Trip / Sewa Armada berangkat HARI INI
+        $todayBookings = Booking::with(['trip.package', 'package', 'vehicle'])
             ->where('user_id', $user->id)
             ->whereIn('booking_status', ['confirmed', 'completed'])
             ->whereIn('payment_status', ['partial', 'paid'])
             ->where(function ($q) use ($today) {
                 $q->whereHas('trip', fn($t) => $t->whereDate('departure_date', $today))
+                  ->orWhereDate('private_departure_date', $today)
                   ->orWhereDate('rental_date', $today);
             })
             ->get();
 
         foreach ($todayBookings as $b) {
-            $title = $b->trip?->package?->name ?? $b->vehicle?->name ?? 'Perjalanan Kamu';
+            $title = $b->trip?->package?->name ?? $b->package?->name ?? $b->vehicle?->name ?? $b->selected_armada ?? 'Perjalanan Kamu';
             $notifications->push([
                 'id' => 'today-' . $b->id,
                 'type' => 'today_trip',
@@ -106,10 +108,35 @@ class CustomerNotificationService
                 'level' => 'warning',
                 'icon' => 'credit-card',
                 'title' => 'Menunggu Pembayaran',
-                'message' => "Selesaikan pembayaran untuk pesanan #{$b->booking_code} agar kursi tidak hangus.",
+                'message' => "Selesaikan pembayaran untuk pesanan #{$b->booking_code} agar jadwal tidak hangus.",
                 'booking_code' => $b->booking_code,
                 'url' => localized_route('customer.bookings.detail', ['bookingCode' => $b->booking_code]),
                 'date' => $b->created_at->diffForHumans(),
+                'is_unread' => true,
+            ]);
+        }
+
+        // 3b. Notifikasi DP Sudah Dibayar -> Menunggu Pelunasan
+        $partialBookings = Booking::with(['package', 'vehicle'])
+            ->where('user_id', $user->id)
+            ->where('payment_status', 'partial')
+            ->where('booking_status', 'confirmed')
+            ->latest('id')
+            ->limit(3)
+            ->get();
+
+        foreach ($partialBookings as $b) {
+            $title = $b->package?->name ?? $b->vehicle?->name ?? $b->selected_armada ?? 'Pesanan Anda';
+            $notifications->push([
+                'id' => 'partial-' . $b->id,
+                'type' => 'payment_partial',
+                'level' => 'info',
+                'icon' => 'credit-card',
+                'title' => 'DP Terverifikasi · Menunggu Pelunasan',
+                'message' => "DP untuk {$title} (#{$b->booking_code}) sudah diterima. Lakukan pelunasan sebelum keberangkatan.",
+                'booking_code' => $b->booking_code,
+                'url' => localized_route('customer.bookings.detail', ['bookingCode' => $b->booking_code]),
+                'date' => $b->updated_at?->diffForHumans() ?? $b->created_at->diffForHumans(),
                 'is_unread' => false,
             ]);
         }

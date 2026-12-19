@@ -110,14 +110,6 @@
                     Cetak Invoice
                 </button>
 
-                <button
-                    type="button"
-                    onclick="navigator.clipboard.writeText(window.location.href)"
-                    class="inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-200 bg-white px-5 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-slate-400 focus:ring-offset-2"
-                >
-                    Salin Link
-                </button>
-
             </div>
         </div>
 

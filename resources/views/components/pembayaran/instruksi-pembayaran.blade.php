@@ -179,42 +179,38 @@
     @include('components.navbar.navbar')
 
     {{-- KONTEN UTAMA --}}
-    <main class="mx-auto max-w-3xl px-4 py-8 sm:px-6 lg:py-12">
+    <main class="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:py-12">
 
         {{-- BREADCRUMB --}}
-        <nav aria-label="Breadcrumb" class="mb-6 text-sm text-slate-500">
-            <a href="{{ localized_route('home') }}" class="hover:text-teal-700">
+        <nav aria-label="Breadcrumb" class="mb-6 flex flex-wrap items-center gap-2 text-xs font-medium text-slate-500">
+            <a href="{{ localized_route('home') }}" class="hover:text-teal-700 no-underline transition">
                 {{ $isEnglish ? 'Home' : 'Beranda' }}
             </a>
-
-            <span class="mx-2">›</span>
-
-            <a href="{{ localized_route('customer.bookings.index') }}" class="hover:text-teal-700">
+            <span aria-hidden="true">/</span>
+            <a href="{{ localized_route('customer.bookings.index') }}" class="hover:text-teal-700 no-underline transition">
                 {{ $isEnglish ? 'Transaction History' : 'Riwayat Transaksi' }}
             </a>
-
-            <span class="mx-2">›</span>
-
-            <span class="font-semibold text-slate-900">
+            <span aria-hidden="true">/</span>
+            <span class="font-bold text-slate-900">
                 {{ $isEnglish ? 'Payment Instructions' : 'Instruksi Pembayaran' }}
             </span>
         </nav>
 
         {{-- NOTIFIKASI --}}
         @if (session('success'))
-            <div class="mb-5 rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-800">
+            <div class="mb-6 rounded-xl border border-emerald-200 bg-white p-4 text-sm font-semibold text-emerald-800 shadow-xs">
                 {{ session('success') }}
             </div>
         @endif
 
         @if (session('error'))
-            <div class="mb-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+            <div class="mb-6 rounded-xl border border-rose-200 bg-white p-4 text-sm font-semibold text-rose-800 shadow-xs">
                 {{ session('error') }}
             </div>
         @endif
 
         @if ($errors->any())
-            <div class="mb-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+            <div class="mb-6 rounded-xl border border-rose-200 bg-white p-4 text-sm text-rose-800 shadow-xs">
                 <p class="font-bold">{{ $isEnglish ? 'An error occurred:' : 'Terjadi kesalahan:' }}</p>
                 <ul class="mt-2 list-inside list-disc">
                     @foreach ($errors->all() as $error)
@@ -224,262 +220,284 @@
             </div>
         @endif
 
-        {{-- KARTU PEMBAYARAN --}}
-        <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-
-            {{-- HEADER KARTU --}}
-            <div class="border-b border-slate-100 px-5 py-6 sm:px-8">
-                <div class="flex items-start justify-between gap-4">
-                    <div>
-                        <h1 class="mt-3 text-2xl font-extrabold text-slate-900 sm:text-3xl">
-                            {{ $isEnglish ? 'Payment Instructions' : 'Instruksi Pembayaran' }}
-                        </h1>
-
-                        <p class="mt-2 text-sm text-slate-500">
-                            {{ $isEnglish ? 'Booking code:' : 'Kode booking:' }}
-                            <span class="font-semibold text-slate-800">
-                                {{ $bookingCode }}
-                            </span>
-                        </p>
-                    </div>
+        {{-- HEADER HALAMAN --}}
+        <header class="mb-6 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 border-b border-slate-200 pb-6">
+            <div>
+                <div class="flex flex-wrap items-center gap-2.5 mb-2">
+                    <span class="inline-flex items-center rounded-md px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-white {{ $isPaid ? 'bg-emerald-600' : ($isExpired ? 'bg-rose-600' : 'bg-amber-600') }}">
+                        @if ($isPaid)
+                            {{ $isEnglish ? 'Payment Confirmed' : 'Pembayaran Lunas' }}
+                        @elseif ($isExpired)
+                            {{ $isEnglish ? 'Expired' : 'Kedaluwarsa' }}
+                        @else
+                            {{ $isEnglish ? 'Awaiting Payment' : 'Menunggu Pembayaran' }}
+                        @endif
+                    </span>
+                    <span class="rounded-md border border-slate-300 bg-white px-2.5 py-1 font-mono text-xs font-bold text-slate-800">
+                        {{ $bookingCode }}
+                    </span>
                 </div>
+                <h1 class="m-0 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
+                    {{ $isEnglish ? 'Payment Instructions' : 'Instruksi Pembayaran' }}
+                </h1>
             </div>
 
-            <div class="space-y-6 p-5 sm:p-8">
+            <a href="{{ localized_route('customer.bookings.index') }}"
+               class="inline-flex items-center gap-1.5 self-start sm:self-auto text-xs font-bold text-slate-600 hover:text-teal-700 no-underline transition">
+                <span>←</span>
+                <span>{{ $isEnglish ? 'Back to Transaction History' : 'Kembali ke Riwayat Transaksi' }}</span>
+            </a>
+        </header>
 
-                {{-- STATUS PEMBAYARAN --}}
-                <div class="rounded-xl p-4 {{ $isPaid ? 'border border-green-200 bg-green-50' : ($isExpired ? 'border border-red-200 bg-red-50' : 'border border-blue-200 bg-blue-50') }}">
-                    <div class="flex items-start gap-3">
-                        <span class="mt-0.5 text-xl">
+        {{-- LAYOUT ASIMETRIS 12 KOLOM (7 KIRI UTAMA + 5 KANAN WAKTU & PANDUAN) --}}
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            {{-- KOLOM KIRI: NOMINAL, DETAIL PEMBAYARAN, & AKSI (7 KOLOM) --}}
+            <section class="order-2 lg:order-1 lg:col-span-7 lg:row-span-2 rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+
+                {{-- NOMINAL & METODE (Dengan tekstur titik halus) --}}
+                <div
+                    class="border-b border-slate-200 p-5 sm:p-7"
+                    style="background-image: radial-gradient(#e2e8f0 1px, transparent 1px); background-size: 18px 18px;"
+                >
+                    <div class="rounded-xl bg-white/95 border border-slate-200 p-5">
+                        <p class="m-0 text-xs font-bold uppercase tracking-wider text-slate-500">
+                            {{ $isEnglish ? 'Total Amount to Pay' : 'Nominal Pembayaran' }}
+                        </p>
+
+                        <p class="mt-2 mb-0 text-3xl font-black tracking-tight text-teal-700 tabular-nums sm:text-4xl">
+                            Rp {{ $isEnglish ? number_format((float) $paymentAmount, 0, '.', ',') : number_format((float) $paymentAmount, 0, ',', '.') }}
+                        </p>
+
+                        <div class="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-4 border-t border-slate-200 pt-4">
+                            <div>
+                                <p class="m-0 text-xs text-slate-500">
+                                    {{ $isEnglish ? 'Payment method' : 'Metode pembayaran' }}
+                                </p>
+                                <p class="mt-1 mb-0 text-sm font-extrabold text-slate-900">
+                                    {{ $paymentMethodLabel }}
+                                </p>
+                            </div>
+
+                            <div>
+                                <p class="m-0 text-xs text-slate-500">
+                                    {{ $isEnglish ? 'Transaction status' : 'Status transaksi' }}
+                                </p>
+                                <p class="mt-1 mb-0 text-sm font-extrabold {{ $isPaid ? 'text-emerald-700' : ($isExpired ? 'text-rose-700' : 'text-amber-700') }}">
+                                    {{ $isPaid ? ($isEnglish ? 'Successful' : 'Berhasil') : ($isExpired ? ($isEnglish ? 'Expired' : 'Kedaluwarsa') : ($isEnglish ? 'Awaiting Payment' : 'Menunggu Pembayaran')) }}
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-5 sm:p-7 space-y-5">
+                    {{-- STATUS BANNER RINGKAS --}}
+                    <div class="flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+                        <span class="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg text-white {{ $isPaid ? 'bg-emerald-600' : ($isExpired ? 'bg-rose-600' : 'bg-teal-700') }}">
                             @if ($isPaid)
-                                ✓
+                                <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
                             @elseif ($isExpired)
-                                !
+                                <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/></svg>
                             @else
-                                ◷
+                                <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                             @endif
                         </span>
-
-                        <div>
-                            <p class="font-bold {{ $isPaid ? 'text-green-800' : ($isExpired ? 'text-red-800' : 'text-blue-800') }}">
+                        <div class="min-w-0">
+                            <p class="m-0 text-sm font-bold text-slate-900">
                                 @if ($isPaid)
-                                    {{ $isEnglish ? 'Payment Successful' : 'Pembayaran Berhasil' }}
+                                    {{ $isEnglish ? 'Payment Confirmed' : 'Pembayaran Sudah Dikonfirmasi' }}
                                 @elseif ($isExpired)
-                                    {{ $isEnglish ? 'Payment Time Expired' : 'Waktu Pembayaran Berakhir' }}
+                                    {{ $isEnglish ? 'Payment Deadline Passed' : 'Batas Waktu Pembayaran Berakhir' }}
                                 @else
-                                    {{ $isEnglish ? 'Awaiting Payment' : 'Menunggu Pembayaran' }}
+                                    {{ $isEnglish ? 'Complete Payment Before Deadline' : 'Selesaikan Sebelum Batas Waktu' }}
                                 @endif
                             </p>
-
-                            <p class="mt-1 text-sm leading-6 {{ $isPaid ? 'text-green-700' : ($isExpired ? 'text-red-700' : 'text-blue-700') }}">
+                            <p class="mt-0.5 mb-0 text-xs leading-relaxed text-slate-600">
                                 @if ($isPaid)
-                                    {{ $isEnglish ? 'Your payment has been confirmed.' : 'Pembayaran Anda telah dikonfirmasi.' }}
+                                    {{ $isEnglish ? 'Your booking is confirmed. You can view your invoice in transaction history.' : 'Pemesanan Anda sudah tercatat. Invoice dapat diakses melalui halaman riwayat transaksi.' }}
                                 @elseif ($isExpired)
-                                    {{ $isEnglish ? 'This transaction has expired. Please check your booking status.' : 'Transaksi ini sudah kedaluwarsa. Silakan periksa status booking Anda.' }}
+                                    {{ $isEnglish ? 'This payment link has expired. Check your transaction status or choose another method.' : 'Tautan pembayaran sudah kedaluwarsa. Periksa status atau pilih metode pembayaran lain.' }}
                                 @else
-                                    {{ $isEnglish ? 'Please complete the payment before the deadline.' : 'Silakan selesaikan pembayaran sebelum batas waktu berakhir.' }}
+                                    {{ $isEnglish ? 'Make sure the amount and payment channel match before confirming.' : 'Pastikan nominal dan kanal pembayaran sudah sesuai sebelum menyelesaikan transaksi.' }}
                                 @endif
                             </p>
                         </div>
                     </div>
-                </div>
 
-                {{-- NOMINAL --}}
-                <div class="rounded-xl bg-slate-50 p-5">
-                    <p class="text-sm font-medium text-slate-500">
-                        {{ $isEnglish ? 'Amount to pay' : 'Nominal yang harus dibayar' }}
-                    </p>
+                    {{-- QRIS --}}
+                    @if (
+                        $paymentMethod === 'QRIS'
+                        && filled($qrString)
+                        && !in_array($qrString, ['some-random-qr-string', 'test-qr-string'], true)
+                        && !$isPaid
+                        && !$isExpired
+                    )
+                        <div class="rounded-xl border border-slate-200 bg-slate-50 p-5 text-center">
+                            <h2 class="m-0 text-sm font-extrabold uppercase tracking-wider text-slate-900">
+                                {{ $isEnglish ? 'Scan QRIS Code' : 'Pindai Kode QRIS' }}
+                            </h2>
 
-                    <p class="mt-2 text-3xl font-extrabold tracking-tight text-teal-700 sm:text-4xl">
-                        Rp {{ $isEnglish ? number_format((float) $paymentAmount, 0, '.', ',') : number_format((float) $paymentAmount, 0, ',', '.') }}
-                    </p>
-
-                    <div class="mt-5 grid gap-4 border-t border-slate-200 pt-4 sm:grid-cols-2">
-                        <div>
-                            <p class="text-sm text-slate-500">
-                                {{ $isEnglish ? 'Payment method' : 'Metode pembayaran' }}
+                            <p class="mt-1.5 text-xs text-slate-600">
+                                {{ $isEnglish
+                                    ? 'Open your mobile banking or e-wallet app, then scan the QR code below.'
+                                    : 'Buka aplikasi mobile banking atau e-wallet, lalu pindai kode QR di bawah ini.' }}
                             </p>
 
-                            <p class="mt-1 font-bold text-slate-900">
-                                {{ $paymentMethodLabel }}
-                            </p>
-                        </div>
-
-                        <div>
-                            <p class="text-sm text-slate-500">
-                                {{ $isEnglish ? 'Transaction status' : 'Status transaksi' }}
-                            </p>
-
-                            <p class="mt-1 font-bold {{ $isPaid ? 'text-green-700' : ($isExpired ? 'text-red-700' : 'text-amber-700') }}">
-                                {{ $isPaid ? ($isEnglish ? 'Successful' : 'Berhasil') : ($isExpired ? ($isEnglish ? 'Expired' : 'Kedaluwarsa') : ($isEnglish ? 'Awaiting Payment' : 'Menunggu Pembayaran')) }}
-                            </p>
-                        </div>
-                    </div>
-                </div>
-
-                {{-- QRIS --}}
-                @if (
-                    $paymentMethod === 'QRIS'
-                    && filled($qrString)
-                    && !in_array($qrString, ['some-random-qr-string', 'test-qr-string'], true)
-                    && !$isPaid
-                    && !$isExpired
-                )
-                    <div class="rounded-xl border border-teal-200 bg-teal-50 p-5 text-center">
-                        <h2 class="font-bold text-teal-900">{{ $isEnglish ? 'Scan QRIS to Pay' : 'Scan QRIS untuk Membayar' }}</h2>
-
-                        <p class="mt-2 text-sm text-teal-800">
-                            {{ $isEnglish
-                                ? 'Open your mobile banking or e-wallet app, then scan the QR code below.'
-                                : 'Buka aplikasi mobile banking atau e-wallet, lalu pindai kode QR berikut.' }}
-                        </p>
-
-                        <div class="mt-4 flex justify-center">
-                            <div id="qris-code"
-                                 class="rounded-xl bg-white p-3"
-                                 data-qr-string="{{ e($qrString) }}"
-                                 data-empty-message="{{ $isEnglish ? 'The original QRIS code is not available yet.' : 'Kode QRIS asli belum tersedia.' }}">
+                            <div class="mt-4 flex justify-center">
+                                <div id="qris-code"
+                                     class="rounded-xl border border-slate-200 bg-white p-3"
+                                     data-qr-string="{{ e($qrString) }}"
+                                     data-empty-message="{{ $isEnglish ? 'The original QRIS code is not available yet.' : 'Kode QRIS asli belum tersedia.' }}">
+                                </div>
                             </div>
-                        </div>
 
-                        <p class="mt-3 text-xs text-slate-600">
-                            {{ $isEnglish
-                                ? 'Make sure the merchant name and payment amount are correct before confirming.'
-                                : 'Pastikan nama merchant dan nominal pembayaran sesuai sebelum mengonfirmasi.' }}
-                        </p>
-                    </div>
-                @endif
-
-                {{-- DETAIL PEMBAYARAN (VA / KODE RITEL) --}}
-                @if ($paymentDetails->isNotEmpty())
-                    <div class="space-y-3 rounded-xl border border-teal-200 bg-teal-50 p-5">
-                        <h2 class="font-bold text-teal-900">
-                            {{ $isEnglish ? 'Payment Details' : 'Detail Pembayaran' }}
-                        </h2>
-
-                        @foreach ($paymentDetails as $detail)
-                            <div>
-                                <p class="text-sm text-teal-800">
-                                    {{ $detail['label'] }}
-                                </p>
-
-                                <p class="mt-1 break-all text-lg font-bold text-teal-950">
-                                    {{ $detail['value'] }}
-                                </p>
-                            </div>
-                        @endforeach
-                    </div>
-                @endif
-
-                {{-- BATAS WAKTU --}}
-                @if (!$isPaid && !$isExpired && $expiresAtTimestamp)
-                    <div id="countdown-card"
-                         data-expires-at="{{ (int) $expiresAtTimestamp }}"
-                         data-expired-message="{{ $isEnglish ? 'Payment time has expired. Please check your transaction status.' : 'Waktu pembayaran telah berakhir. Silakan cek status transaksi Anda.' }}"
-                         class="rounded-xl border border-amber-200 bg-amber-50 p-5">
-
-                        <p class="text-sm font-semibold text-amber-900">
-                            {{ $isEnglish ? 'Complete payment before' : 'Selesaikan pembayaran sebelum' }}
-                        </p>
-
-                        <p class="mt-1 text-sm text-amber-800">
-                            {{ \Illuminate\Support\Carbon::parse($expiresAt)->timezone(config('app.timezone'))->format('d F Y, H:i:s') }}
-                        </p>
-
-                        <div class="mt-4 flex items-center gap-3">
-                            <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-white text-xl text-amber-700 shadow-sm">
-                                ◷
-                            </span>
-
-                            <div>
-                                <p id="countdown"
-                                   class="text-2xl font-extrabold tabular-nums text-amber-900 sm:text-3xl"
-                                   aria-live="polite">
-                                    {{ $isEnglish ? 'Calculating time...' : 'Menghitung waktu...' }}
-                                </p>
-
-                                <p class="mt-1 text-xs text-amber-800">
-                                    {{ $isEnglish ? 'Remaining payment time' : 'Sisa waktu pembayaran' }}
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-                @elseif (!$isPaid && !$isExpired)
-                    <div class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-900">
-                        <p class="font-bold">{{ $isEnglish ? 'Pay attention to the payment deadline' : 'Perhatikan batas waktu pembayaran' }}</p>
-
-                        <p class="mt-1">
-                            {{ $isEnglish
-                                ? 'The payment deadline is not available yet. Please continue the payment or check the transaction status again.'
-                                : 'Batas waktu pembayaran belum tersedia. Silakan lanjutkan pembayaran atau periksa kembali status transaksi.' }}
-                        </p>
-                    </div>
-                @endif
-
-                {{-- TOMBOL LANJUTKAN PEMBAYARAN --}}
-                @if (!$isPaid && !$isExpired)
-                    @if ($paymentUrl)
-                        <a href="{{ $paymentUrl }}"
-                           id="continue-payment-button"
-                           class="flex w-full items-center justify-center rounded-xl bg-green-600 px-5 py-4 text-center font-bold text-white shadow-sm transition hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-600 focus:ring-offset-2">
-                            {{ $isEnglish ? 'Continue Payment' : 'Lanjutkan Pembayaran' }}
-                        </a>
-                    @else
-                        <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm leading-6 text-slate-600">
-                            {{ $isEnglish
-                                ? 'Payment instructions are not available yet. Please press the check status button or contact customer service.'
-                                : 'Instruksi pembayaran belum tersedia. Silakan tekan tombol cek status atau hubungi layanan pelanggan.' }}
+                            <p class="mt-3 mb-0 text-[11px] text-slate-500">
+                                {{ $isEnglish
+                                    ? 'Verify the merchant name and exact amount before confirming.'
+                                    : 'Pastikan nama merchant dan nominal sudah sesuai sebelum konfirmasi.' }}
+                            </p>
                         </div>
                     @endif
 
-                    <p class="text-sm leading-6 text-slate-500">
-                        {{ $isEnglish
-                            ? 'Make sure the amount and payment method are correct. Once the payment succeeds, the transaction status will be updated.'
-                            : 'Pastikan nominal dan metode pembayaran sudah sesuai. Setelah pembayaran berhasil, status transaksi akan diperbarui.' }}
-                    </p>
-                @endif
+                    {{-- DETAIL PEMBAYARAN (VA / KODE RITEL) --}}
+                    @if ($paymentDetails->isNotEmpty())
+                        <div class="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-5">
+                            <h2 class="m-0 text-xs font-extrabold uppercase tracking-wider text-slate-500">
+                                {{ $isEnglish ? 'Payment Details' : 'Detail Pembayaran' }}
+                            </h2>
 
-                {{-- CEK STATUS --}}
-                <form method="POST" action="{{ localized_route('pembayaran.cek-status', ['bookingCode' => $bookingCode]) }}">
-                    @csrf
+                            <div class="divide-y divide-slate-200">
+                                @foreach ($paymentDetails as $detail)
+                                    <div class="py-2.5 first:pt-0 last:pb-0">
+                                        <p class="m-0 text-xs text-slate-500">
+                                            {{ $detail['label'] }}
+                                        </p>
+                                        <p class="mt-1 mb-0 break-all font-mono text-lg font-extrabold text-slate-900">
+                                            {{ $detail['value'] }}
+                                        </p>
+                                    </div>
+                                @endforeach
+                            </div>
+                        </div>
+                    @endif
 
-                    <input type="hidden" name="transaction_id" value="{{ $transaction->id ?? '' }}">
+                    {{-- TOMBOL LANJUTKAN PEMBAYARAN --}}
+                    @if (!$isPaid && !$isExpired)
+                        @if ($paymentUrl)
+                            <a href="{{ $paymentUrl }}"
+                               id="continue-payment-button"
+                               class="flex w-full items-center justify-center gap-2 rounded-xl bg-teal-700 px-5 py-4 text-center text-sm font-bold text-white transition hover:bg-teal-800 focus:outline-none focus:ring-2 focus:ring-teal-700 focus:ring-offset-2 no-underline sm:text-base">
+                                <span>{{ $isEnglish ? 'Continue Payment' : 'Lanjutkan Pembayaran' }}</span>
+                                <span aria-hidden="true">→</span>
+                            </a>
+                        @else
+                            <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm leading-6 text-slate-600">
+                                {{ $isEnglish
+                                    ? 'Payment instructions are not available yet. Please press Check Payment Status or contact customer service.'
+                                    : 'Instruksi pembayaran belum tersedia. Silakan tekan tombol Cek Status Pembayaran atau hubungi tim kami.' }}
+                            </div>
+                        @endif
+                    @endif
 
-                    <button type="submit"
-                            class="w-full rounded-xl border border-teal-600 px-5 py-3.5 font-bold text-teal-700 transition hover:bg-teal-50 focus:outline-none focus:ring-2 focus:ring-teal-600 focus:ring-offset-2">
-                        {{ $isEnglish ? 'Check Payment Status' : 'Cek Status Pembayaran' }}
-                    </button>
-                </form>
+                    {{-- AKSI SEKUNDER (CEK STATUS & GANTI METODE) --}}
+                    <div class="grid grid-cols-1 {{ !$isPaid ? 'sm:grid-cols-2' : '' }} gap-3 pt-1">
+                        <form method="POST" action="{{ localized_route('pembayaran.cek-status', ['bookingCode' => $bookingCode]) }}">
+                            @csrf
+                            <input type="hidden" name="transaction_id" value="{{ $transaction->id ?? '' }}">
+                            <button type="submit"
+                                    class="w-full rounded-xl border border-teal-700 bg-white px-4 py-3 text-xs sm:text-sm font-bold text-teal-700 transition hover:bg-teal-700 hover:text-white focus:outline-none focus:ring-2 focus:ring-teal-700 focus:ring-offset-2 cursor-pointer">
+                                {{ $isEnglish ? 'Check Payment Status' : 'Cek Status Pembayaran' }}
+                            </button>
+                        </form>
 
-                {{-- GANTI METODE PEMBAYARAN --}}
-                @if (!$isPaid)
-                    <a href="{{ localized_route('pembayaran.mulai', ['bookingCode' => $bookingCode, 'ganti_metode' => 1]) }}"
-                       class="flex w-full items-center justify-center rounded-xl border border-slate-200 px-5 py-3.5 text-center font-semibold text-slate-700 transition hover:border-teal-500 hover:bg-teal-50 hover:text-teal-700">
-                        {{ $isEnglish ? 'Change Payment Method' : 'Ganti Metode Pembayaran' }}
-                    </a>
-                @endif
-
-                <div class="border-t border-slate-100 pt-5 text-center">
-                    <a href="{{ localized_route('customer.bookings.index') }}"
-                       class="text-sm font-medium text-slate-500 underline underline-offset-4 hover:text-teal-700">
-                        {{ $isEnglish ? 'Back to Transaction History' : 'Kembali ke Riwayat Transaksi' }}
-                    </a>
+                        @if (!$isPaid)
+                            <a href="{{ localized_route('pembayaran.mulai', ['bookingCode' => $bookingCode, 'ganti_metode' => 1]) }}"
+                               class="flex w-full items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-3 text-center text-xs sm:text-sm font-bold text-slate-700 transition hover:bg-slate-50 hover:text-slate-900 no-underline">
+                                {{ $isEnglish ? 'Change Payment Method' : 'Ganti Metode Pembayaran' }}
+                            </a>
+                        @endif
+                    </div>
                 </div>
-            </div>
-        </section>
+            </section>
 
-        {{-- INFORMASI TAMBAHAN --}}
-        <div class="mt-6 rounded-xl border border-slate-200 bg-white p-5">
-            <h2 class="font-bold text-slate-900">
-                {{ $isEnglish ? 'Payment Information' : 'Informasi Pembayaran' }}
-            </h2>
+            {{-- KOLOM KANAN ATAS: BATAS WAKTU (DI ATAS PADA MOBILE) --}}
+            @if (!$isPaid && !$isExpired && $expiresAtTimestamp)
+                <div id="countdown-card"
+                     data-expires-at="{{ (int) $expiresAtTimestamp }}"
+                     data-expired-message="{{ $isEnglish ? 'Payment time has expired. Please check your transaction status.' : 'Waktu pembayaran telah berakhir. Silakan cek status transaksi Anda.' }}"
+                     class="order-1 lg:order-2 lg:col-span-5 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm">
 
-            <ul class="mt-3 list-inside list-disc space-y-2 text-sm leading-6 text-slate-600">
-                <li>{{ $isEnglish ? 'Make sure you pay the exact amount shown.' : 'Pastikan Anda membayar sesuai nominal yang tertera.' }}</li>
-                <li>{{ $isEnglish ? 'Keep the payment receipt in case it is needed.' : 'Simpan bukti pembayaran jika diperlukan.' }}</li>
-                <li>{{ $isEnglish ? 'Do not pay again if the transaction has already succeeded.' : 'Jangan melakukan pembayaran ulang jika transaksi sudah berhasil.' }}</li>
-                <li>{{ $isEnglish ? 'Contact customer service if you encounter any issues.' : 'Jika menemui kendala, hubungi layanan pelanggan.' }}</li>
-            </ul>
+                    <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-200">
+                        <span class="text-xs font-extrabold uppercase tracking-wider text-slate-500">
+                            {{ $isEnglish ? 'Payment Deadline' : 'Batas Waktu' }}
+                        </span>
+                        <span class="rounded bg-amber-600 px-2 py-0.5 text-[10px] font-bold uppercase text-white">
+                            {{ $isEnglish ? 'Active' : 'Aktif' }}
+                        </span>
+                    </div>
+
+                    <p class="mt-4 mb-0 text-xs text-slate-500">
+                        {{ $isEnglish ? 'Complete payment before' : 'Selesaikan pembayaran sebelum' }}
+                    </p>
+                    <p class="mt-1 mb-0 text-sm font-bold text-slate-900">
+                        {{ \Illuminate\Support\Carbon::parse($expiresAt)->timezone(config('app.timezone'))->translatedFormat('d F Y, H:i:s') }} WIB
+                    </p>
+
+                    <div class="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4 flex items-center gap-3.5">
+                        <span class="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-slate-900 text-white">
+                            <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            </svg>
+                        </span>
+                        <div>
+                            <p id="countdown"
+                               class="m-0 font-mono text-2xl font-extrabold tabular-nums text-slate-900 sm:text-3xl"
+                               aria-live="polite">
+                                {{ $isEnglish ? 'Calculating...' : 'Menghitung...' }}
+                            </p>
+                            <p class="mt-0.5 mb-0 text-[11px] font-medium text-slate-500">
+                                {{ $isEnglish ? 'Remaining payment time' : 'Sisa waktu pembayaran' }}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            @elseif (!$isPaid && !$isExpired)
+                <div class="order-1 lg:order-2 lg:col-span-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm text-sm leading-6 text-slate-700">
+                    <p class="m-0 font-bold text-slate-900">{{ $isEnglish ? 'Payment Deadline' : 'Batas Waktu Pembayaran' }}</p>
+                    <p class="mt-1.5 mb-0 text-xs text-slate-600">
+                        {{ $isEnglish
+                            ? 'The payment deadline is not available yet. Please continue the payment or check the transaction status again.'
+                            : 'Batas waktu pembayaran belum tersedia. Silakan lanjutkan pembayaran atau periksa kembali status transaksi.' }}
+                    </p>
+                </div>
+            @endif
+
+            {{-- KOLOM KANAN BAWAH: PANDUAN PEMBAYARAN --}}
+            <div class="order-3 lg:order-3 lg:col-span-5 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm">
+                <h2 class="m-0 pb-3 border-b border-slate-200 text-xs font-extrabold uppercase tracking-wider text-slate-500">
+                    {{ $isEnglish ? 'Payment Notes' : 'Catatan Pembayaran' }}
+                </h2>
+
+                <ol class="mt-4 mb-0 space-y-3 pl-0 list-none text-xs sm:text-sm text-slate-600">
+                        <li class="flex items-start gap-3">
+                            <span class="font-mono text-xs font-extrabold text-teal-700 mt-0.5">01</span>
+                            <span>{{ $isEnglish ? 'Transfer or pay the exact amount shown above.' : 'Bayar sesuai nominal yang tertera hingga digit terakhir.' }}</span>
+                        </li>
+                        <li class="flex items-start gap-3">
+                            <span class="font-mono text-xs font-extrabold text-teal-700 mt-0.5">02</span>
+                            <span>{{ $isEnglish ? 'Keep your payment receipt until verification completes.' : 'Simpan bukti transfer atau tangkapan layar pembayaran hingga status terverifikasi.' }}</span>
+                        </li>
+                        <li class="flex items-start gap-3">
+                            <span class="font-mono text-xs font-extrabold text-teal-700 mt-0.5">03</span>
+                            <span>{{ $isEnglish ? 'Do not pay twice if the transaction status is already successful.' : 'Jangan melakukan pembayaran ulang apabila status transaksi sudah berhasil.' }}</span>
+                        </li>
+                        <li class="flex items-start gap-3">
+                            <span class="font-mono text-xs font-extrabold text-teal-700 mt-0.5">04</span>
+                            <span>{{ $isEnglish ? 'Contact customer service if the status does not update after payment.' : 'Hubungi tim kami jika status belum berubah setelah Anda menyelesaikan pembayaran.' }}</span>
+                        </li>
+                    </ol>
+                </div>
         </div>
     </main>
 

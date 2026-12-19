@@ -68,6 +68,15 @@ class AdminFleetScheduleController extends Controller
                     'type_label' => 'Paket Wisata',
                     'plate_number' => $trip->vehicleUnit?->plate_number ?? '-',
                     'vehicle_name' => $trip->vehicleUnit?->vehicle?->name ?? $trip->vehicle?->name ?? '-',
+                    'service_name' => $trip->package?->name ?? $trip->batch_name ?? ('Trip #' . $trip->id),
+                    'reference_code' => $trip->batch_name ?: ('TRIP #' . $trip->id),
+                    'driver_name' => $trip->driver_name ?: 'Belum ditentukan',
+                    'raw_driver_name' => $trip->driver_name ?? '',
+                    'customer_name' => $trip->booked_seats . ' / ' . $trip->quota . ' peserta terdaftar',
+                    'customer_phone' => '-',
+                    'pax' => (int) $trip->booked_seats,
+                    'pickup_location' => $trip->meeting_point ?: 'Belum ditentukan',
+                    'notes' => '',
                     'start_date' => $start,
                     'end_date' => $end,
                     'start_date_input' => $start->format('Y-m-d'),
@@ -78,14 +87,14 @@ class AdminFleetScheduleController extends Controller
                     'subtitle' => $trip->batch_name ? ($trip->batch_name . ' · ' . $trip->booked_seats . ' pax') : ($trip->booked_seats . ' pax'),
                     'status_label' => $end->lt($today) ? 'Selesai' : ($start->lte($today) && $end->gte($today) ? 'Berlangsung' : 'Terjadwal'),
                     'status_class' => $end->lt($today) ? 'bg-slate-600 text-white' : ($start->lte($today) && $end->gte($today) ? 'bg-amber-600 text-white' : 'bg-teal-700 text-white'),
-                    'url' => route('admin.trips.index'),
+                    'url' => route('admin.fleet-schedules.show-trip', $trip),
                 ]);
             }
         }
 
         if (in_array($sourceType, ['all', 'booking'], true)) {
             $bookings = Booking::query()
-                ->with(['vehicle', 'vehicleUnit.vehicle'])
+                ->with(['package', 'vehicle', 'vehicleUnit.vehicle'])
                 ->whereNotNull('vehicle_unit_id')
                 ->where(function ($q) {
                     $q->whereNotNull('rental_date')->orWhereNotNull('private_departure_date');
@@ -122,12 +131,23 @@ class AdminFleetScheduleController extends Controller
                     }
                 }
 
+                $vehicleName = $booking->vehicleUnit?->vehicle?->name ?? $booking->vehicle?->name ?? $booking->selected_armada ?? '-';
+
                 $schedules->push([
                     'id' => $booking->id,
                     'type' => 'booking',
                     'type_label' => $isPrivate ? 'Private Trip' : 'Sewa Armada',
                     'plate_number' => $booking->vehicleUnit?->plate_number ?? '-',
-                    'vehicle_name' => $booking->vehicleUnit?->vehicle?->name ?? $booking->vehicle?->name ?? $booking->selected_armada ?? '-',
+                    'vehicle_name' => $vehicleName,
+                    'service_name' => $isPrivate ? ($booking->package?->name ?? 'Private Trip') : $vehicleName,
+                    'reference_code' => '#' . $booking->booking_code,
+                    'driver_name' => $booking->driver_name ?: ($isPrivate ? 'Belum ditentukan' : 'Termasuk Supir (Belum diisi)'),
+                    'raw_driver_name' => $booking->driver_name ?? '',
+                    'customer_name' => $booking->customer_name ?: '-',
+                    'customer_phone' => $booking->customer_phone ?: '-',
+                    'pax' => (int) ($booking->pax ?? 1),
+                    'pickup_location' => $booking->pickup_location ?: 'Belum ditentukan',
+                    'notes' => $booking->private_schedule_notes ?: ($booking->notes ?: ''),
                     'start_date' => $start,
                     'end_date' => $end,
                     'start_date_input' => $start->format('Y-m-d'),
@@ -156,6 +176,18 @@ class AdminFleetScheduleController extends Controller
         ));
     }
 
+    public function showTrip(Trip $trip): View
+    {
+        $trip->load([
+            'package',
+            'vehicle',
+            'vehicleUnit.vehicle',
+            'bookings' => fn ($q) => $q->where('booking_status', '!=', 'cancelled')->latest(),
+        ]);
+
+        return view('admin.jadwal_armada.show_trip', compact('trip'));
+    }
+
     public function update(Request $request, string $type, int $id): RedirectResponse
     {
         if ($type === 'trip') {
@@ -165,6 +197,7 @@ class AdminFleetScheduleController extends Controller
                 'start_date' => ['required', 'date'],
                 'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
                 'time' => ['nullable', 'string', 'max:20'],
+                'driver_name' => ['nullable', 'string', 'max:120'],
             ]);
 
             $start = Carbon::parse($validated['start_date'])->startOfDay();
@@ -180,9 +213,10 @@ class AdminFleetScheduleController extends Controller
                 'departure_date' => $start->toDateString(),
                 'return_date' => $end->toDateString(),
                 'departure_time' => $validated['time'] ?: null,
+                'driver_name' => filled($validated['driver_name'] ?? null) ? trim($validated['driver_name']) : null,
             ]);
 
-            return back()->with('success', 'Tanggal dan jam jadwal trip armada berhasil diperbarui.');
+            return back()->with('success', 'Tanggal, jam, dan driver jadwal trip armada berhasil diperbarui.');
         }
 
         $booking = Booking::with('vehicleUnit')->findOrFail($id);
@@ -192,6 +226,7 @@ class AdminFleetScheduleController extends Controller
             'start_date' => ['required', 'date'],
             'duration' => ['required', 'integer', 'min:1', 'max:30'],
             'time' => [$isPrivate ? 'nullable' : 'required', 'string', 'max:20'],
+            'driver_name' => ['nullable', 'string', 'max:120'],
         ], [
             'time.required' => 'Jam penjemputan wajib diisi.',
         ]);
@@ -206,23 +241,27 @@ class AdminFleetScheduleController extends Controller
             ]);
         }
 
+        $driverName = filled($validated['driver_name'] ?? null) ? trim($validated['driver_name']) : null;
+
         if ($isPrivate) {
             $booking->update([
                 'private_departure_date' => $start->toDateString(),
                 'private_return_date' => $end->toDateString(),
                 'duration' => $duration,
+                'driver_name' => $driverName,
             ]);
 
-            return back()->with('success', 'Tanggal jadwal private trip berhasil diperbarui.');
+            return back()->with('success', 'Jadwal dan driver private trip berhasil diperbarui.');
         }
 
         $booking->update([
             'rental_date' => $start->toDateString(),
             'duration' => $duration,
             'pickup_details' => $validated['time'],
+            'driver_name' => $driverName,
         ]);
 
-        return back()->with('success', 'Tanggal dan jam jadwal sewa armada berhasil diperbarui.');
+        return back()->with('success', 'Jadwal dan driver sewa armada berhasil diperbarui.');
     }
 
     public function destroy(string $type, int $id): RedirectResponse

@@ -30,6 +30,8 @@ class PaketWisataController extends Controller
         $sort = $filters['urutkan'] ?? 'rekomendasi';
 
         $query = Package::with(['trips', 'itineraries', 'reviews'])
+            ->withAvg('reviews', 'rating')
+            ->withCount('reviews')
             ->where('is_active', true)
             ->visibleToCustomer()
             ->when($q !== '', function ($query) use ($q) {
@@ -52,9 +54,9 @@ class PaketWisataController extends Controller
         $query = match ($sort) {
             'harga_terendah' => $query->orderBy('price'),
             'harga_tertinggi' => $query->orderByDesc('price'),
-            'rating' => $query->orderByDesc('rating')->orderByDesc('total_reviews'),
+            'rating' => $query->orderByDesc('reviews_avg_rating')->orderByDesc('reviews_count'),
             default => $query->orderByDesc('is_featured')
-                ->orderByDesc('rating')
+                ->orderByDesc('reviews_avg_rating')
                 ->latest('id'),
         };
 

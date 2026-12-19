@@ -221,7 +221,7 @@
                                 @endphp
                                 <div class="min-w-0 min-h-14 sm:min-h-20 rounded-lg sm:rounded-xl border p-1 sm:p-1.5 transition
                                     {{ $day['in_month'] ? 'bg-slate-50/70 border-slate-100' : 'bg-white border-transparent opacity-50' }}
-                                    {{ $isSelectedSharingDay ? 'ring-2 ring-teal-600 bg-teal-50/50 border-teal-200' : ($isSelectedPrivateDay ? 'ring-2 ring-indigo-600 bg-indigo-50/50 border-indigo-200' : '') }}">
+                                    {{ $isSelectedSharingDay ? 'ring-2 ring-teal-600 bg-teal-50/50 border-teal-200' : ($isSelectedPrivateDay ? 'ring-2 ring-purple-600 bg-purple-50/50 border-purple-200' : '') }}">
                                     <div class="mb-1 flex items-center justify-between">
                                         <span class="text-[10px] sm:text-[11px] font-extrabold {{ $day['is_today'] ? 'grid h-4 w-4 sm:h-5 sm:w-5 place-items-center rounded-full bg-teal-700 text-white' : ($day['is_sunday'] ? 'text-rose-500' : 'text-slate-700') }}">{{ $day['date']->day }}</span>
                                     </div>
@@ -242,7 +242,7 @@
                                                     $pb = $entry['item'];
                                                     $isAcc = $pb->isPrivateScheduleApproved();
                                                     $pTone = $isAcc
-                                                        ? 'bg-indigo-100 text-indigo-800 hover:bg-indigo-200'
+                                                        ? 'bg-purple-100 text-purple-800 hover:bg-purple-200'
                                                         : 'bg-amber-100 text-amber-900 hover:bg-amber-200 ring-1 ring-amber-400/50';
                                                 @endphp
                                                 <a href="{{ route('admin.trips.index', $q(['private_booking_id' => $pb->id, 'trip_id' => null, 'month' => $month->format('Y-m'), 'tab' => 'detail'])) }}"
@@ -268,7 +268,7 @@
                 <span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full {{ $routeDot['bahari'] }}"></span> Sharing: Bahari</span>
                 <span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full {{ $routeDot['gunung'] }}"></span> Sharing: Gunung</span>
                 <span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full {{ $routeDot['heritage'] }}"></span> Sharing: Heritage</span>
-                <span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-indigo-500"></span> Private Trip (ACC)</span>
+                <span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-purple-600"></span> Private Trip (ACC)</span>
                 <span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-amber-500"></span> Private Trip (Perlu Diskusi)</span>
                 <span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-slate-300"></span> Dibatalkan</span>
             </div>
@@ -329,16 +329,16 @@
                             $pStatus = $pb->private_schedule_status ?: \App\Models\Booking::PRIVATE_SCHEDULE_PENDING;
                         @endphp
                         <a href="{{ route('admin.trips.index', $q(['private_booking_id' => $pb->id, 'trip_id' => null, 'month' => $month->format('Y-m'), 'tab' => 'detail'])) }}"
-                           class="flex items-center gap-3 rounded-xl border p-3 transition {{ $isSel ? 'border-indigo-600/40 bg-indigo-50/60' : 'border-slate-100 hover:border-indigo-600/30 hover:bg-slate-50' }}">
-                            <div class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-indigo-50 text-center leading-none border border-indigo-100">
+                           class="flex items-center gap-3 rounded-xl border p-3 transition {{ $isSel ? 'border-purple-600/40 bg-purple-50/60' : 'border-slate-100 hover:border-purple-600/30 hover:bg-slate-50' }}">
+                            <div class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-purple-50 text-center leading-none border border-purple-100">
                                 <div>
-                                    <div class="text-sm font-black text-indigo-800">{{ $pb->private_departure_date->format('d') }}</div>
-                                    <div class="text-[9px] font-bold uppercase text-indigo-500">{{ $pb->private_departure_date->translatedFormat('M') }}</div>
+                                    <div class="text-sm font-black text-purple-800">{{ $pb->private_departure_date->format('d') }}</div>
+                                    <div class="text-[9px] font-bold uppercase text-purple-600">{{ $pb->private_departure_date->translatedFormat('M') }}</div>
                                 </div>
                             </div>
                             <div class="min-w-0 flex-1">
                                 <div class="flex items-center gap-1.5 mb-0.5">
-                                    <span class="inline-flex items-center rounded-md bg-indigo-100 px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-indigo-800">Private Trip</span>
+                                    <span class="inline-flex items-center rounded-md bg-purple-100 px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-purple-800">Private Trip</span>
                                     <span class="text-[10px] font-bold text-slate-400">{{ $pb->booking_code }}</span>
                                 </div>
                                 <p class="truncate text-xs font-extrabold text-slate-900">{{ $pb->package->name ?? 'Private Trip' }}</p>
@@ -370,15 +370,15 @@
                         $waUrl = $pb->whatsappDiscussionUrl();
                     @endphp
 
-                    <div class="flex items-start gap-3 rounded-2xl border border-indigo-600/20 bg-indigo-50/60 p-4">
-                        <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-indigo-700 text-white">
+                    <div class="flex items-start gap-3 rounded-2xl border border-teal-600/20 bg-teal-50/60 p-4">
+                        <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-teal-700 text-white">
                             <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
                         </span>
                         <div class="min-w-0 flex-1">
                             <div class="flex flex-wrap items-center justify-between gap-2">
                                 <div class="flex items-center gap-1.5">
-                                    <span class="rounded-md bg-indigo-700 px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-white">Private Trip</span>
-                                    <span class="text-[10px] font-extrabold tracking-wider text-indigo-800">{{ $pb->booking_code }}</span>
+                                    <span class="rounded-md bg-teal-700 px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-white">Private Trip</span>
+                                    <span class="text-[10px] font-extrabold tracking-wider text-teal-800">{{ $pb->booking_code }}</span>
                                 </div>
                                 <span class="rounded-full px-2.5 py-0.5 text-[10px] font-extrabold ring-1 {{ $privateStatusTone[$pStatus] ?? $privateStatusTone[\App\Models\Booking::PRIVATE_SCHEDULE_PENDING] }}">
                                     {{ $pb->private_schedule_status_label }}
@@ -473,6 +473,48 @@
                             Sesuaikan tanggal keberangkatan &amp; kepulangan di atas apabila sudah ada kesepakatan waktu baru dengan customer sebelum klik ACC.
                         </p>
 
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label for="p_vehicle" class="{{ $labelCls }}">Armada Terjadwal</label>
+                                <select id="p_vehicle" name="vehicle_id" class="{{ $inputCls }}">
+                                    <option value="">Belum ditentukan</option>
+                                    @foreach ($vehicles as $v)
+                                        <option value="{{ $v->id }}" @selected((int) old('vehicle_id', $pb->vehicle_id) === $v->id)>{{ $v->name }} ({{ $v->seats }} kursi)</option>
+                                    @endforeach
+                                </select>
+                                @error('vehicle_id')
+                                    <p class="mt-1 text-[11px] font-semibold text-rose-600">{{ $message }}</p>
+                                @enderror
+                            </div>
+                            <div>
+                                <label for="p_driver" class="{{ $labelCls }}">Driver / Tour Leader</label>
+                                <input id="p_driver" type="text" name="driver_name" maxlength="120" placeholder="Nama driver" value="{{ old('driver_name', $pb->driver_name ?? '') }}" class="{{ $inputCls }}">
+                                @error('driver_name')
+                                    <p class="mt-1 text-[11px] font-semibold text-rose-600">{{ $message }}</p>
+                                @enderror
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="p_vehicle_unit" class="{{ $labelCls }}">Plat Unit <span class="font-normal text-slate-400">(opsional)</span></label>
+                            <select id="p_vehicle_unit" name="vehicle_unit_id" class="{{ $inputCls }}">
+                                <option value="">Otomatis pilih unit bebas</option>
+                                @foreach ($vehicleUnits as $unit)
+                                    <option
+                                        value="{{ $unit->id }}"
+                                        data-vehicle-id="{{ $unit->vehicle_id }}"
+                                        @selected((int) old('vehicle_unit_id', $pb->vehicle_unit_id) === $unit->id)
+                                    >{{ $unit->plate_number }} &middot; {{ $unit->vehicle?->name }}</option>
+                                @endforeach
+                            </select>
+                            <p class="mt-1 text-[10px] text-slate-400">
+                                Kosongkan agar sistem memilih unit bebas secara otomatis. Pilih plat hanya jika ingin override.
+                            </p>
+                            @error('vehicle_unit_id')
+                                <p class="mt-1 text-[11px] font-semibold text-rose-600">{{ $message }}</p>
+                            @enderror
+                        </div>
+
                         <div>
                             <label class="{{ $labelCls }}">Catatan / Pesan Diskusi Jadwal untuk Customer</label>
                             <textarea name="private_schedule_notes" rows="3"
@@ -487,7 +529,7 @@
                             </p>
                         @endif
 
-                        <button type="submit" class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-700 px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-indigo-800 cursor-pointer">
+                        <button type="submit" class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-teal-700 px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-teal-800 cursor-pointer">
                             <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
                             Simpan Status &amp; Jadwal Private Trip
                         </button>
@@ -770,36 +812,38 @@
         }
 
         // Tampilkan hanya plat milik tipe armada yang dipilih.
-        const fVehicle = document.getElementById('f_vehicle');
-        const fVehicleUnit = document.getElementById('f_vehicle_unit');
+        function bindVehicleUnitFilter(vehicleIdInput, unitIdInput) {
+            const vehicleEl = document.getElementById(vehicleIdInput);
+            const unitEl = document.getElementById(unitIdInput);
+            if (!vehicleEl || !unitEl) return;
 
-        function syncVehicleUnitOptions() {
-            if (!fVehicle || !fVehicleUnit) return;
+            function sync() {
+                const vehicleId = vehicleEl.value;
+                let selectedWasHidden = false;
 
-            const vehicleId = fVehicle.value;
-            let selectedWasHidden = false;
+                Array.from(unitEl.options).forEach((option, index) => {
+                    if (index === 0) return;
 
-            Array.from(fVehicleUnit.options).forEach((option, index) => {
-                if (index === 0) return;
+                    const matches = !vehicleId || option.dataset.vehicleId === vehicleId;
+                    option.hidden = !matches;
+                    option.disabled = !matches;
 
-                const matches = !vehicleId || option.dataset.vehicleId === vehicleId;
-                option.hidden = !matches;
-                option.disabled = !matches;
+                    if (!matches && option.selected) {
+                        selectedWasHidden = true;
+                    }
+                });
 
-                if (!matches && option.selected) {
-                    selectedWasHidden = true;
+                if (selectedWasHidden) {
+                    unitEl.value = '';
                 }
-            });
-
-            if (selectedWasHidden) {
-                fVehicleUnit.value = '';
             }
+
+            vehicleEl.addEventListener('change', sync);
+            sync();
         }
 
-        if (fVehicle && fVehicleUnit) {
-            fVehicle.addEventListener('change', syncVehicleUnitOptions);
-            syncVehicleUnitOptions();
-        }
+        bindVehicleUnitFilter('f_vehicle', 'f_vehicle_unit');
+        bindVehicleUnitFilter('p_vehicle', 'p_vehicle_unit');
     })();
 </script>
 @endpush
