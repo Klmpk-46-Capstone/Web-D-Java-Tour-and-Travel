@@ -748,6 +748,91 @@
         </div>
     </section>
 </div>
+
+{{-- MODAL: TAMBAH JADWAL TRIP BARU --}}
+@php $quickOpen = $errors->any() && old('_from') === 'quick'; @endphp
+<div id="modalQuickTrip" class="{{ $quickOpen ? '' : 'hidden' }} fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs p-3 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="quickTripTitle">
+    <div class="mx-auto my-4 w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 shadow-2xl">
+        <div class="flex items-start justify-between gap-3">
+            <div>
+                <h3 id="quickTripTitle" class="text-lg font-extrabold text-slate-900">Tambah Jadwal Trip Baru</h3>
+                <p class="mt-1 text-xs text-slate-500">Jadwal langsung tampil di booking customer. Tanggal pulang mengikuti durasi paket.</p>
+            </div>
+            <button type="button" data-quick-close class="text-2xl font-bold leading-none text-slate-400 hover:text-slate-600" aria-label="Tutup">&times;</button>
+        </div>
+
+        @if ($quickOpen)
+            <div class="mt-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-semibold text-rose-700">
+                @foreach ($errors->all() as $err)<p>{{ $err }}</p>@endforeach
+            </div>
+        @endif
+
+        <form action="{{ route('admin.trips.store') }}" method="POST" class="mt-4 space-y-4">
+            @csrf
+            <input type="hidden" name="_from" value="quick">
+            <div>
+                <label for="q_package" class="{{ $labelCls }}">Rute Ekspedisi (Paket)</label>
+                <select id="q_package" name="package_id" required class="{{ $inputCls }}">
+                    @foreach ($packages as $p)
+                        <option value="{{ $p->id }}" @selected((int) old('package_id') === $p->id)>{{ $p->name }} ({{ $p->duration }})</option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
+                <label for="q_batch" class="{{ $labelCls }}">Nama Batch</label>
+                <input id="q_batch" type="text" name="batch_name" required maxlength="150" value="{{ old('batch_name') }}" placeholder="Cth: Batch Januari 2027" class="{{ $inputCls }}">
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                    <label for="q_dep" class="{{ $labelCls }}">Tanggal Berangkat</label>
+                    <input id="q_dep" type="date" name="departure_date" required min="{{ now()->toDateString() }}" value="{{ old('departure_date') }}" class="{{ $inputCls }}">
+                </div>
+                <div>
+                    <label for="q_time" class="{{ $labelCls }}">Jam</label>
+                    <input id="q_time" type="time" name="departure_time" value="{{ old('departure_time') }}" class="{{ $inputCls }}">
+                </div>
+                <div>
+                    <label for="q_quota" class="{{ $labelCls }}">Kuota</label>
+                    <input id="q_quota" type="number" name="quota" required min="1" max="500" value="{{ old('quota', 15) }}" class="{{ $inputCls }}">
+                </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                    <label for="q_vehicle" class="{{ $labelCls }}">Armada (opsional)</label>
+                    <select id="q_vehicle" name="vehicle_id" class="{{ $inputCls }}">
+                        <option value="">Belum ditentukan</option>
+                        @foreach ($vehicles as $v)
+                            <option value="{{ $v->id }}" @selected((int) old('vehicle_id') === $v->id)>{{ $v->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label for="q_vehicle_unit" class="{{ $labelCls }}">Plat (opsional)</label>
+                    <select id="q_vehicle_unit" name="vehicle_unit_id" class="{{ $inputCls }}">
+                        <option value="">Belum dialokasikan</option>
+                        @foreach ($vehicleUnits as $u)
+                            <option value="{{ $u->id }}" data-vehicle-id="{{ $u->vehicle_id }}" @selected((int) old('vehicle_unit_id') === $u->id)>{{ $u->plate_number }} · {{ $u->vehicle?->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                    <label for="q_driver" class="{{ $labelCls }}">Sopir / Tour Leader</label>
+                    <input id="q_driver" type="text" name="driver_name" maxlength="120" value="{{ old('driver_name') }}" class="{{ $inputCls }}">
+                </div>
+                <div>
+                    <label for="q_meeting" class="{{ $labelCls }}">Titik Kumpul</label>
+                    <input id="q_meeting" type="text" name="meeting_point" maxlength="200" value="{{ old('meeting_point') }}" class="{{ $inputCls }}">
+                </div>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" data-quick-close class="rounded-xl px-4 py-2 text-xs font-bold text-slate-500 transition hover:bg-slate-100 cursor-pointer">Batal</button>
+                <button type="submit" class="rounded-xl bg-teal-700 px-5 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-teal-800 cursor-pointer">Simpan Jadwal</button>
+            </div>
+        </form>
+    </div>
+</div>
 @endsection
 
 @push('scripts')
@@ -847,6 +932,12 @@
 
         bindVehicleUnitFilter('f_vehicle', 'f_vehicle_unit');
         bindVehicleUnitFilter('p_vehicle', 'p_vehicle_unit');
+        bindVehicleUnitFilter('q_vehicle', 'q_vehicle_unit');
+
+        const quickModal = document.getElementById('modalQuickTrip');
+        document.querySelectorAll('[data-quick-close]').forEach((b) => b.addEventListener('click', () => quickModal.classList.add('hidden')));
+        quickModal?.addEventListener('click', (e) => { if (e.target === quickModal) quickModal.classList.add('hidden'); });
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape') quickModal?.classList.add('hidden'); });
     })();
 </script>
 @include('admin.partials.live-refresh', ['mode' => 'reload', 'guardSelector' => '#modalQuickTrip:not(.hidden)'])

@@ -195,4 +195,22 @@ class AdminManifestCategoriesTest extends TestCase
             ->assertSee('DJT-RNT-OLD')
             ->assertSee('Lembar Sopir');
     }
+
+    public function test_trip_page_has_working_add_trip_modal(): void
+    {
+        $super = User::factory()->create(['role' => 'super_admin']);
+
+        $this->actingAs($super)->get('/admin/trips')
+            ->assertOk()
+            ->assertSee('id="modalQuickTrip"', false);
+
+        $this->actingAs($super)->post('/admin/trips', [
+            'package_id' => $this->package->id,
+            'batch_name' => 'Batch Modal',
+            'departure_date' => Carbon::now()->addDays(14)->toDateString(),
+            'quota' => 12,
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('trips', ['batch_name' => 'Batch Modal', 'quota' => 12]);
+    }
 }
