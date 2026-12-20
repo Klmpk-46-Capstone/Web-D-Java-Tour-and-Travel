@@ -1,75 +1,105 @@
 <script>
     (function () {
-        // Pemilih jam analog: dial jam (atas) + dial menit (bawah) + AM/PM.
+        // Pemilih jam analog satu dial: jam (cincin luar) + menit (cincin dalam) + AM/PM.
         const pad = (n) => String(n).padStart(2, '0');
-        function buildDial(el, items, onPick) {
-            const R = 74, C = 96;
-            el.innerHTML = '<span data-hand class="absolute left-1/2 top-1/2 h-0.5 origin-left bg-blue-600 transition-transform" style="width:0"></span>'
-                + '<span class="absolute left-1/2 top-1/2 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-blue-600"></span>';
-            const hand = el.querySelector('[data-hand]');
-            const nodes = items.map(({ label, value }, i) => {
-                const ang = (i * 30 - 90) * Math.PI / 180;
-                const b = document.createElement('button');
-                b.type = 'button';
-                b.textContent = label;
-                b.dataset.value = value;
-                b.className = 'absolute grid h-9 w-9 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full text-sm font-bold text-slate-700 transition cursor-pointer';
-                b.style.left = (C + R * Math.cos(ang)) + 'px';
-                b.style.top = (C + R * Math.sin(ang)) + 'px';
-                b.addEventListener('click', () => onPick(value));
-                el.appendChild(b);
-                return { b, value, deg: i * 30 - 90 };
-            });
-            return (value) => nodes.forEach((n) => {
-                const on = n.value === value;
-                n.b.classList.toggle('bg-blue-600', on);
-                n.b.classList.toggle('text-white', on);
-                n.b.classList.toggle('z-10', on);
-                if (on) { hand.style.width = (R - 14) + 'px'; hand.style.transform = `rotate(${n.deg}deg)`; }
-            });
-        }
 
         document.querySelectorAll('[data-time-picker]').forEach((box) => {
             const hidden = box.querySelector('input[type="hidden"]');
             const label = box.querySelector('[data-tp-label]');
             const modal = box.querySelector('[data-tp-modal]');
+            const dial = box.querySelector('[data-tp-dial]');
             const dispH = box.querySelector('[data-tp-disp-h]');
             const dispM = box.querySelector('[data-tp-disp-m]');
             const err = box.querySelector('[data-tp-error]');
             const hint = box.querySelector('[data-tp-hint]');
-            let h12 = null, min = null, ap = 'AM';
+            const step = box.querySelector('[data-tp-step]');
+            let h12 = null, min = null, ap = 'AM', mode = 'h';
 
-            const setFromValue = () => {
-                const m = /^(\d{2}):(\d{2})/.exec(hidden.value);
-                if (m) { const h = +m[1]; ap = h >= 12 ? 'PM' : 'AM'; h12 = h % 12 === 0 ? 12 : h % 12; min = pad(+m[2]); } else { h12 = null; min = null; ap = 'AM'; }
+            // Bangun dial: percent-based agar responsif.
+            const mk = (txt, value, kind, r, deg, size) => {
+                const rad = (deg - 90) * Math.PI / 180;
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.textContent = txt;
+                b.dataset.kind = kind;
+                b.dataset.value = value;
+                b.style.left = (50 + r * Math.cos(rad)) + '%';
+                b.style.top = (50 + r * Math.sin(rad)) + '%';
+                b.style.width = b.style.height = size + '%';
+                b.className = 'absolute z-10 grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full font-bold text-slate-700 transition cursor-pointer hover:bg-teal-100 ' + (kind === 'h' ? 'text-sm' : 'text-[11px]');
+                dial.appendChild(b);
+                return b;
             };
+            const hands = ['h', 'm'].map((k) => {
+                const el = document.createElement('span');
+                el.className = 'absolute left-1/2 top-1/2 h-0.5 origin-left rounded-full transition-transform ' + (k === 'h' ? 'bg-teal-600' : 'bg-teal-300');
+                el.style.width = '0';
+                dial.appendChild(el);
+                return el;
+            });
+            const dot = document.createElement('span');
+            dot.className = 'absolute left-1/2 top-1/2 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-teal-700';
+            dial.appendChild(dot);
+            const hourBtns = [12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((n, i) => mk(n, String(n), 'h', 41, i * 30, 14));
+            const minBtns = Array.from({ length: 12 }, (_, i) => mk(pad(i * 5), pad(i * 5), 'm', 22, i * 30, 12));
+
             const paint = () => {
                 dispH.textContent = h12 === null ? '00' : pad(h12);
                 dispM.textContent = min === null ? '00' : min;
-                [dispH, dispM].forEach((d, i) => d.classList.toggle('text-slate-300', (i === 0 ? h12 : min) === null));
-                paintH(h12 === null ? null : String(h12));
-                paintM(min);
+                dispH.classList.toggle('text-slate-300', h12 === null);
+                dispM.classList.toggle('text-slate-300', min === null);
+                box.querySelectorAll('[data-tp-seg]').forEach((b) => {
+                    const on = b.dataset.tpSeg === mode;
+                    b.classList.toggle('bg-teal-50', on); b.classList.toggle('text-teal-700', on);
+                    b.classList.toggle('ring-2', on); b.classList.toggle('ring-teal-600/30', on);
+                });
                 box.querySelectorAll('[data-tp-ap]').forEach((b) => {
                     const on = b.dataset.tpAp === ap;
-                    b.classList.toggle('bg-blue-600', on); b.classList.toggle('text-white', on);
-                    b.classList.toggle('bg-slate-100', !on); b.classList.toggle('text-slate-600', !on);
+                    b.classList.toggle('bg-teal-700', on); b.classList.toggle('text-white', on);
+                    b.classList.toggle('bg-slate-100', !on); b.classList.toggle('text-slate-500', !on);
                 });
+                [hourBtns, minBtns].flat().forEach((b) => {
+                    const sel = b.dataset.kind === 'h' ? String(h12) === b.dataset.value : min === b.dataset.value;
+                    const active = b.dataset.kind === mode;
+                    b.classList.toggle('bg-teal-700', sel); b.classList.toggle('text-white', sel); b.classList.toggle('hover:bg-teal-700', sel);
+                    b.classList.toggle('opacity-40', !active && !sel);
+                });
+                const setHand = (el, btns, kind, r) => {
+                    const target = btns.find((b) => (kind === 'h' ? String(h12) === b.dataset.value : min === b.dataset.value));
+                    if (!target) { el.style.width = '0'; return; }
+                    const idx = btns.indexOf(target);
+                    el.style.width = (dial.clientWidth * (r - 7) / 100) + 'px';
+                    el.style.transform = `rotate(${idx * 30 - 90}deg)`;
+                };
+                setHand(hands[0], hourBtns, 'h', 41);
+                setHand(hands[1], minBtns, 'm', 22);
+                step.textContent = mode === 'h' ? 'Pilih jam (lingkar luar)' : 'Pilih menit (lingkar dalam)';
             };
-            const paintH = buildDial(box.querySelector('[data-tp-dial="h"]'),
-                [12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((n) => ({ label: n, value: String(n) })),
-                (v) => { h12 = +v; err.classList.add('hidden'); paint(); });
-            const paintM = buildDial(box.querySelector('[data-tp-dial="m"]'),
-                Array.from({ length: 12 }, (_, i) => ({ label: pad(i * 5), value: pad(i * 5) })),
-                (v) => { min = v; err.classList.add('hidden'); paint(); });
 
-            const open = () => { setFromValue(); paint(); err.classList.add('hidden'); modal.classList.remove('hidden'); };
-            const close = () => modal.classList.add('hidden');
+            dial.addEventListener('click', (e) => {
+                const b = e.target.closest('button[data-kind]');
+                if (!b) return;
+                err.classList.add('hidden');
+                if (b.dataset.kind === 'h') { h12 = +b.dataset.value; mode = 'm'; } else { min = b.dataset.value; }
+                paint();
+            });
+            box.querySelectorAll('[data-tp-seg]').forEach((b) => b.addEventListener('click', () => { mode = b.dataset.tpSeg; paint(); }));
+            box.querySelectorAll('[data-tp-ap]').forEach((b) => b.addEventListener('click', () => { ap = b.dataset.tpAp; paint(); }));
+
+            const open = () => {
+                const m = /^(\d{2}):(\d{2})/.exec(hidden.value);
+                if (m) { const h = +m[1]; ap = h >= 12 ? 'PM' : 'AM'; h12 = h % 12 === 0 ? 12 : h % 12; min = pad(Math.round(+m[2] / 5) % 12 * 5); } else { h12 = null; min = null; ap = 'AM'; }
+                mode = 'h'; err.classList.add('hidden');
+                modal.classList.remove('hidden'); modal.classList.add('flex');
+                paint();
+            };
+            const close = () => { modal.classList.add('hidden'); modal.classList.remove('flex'); };
             const apply = () => {
                 if (h12 === null || min === null) { err.classList.remove('hidden'); return; }
-                const h24 = (h12 % 12) + (ap === 'PM' ? 12 : 0);
-                hidden.value = `${pad(h24)}:${min}`;
+                hidden.value = `${pad((h12 % 12) + (ap === 'PM' ? 12 : 0))}:${min}`;
                 label.textContent = hidden.value;
                 label.classList.remove('text-slate-400'); label.classList.add('text-slate-800');
+                hint.textContent = 'Klik untuk mengubah jam.';
                 hint.classList.remove('text-rose-600'); hint.classList.add('text-slate-400');
                 close();
             };
@@ -77,7 +107,6 @@
             box.querySelector('[data-tp-open]').addEventListener('click', open);
             box.querySelector('[data-tp-cancel]').addEventListener('click', close);
             box.querySelector('[data-tp-apply]').addEventListener('click', apply);
-            box.querySelectorAll('[data-tp-ap]').forEach((b) => b.addEventListener('click', () => { ap = b.dataset.tpAp; paint(); }));
             modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
             document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
 
