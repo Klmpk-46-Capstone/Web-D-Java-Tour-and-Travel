@@ -8,6 +8,7 @@ use App\Models\Trip;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -21,62 +22,56 @@ class AdminManifestController extends Controller
     /** Status booking yang tampil di manifes. */
     private const MANIFEST_STATUSES = ['pending', 'confirmed', 'completed', 'refund_requested'];
 
+    public const CATEGORIES = [
+        'sharing' => 'Sharing Trip',
+        'private' => 'Private Trip',
+        'armada' => 'Sewa Armada',
+    ];
+
     public function index(Request $request): View
     {
+        $category = (string) $request->query('category', 'sharing');
+        if (! array_key_exists($category, self::CATEGORIES)) {
+            $category = 'sharing';
+        }
+
+        $filter = (string) $request->query('filter', 'all');
+        $search = trim((string) $request->query('q', ''));
+        $period = (string) $request->query('period', 'upcoming');
+        if (! in_array($period, ['upcoming', 'past', 'all'], true)) {
+            $period = 'upcoming';
+        }
+
         $trips = Trip::with(['package', 'vehicle', 'vehicleUnit'])
             ->where('status', '!=', 'cancelled')
             ->orderBy('departure_date')
             ->get();
 
-        $selectedTrip = $this->resolveTrip($request, $trips);
-        $filter = (string) $request->query('filter', 'all');
-        $search = trim((string) $request->query('q', ''));
+        $categoryCounts = $this->categoryCounts($trips);
 
+        $selectedTrip = null;
+        $selectedBooking = null;
+        $orders = null;
         $all = collect();
-        if ($selectedTrip) {
-            $all = $this->manifestQuery($selectedTrip)->get();
-        }
 
-        $individualPassengers = collect();
-        foreach ($all as $booking) {
-            $participants = $booking->participants_list;
-            $pax = max(1, (int) $booking->pax);
-            for ($idx = 0; $idx < $pax; $idx++) {
-                $pt = $participants[$idx] ?? [];
-                $isLead = ($idx === 0);
-                $pName = !empty($pt['name']) ? $pt['name'] : ($isLead ? $booking->customer_name : "{$booking->customer_name} (Peserta " . ($idx + 1) . ")");
-                $pPhone = !empty($pt['phone']) ? $pt['phone'] : ($isLead ? $booking->customer_phone : null);
-                $pEmail = !empty($pt['email']) ? $pt['email'] : ($isLead ? $booking->customer_email : null);
-                $pIdType = $pt['identity_type'] ?? 'KTP';
-                $pIdNumber = $pt['identity_number'] ?? null;
-                $pIdFile = !empty($pt['identity_file_path']) ? $pt['identity_file_path'] : ($isLead ? $booking->identity_file_path : null);
-                $pNotes = $pt['notes'] ?? $booking->notes;
+        if ($category === 'sharing') {
+            $selectedTrip = $this->resolveTrip($request, $trips);
+            if ($selectedTrip) {
+                $all = $this->manifestQuery($selectedTrip)->get();
+            }
+        } else {
+            $orders = $this->orderListQuery($category, $period, $search)
+                ->paginate(8)
+                ->withQueryString();
 
-                $individualPassengers->push((object) [
-                    'booking_id' => $booking->id,
-                    'booking' => $booking,
-                    'passenger_index' => $idx,
-                    'is_lead' => $isLead,
-                    'name' => $pName,
-                    'phone' => $pPhone,
-                    'email' => $pEmail,
-                    'identity_type' => $pIdType,
-                    'identity_number' => $pIdNumber,
-                    'identity_file_path' => $pIdFile,
-                    'booking_code' => $booking->booking_code,
-                    'pickup_location' => $booking->pickup_location,
-                    'pickup_details' => $booking->pickup_details,
-                    'payment_status' => $booking->payment_status,
-                    'booking_status' => $booking->booking_status,
-                    'is_checked_in' => (bool) $booking->is_checked_in,
-                    'checked_in_at' => $booking->checked_in_at,
-                    'notes' => $pNotes,
-                ]);
+            $selectedBooking = $this->resolveOrder($request, $category, $orders);
+            if ($selectedBooking) {
+                $all = collect([$selectedBooking]);
             }
         }
 
-        $passengers = $individualPassengers
-            ->when($search !== '', function ($c) use ($search) {
+        $passengers = $this->expandPassengers($all)
+            ->when($category === 'sharing' && $search !== '', function ($c) use ($search) {
                 $needle = Str::lower($search);
 
                 return $c->filter(fn ($p) => Str::contains(Str::lower(
@@ -112,7 +107,7 @@ class AdminManifestController extends Controller
         $summary['remaining'] = max(0, $quota - $occupied);
 
         $reminders = $all
-            ->filter(fn (Booking $b) => $b->can_check_in && ! $b->is_checked_in)
+            ->filter(fn (Booking $b) => $b->can_check_in && ! $b->is_checked_in && ! $b->isBlockedByPrivateScheduleApproval())
             ->map(fn (Booking $b) => [
                 'name' => $b->customer_name,
                 'code' => $b->booking_code,
@@ -121,8 +116,127 @@ class AdminManifestController extends Controller
             ->values();
 
         return view('admin.manifest.index', compact(
-            'trips', 'selectedTrip', 'passengers', 'summary', 'filter', 'search', 'reminders'
+            'trips', 'selectedTrip', 'selectedBooking', 'orders', 'category', 'categoryCounts',
+            'period', 'passengers', 'summary', 'filter', 'search', 'reminders'
         ));
+    }
+
+    /**
+     * @return array<string, int>
+     */
+    private function categoryCounts($trips): array
+    {
+        return [
+            'sharing' => $trips->count(),
+            'private' => $this->categoryBookings('private')->count(),
+            'armada' => $this->categoryBookings('armada')->count(),
+        ];
+    }
+
+    /**
+     * Booking per kategori non-sharing (private trip / sewa armada) yang tampil di manifes.
+     */
+    private function categoryBookings(string $category)
+    {
+        $query = Booking::query()->whereIn('booking_status', self::MANIFEST_STATUSES);
+
+        if ($category === 'private') {
+            return $query->where('trip_type', 'private')->whereNotNull('package_id');
+        }
+
+        return $query->whereNull('package_id')->where(function ($q) {
+            $q->whereNotNull('vehicle_id')->orWhereNotNull('rental_date');
+        });
+    }
+
+    /**
+     * Daftar order per kategori: cari, filter periode, urut terdekat, terpaginasi.
+     */
+    private function orderListQuery(string $category, string $period, string $search)
+    {
+        $dateColumn = $category === 'private' ? 'private_departure_date' : 'rental_date';
+        $today = now()->toDateString();
+
+        $query = $this->categoryBookings($category)
+            ->with(['package', 'vehicle', 'vehicleUnit', 'transactions']);
+
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $like = '%' . $search . '%';
+                $q->where('booking_code', 'like', $like)
+                    ->orWhere('customer_name', 'like', $like)
+                    ->orWhere('customer_phone', 'like', $like)
+                    ->orWhere('customer_email', 'like', $like)
+                    ->orWhere('selected_armada', 'like', $like)
+                    ->orWhereHas('package', fn ($p) => $p->where('name', 'like', $like))
+                    ->orWhereHas('vehicle', fn ($v) => $v->where('name', 'like', $like));
+            });
+        }
+
+        if ($period === 'upcoming') {
+            $query->where(fn ($q) => $q->whereDate($dateColumn, '>=', $today)->orWhereNull($dateColumn));
+        } elseif ($period === 'past') {
+            $query->whereDate($dateColumn, '<', $today);
+        }
+
+        return $period === 'past'
+            ? $query->orderByDesc($dateColumn)->orderByDesc('id')
+            : $query->orderBy($dateColumn)->orderBy('id');
+    }
+
+    private function resolveOrder(Request $request, string $category, $orders): ?Booking
+    {
+        $id = $request->integer('booking_id');
+        $pageHit = $id ? $orders->getCollection()->firstWhere('id', $id) : null;
+
+        $booking = $pageHit
+            ?? ($id ? $this->categoryBookings($category)->find($id) : null)
+            ?? $orders->getCollection()->first();
+
+        return $booking?->loadMissing(['package', 'vehicle', 'vehicleUnit', 'transactions', 'user']);
+    }
+
+    /**
+     * Pecah booking menjadi baris penumpang individual.
+     */
+    private function expandPassengers($bookings)
+    {
+        $individualPassengers = collect();
+        foreach ($bookings as $booking) {
+            $participants = $booking->participants_list;
+            $pax = max(1, (int) $booking->pax);
+            for ($idx = 0; $idx < $pax; $idx++) {
+                $pt = $participants[$idx] ?? [];
+                $isLead = ($idx === 0);
+                $pName = !empty($pt['name']) ? $pt['name'] : ($isLead ? $booking->customer_name : "{$booking->customer_name} (Peserta " . ($idx + 1) . ")");
+                $pPhone = !empty($pt['phone']) ? $pt['phone'] : ($isLead ? $booking->customer_phone : null);
+                $pEmail = !empty($pt['email']) ? $pt['email'] : ($isLead ? $booking->customer_email : null);
+                $pIdFile = !empty($pt['identity_file_path']) ? $pt['identity_file_path'] : ($isLead ? $booking->identity_file_path : null);
+
+                $individualPassengers->push((object) [
+                    'booking_id' => $booking->id,
+                    'booking' => $booking,
+                    'passenger_index' => $idx,
+                    'is_lead' => $isLead,
+                    'name' => $pName,
+                    'phone' => $pPhone,
+                    'email' => $pEmail,
+                    'identity_type' => $pt['identity_type'] ?? 'KTP',
+                    'identity_number' => $pt['identity_number'] ?? null,
+                    'identity_file_path' => $pIdFile,
+                    'booking_code' => $booking->booking_code,
+                    'pickup_location' => $booking->pickup_location,
+                    'pickup_details' => $booking->pickup_details,
+                    'payment_status' => $booking->payment_status,
+                    'booking_status' => $booking->booking_status,
+                    'is_checked_in' => (bool) $booking->is_checked_in,
+                    'checked_in_at' => $booking->checked_in_at,
+                    'notes' => $pt['notes'] ?? $booking->notes,
+                ]);
+            }
+        }
+
+        return $individualPassengers;
     }
 
     public function checkIn(Request $request, Booking $booking): RedirectResponse
@@ -130,7 +244,10 @@ class AdminManifestController extends Controller
         $request->validate(['action' => ['nullable', 'in:in,out']]);
 
         $back = fn () => redirect()->route('admin.manifest.index', array_filter([
+            'category' => $request->input('category'),
             'trip_id' => $booking->trip_id,
+            'booking_id' => $booking->trip_id ? null : $booking->id,
+            'period' => $request->input('period'),
             'filter' => $request->input('filter'),
             'q' => $request->input('q'),
         ]));
@@ -141,6 +258,13 @@ class AdminManifestController extends Controller
             $booking->forceFill(['checked_in_at' => null, 'checked_in_by' => null])->save();
 
             return $back()->with('success', "Check-in {$booking->customer_name} dibatalkan.");
+        }
+
+        if ($booking->isBlockedByPrivateScheduleApproval()) {
+            return $back()->with(
+                'error',
+                "Check-in ditolak: jadwal Private Trip {$booking->customer_name} belum disetujui (ACC)."
+            );
         }
 
         if (! $booking->can_check_in) {
@@ -270,7 +394,7 @@ class AdminManifestController extends Controller
 
     public function showPassenger(Booking $booking, int $index = 0): View
     {
-        $booking->load(['trip.package', 'trip.vehicle', 'trip.vehicleUnit', 'user', 'transactions']);
+        $booking->load(['trip.package', 'trip.vehicle', 'trip.vehicleUnit', 'package', 'vehicle', 'vehicleUnit', 'user', 'transactions']);
         $pax = max(1, (int) $booking->pax);
         $index = max(0, min($pax - 1, $index));
 
@@ -377,21 +501,42 @@ class AdminManifestController extends Controller
 
     public function export(Request $request): StreamedResponse|RedirectResponse
     {
-        $trip = Trip::with('package')->find($request->query('trip_id'));
+        $trip = null;
+        $bookings = collect();
 
-        if (! $trip) {
-            return redirect()->route('admin.manifest.index')->with('error', 'Pilih trip terlebih dahulu untuk mengekspor manifes.');
+        if ($request->filled('booking_id')) {
+            $single = Booking::with(['package', 'vehicle', 'transactions'])
+                ->whereIn('booking_status', self::MANIFEST_STATUSES)
+                ->find($request->query('booking_id'));
+            if ($single) {
+                $bookings = collect([$single]);
+                $title = $single->trip_type_label . ' - ' . ($single->package?->name ?? $single->vehicle?->name ?? $single->selected_armada ?? '-');
+                $date = $single->travel_departure_date;
+                $dateLabel = $date ? $date->format('d/m/Y') : '-';
+                $fileName = 'Manifes_' . Str::slug($single->booking_code) . '.csv';
+            }
+        } else {
+            $trip = Trip::with('package')->find($request->query('trip_id'));
+            if ($trip) {
+                $bookings = $this->manifestQuery($trip)->get();
+                $title = $trip->batch_name;
+                $dateLabel = $trip->departure_date->format('d/m/Y') . ($trip->departure_time ? ' ' . $trip->departure_time : '');
+                $fileName = 'Manifes_' . Str::slug($trip->batch_name) . '_' . $trip->departure_date->format('Ymd') . '.csv';
+            }
         }
 
-        $passengers = $this->manifestQuery($trip)->get();
-        $fileName = 'Manifes_' . Str::slug($trip->batch_name) . '_' . $trip->departure_date->format('Ymd') . '.csv';
+        if (! isset($fileName)) {
+            return redirect()->route('admin.manifest.index')->with('error', 'Pilih trip atau order terlebih dahulu untuk mengekspor manifes.');
+        }
 
-        return response()->streamDownload(function () use ($passengers, $trip) {
+        $passengers = $bookings;
+
+        return response()->streamDownload(function () use ($passengers, $title, $dateLabel) {
             $out = fopen('php://output', 'w');
             fprintf($out, chr(0xEF) . chr(0xBB) . chr(0xBF));
 
-            fputcsv($out, ['Trip', $trip->batch_name]);
-            fputcsv($out, ['Keberangkatan', $trip->departure_date->format('d/m/Y') . ($trip->departure_time ? ' ' . $trip->departure_time : '')]);
+            fputcsv($out, ['Manifes', $title]);
+            fputcsv($out, ['Keberangkatan', $dateLabel]);
             fputcsv($out, []);
             fputcsv($out, ['No', 'Kode Booking', 'Nama', 'Pax', 'WhatsApp / HP', 'Email', 'Penjemputan', 'Status Bayar', 'Check-in', 'Catatan']);
 
@@ -449,17 +594,26 @@ class AdminManifestController extends Controller
         };
     }
 
-    private function whatsappUrl(Booking $b, Trip $trip): string
+    private function whatsappUrl(Booking $b, ?Trip $trip): string
     {
         $phone = preg_replace('/\D+/', '', (string) $b->customer_phone);
         if (Str::startsWith($phone, '0')) {
             $phone = '62' . substr($phone, 1);
         }
 
-        $time = $trip->departure_time ?: '-';
-        $point = $trip->meeting_point ?: 'titik kumpul yang telah diinformasikan';
-        $message = "Halo {$b->customer_name}, pengingat keberangkatan {$trip->batch_name} pada "
-            . $trip->departure_date->translatedFormat('d F Y')
+        if ($trip) {
+            $time = $trip->departure_time ?: '-';
+            $point = $trip->meeting_point ?: 'titik kumpul yang telah diinformasikan';
+            $name = $trip->batch_name;
+            $date = $trip->departure_date->translatedFormat('d F Y');
+        } else {
+            $time = '-';
+            $point = $b->pickup_location ?: 'titik penjemputan yang telah diinformasikan';
+            $name = $b->trip_type_label . ' ' . ($b->package?->name ?? $b->vehicle?->name ?? $b->selected_armada ?? '');
+            $date = $b->travel_departure_date?->translatedFormat('d F Y') ?? '-';
+        }
+
+        $message = "Halo {$b->customer_name}, pengingat keberangkatan " . trim($name) . " pada {$date}"
             . " pukul {$time} di {$point}. Kode booking: {$b->booking_code}. Terima kasih - D'Java Tour & Travel.";
 
         return 'https://wa.me/' . $phone . '?text=' . rawurlencode($message);

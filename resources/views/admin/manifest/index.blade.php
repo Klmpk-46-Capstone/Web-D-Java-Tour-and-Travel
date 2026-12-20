@@ -20,7 +20,22 @@
         'unpaid' => 'Belum Bayar',
     ];
     $tripCode = $selectedTrip ? 'TRIP-' . $selectedTrip->departure_date->format('Ymd') . '-' . str_pad($selectedTrip->id, 2, '0', STR_PAD_LEFT) : null;
-    $queryBase = array_filter(['trip_id' => $selectedTrip?->id, 'q' => $search ?: null]);
+    $isSharing = $category === 'sharing';
+    $hasContext = $isSharing ? (bool) $selectedTrip : (bool) $selectedBooking;
+    $queryBase = array_filter([
+        'category' => $isSharing ? null : $category,
+        'trip_id' => $isSharing ? $selectedTrip?->id : null,
+        'booking_id' => $isSharing ? null : $selectedBooking?->id,
+        'period' => $isSharing || $period === 'upcoming' ? null : $period,
+        'q' => $search ?: null,
+    ]);
+    $categoryMeta = [
+        'sharing' => ['Sharing Trip', 'Paket wisata berkelompok per jadwal'],
+        'private' => ['Private Trip', 'Perjalanan eksklusif per pemesan'],
+        'armada' => ['Sewa Armada', 'Rental kendaraan per order'],
+    ];
+    $dateOf = fn ($b) => $b->travel_departure_date?->translatedFormat('d M Y') ?? 'Tanggal belum diisi';
+    $orderTitle = fn ($b) => $b->package?->name ?? $b->vehicle?->name ?? $b->selected_armada ?? 'Layanan';
 @endphp
 
 <style>
@@ -31,7 +46,7 @@
     }
 </style>
 
-<div class="space-y-6">
+<div class="space-y-6" data-live-region>
 
     {{-- HEADER --}}
     <div class="flex flex-col xl:flex-row xl:items-end xl:justify-between gap-4">
@@ -51,24 +66,41 @@
         </div>
 
         <div class="no-print flex flex-col sm:flex-row sm:items-center gap-2.5 shrink-0">
+            @if ($isSharing)
+            @php
+                $todayStart = now()->startOfDay();
+                $upcomingTrips = $trips->filter(fn ($t) => $t->departure_date->gte($todayStart));
+                $pastTrips = $trips->filter(fn ($t) => $t->departure_date->lt($todayStart))->sortByDesc('departure_date');
+            @endphp
             <form action="{{ route('admin.manifest.index') }}" method="GET" class="relative w-full sm:w-80">
                 <label for="trip_select" class="sr-only">Pilih jadwal trip</label>
                 <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-teal-700">
                     <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
                 </span>
                 <select id="trip_select" name="trip_id" onchange="this.form.submit()" @disabled($trips->isEmpty()) class="w-full appearance-none truncate rounded-xl border border-slate-200 bg-white pl-9 pr-9 py-2.5 text-xs font-bold text-slate-800 shadow-2xs transition hover:border-slate-300 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/15 cursor-pointer disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400">
-                    @forelse ($trips as $tr)
-                        <option value="{{ $tr->id }}" @selected($selectedTrip && $selectedTrip->id === $tr->id)>
-                            {{ $tr->manifest_schedule_label }}
-                        </option>
-                    @empty
+                    @if ($trips->isEmpty())
                         <option value="">Belum ada jadwal trip aktif</option>
-                    @endforelse
+                    @endif
+                    @if ($upcomingTrips->isNotEmpty())
+                        <optgroup label="Akan Datang ({{ $upcomingTrips->count() }})">
+                            @foreach ($upcomingTrips as $tr)
+                                <option value="{{ $tr->id }}" @selected($selectedTrip && $selectedTrip->id === $tr->id)>{{ $tr->manifest_schedule_label }}</option>
+                            @endforeach
+                        </optgroup>
+                    @endif
+                    @if ($pastTrips->isNotEmpty())
+                        <optgroup label="Sudah Lewat ({{ $pastTrips->count() }})">
+                            @foreach ($pastTrips as $tr)
+                                <option value="{{ $tr->id }}" @selected($selectedTrip && $selectedTrip->id === $tr->id)>{{ $tr->manifest_schedule_label }}</option>
+                            @endforeach
+                        </optgroup>
+                    @endif
                 </select>
                 <span class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400">
                     <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
                 </span>
             </form>
+            @endif
             <button type="button" onclick="window.print()" class="inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-teal-700 px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-teal-800 cursor-pointer">
                 <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4H7v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
                 Cetak Lembar Sopir
@@ -76,11 +108,104 @@
         </div>
     </div>
 
-    @if (! $selectedTrip)
+    {{-- TAB KATEGORI --}}
+    <nav class="no-print grid grid-cols-1 sm:grid-cols-3 gap-2 rounded-2xl border border-slate-200/90 bg-white p-1.5 shadow-2xs" aria-label="Kategori manifes">
+        @foreach ($categoryMeta as $key => [$catLabel, $catHint])
+            <a href="{{ route('admin.manifest.index', $key === 'sharing' ? [] : ['category' => $key]) }}"
+               @if ($category === $key) aria-current="page" @endif
+               class="flex items-center justify-between gap-3 rounded-xl px-4 py-2.5 transition {{ $category === $key ? 'bg-teal-700 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-50' }}">
+                <span class="min-w-0">
+                    <span class="block truncate text-xs font-extrabold">{{ $catLabel }}</span>
+                    <span class="block truncate text-[10px] {{ $category === $key ? 'text-teal-100' : 'text-slate-400' }}">{{ $catHint }}</span>
+                </span>
+                <span class="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-extrabold {{ $category === $key ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600' }}">{{ $categoryCounts[$key] }}</span>
+            </a>
+        @endforeach
+    </nav>
+
+    @if (! $isSharing)
+        {{-- DAFTAR ORDER (PRIVATE / SEWA ARMADA) --}}
+        <section class="no-print rounded-2xl border border-slate-200/90 bg-white shadow-2xs">
+            <div class="flex flex-col gap-3 border-b border-slate-100 p-4 xl:flex-row xl:items-center xl:justify-between">
+                <div>
+                    <h2 class="text-sm font-extrabold text-slate-900">Daftar Order {{ $categoryMeta[$category][0] }}</h2>
+                    <p class="text-[11px] text-slate-400">{{ $orders->total() }} order · pilih satu order untuk melihat manifes &amp; check-in.</p>
+                </div>
+                <form action="{{ route('admin.manifest.index') }}" method="GET" class="flex flex-1 items-center gap-2 xl:max-w-xl">
+                    <input type="hidden" name="category" value="{{ $category }}">
+                    @if ($period !== 'upcoming')<input type="hidden" name="period" value="{{ $period }}">@endif
+                    <div class="relative flex-1">
+                        <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+                            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                        </span>
+                        <label for="order_q" class="sr-only">Cari order</label>
+                        <input id="order_q" type="text" name="q" value="{{ $search }}" placeholder="Cari nama, kode booking, WhatsApp, paket / armada…" class="{{ $inputCls }} pl-9">
+                    </div>
+                    <button type="submit" class="rounded-xl bg-slate-800 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-slate-900 cursor-pointer">Cari</button>
+                </form>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1.5 border-b border-slate-100 px-4 py-2.5">
+                <span class="mr-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Periode</span>
+                @foreach (['upcoming' => 'Akan Datang', 'past' => 'Sudah Lewat', 'all' => 'Semua'] as $pKey => $pLabel)
+                    <a href="{{ route('admin.manifest.index', array_filter(['category' => $category, 'period' => $pKey === 'upcoming' ? null : $pKey, 'q' => $search ?: null])) }}"
+                       class="rounded-full px-3 py-1 text-[11px] font-bold transition {{ $period === $pKey ? 'bg-teal-700 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200' }}">{{ $pLabel }}</a>
+                @endforeach
+            </div>
+
+            @if ($orders->isEmpty())
+                <div class="p-10 text-center text-sm text-slate-400">
+                    @if ($search || $period !== 'upcoming')
+                        Tidak ada order yang cocok. <a href="{{ route('admin.manifest.index', ['category' => $category]) }}" class="font-bold text-teal-700 hover:underline">Reset pencarian</a>
+                    @else
+                        Belum ada order {{ $categoryMeta[$category][0] }} yang masuk.
+                    @endif
+                </div>
+            @else
+                <ul class="max-h-[340px] divide-y divide-slate-100 overflow-y-auto">
+                    @foreach ($orders as $o)
+                        @php
+                            [$oPayLabel, $oPayCls] = $payTone[$o->payment_status] ?? ['Menunggu Bayar', 'bg-slate-100 text-slate-600 ring-slate-500/20'];
+                            $isActive = $selectedBooking && $selectedBooking->id === $o->id;
+                        @endphp
+                        <li>
+                            <a href="{{ route('admin.manifest.index', array_filter(['category' => $category, 'booking_id' => $o->id, 'period' => $period === 'upcoming' ? null : $period, 'q' => $search ?: null, 'page' => $orders->currentPage() > 1 ? $orders->currentPage() : null])) }}"
+                               @if ($isActive) aria-current="true" @endif
+                               class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 px-4 py-3 transition {{ $isActive ? 'bg-teal-50/70 ring-1 ring-inset ring-teal-600/25' : 'hover:bg-slate-50' }}">
+                                <div class="min-w-0 flex-1 basis-56">
+                                    <p class="truncate text-xs font-extrabold text-slate-900">{{ $o->customer_name }} <span class="font-mono text-[10px] font-bold text-teal-700">#{{ $o->booking_code }}</span></p>
+                                    <p class="truncate text-[11px] text-slate-500">{{ $orderTitle($o) }} · {{ $o->pax ?: 1 }} pax</p>
+                                </div>
+                                <div class="w-32 shrink-0 text-[11px] font-bold text-slate-700">{{ $dateOf($o) }}</div>
+                                <div class="flex shrink-0 flex-wrap items-center gap-1.5">
+                                    @if ($o->isPrivateTrip())
+                                        <span class="rounded-full px-2 py-0.5 text-[10px] font-extrabold ring-1 {{ $o->isPrivateScheduleApproved() ? 'bg-emerald-50 text-emerald-700 ring-emerald-600/20' : 'bg-amber-50 text-amber-700 ring-amber-600/20' }}">{{ $o->isPrivateScheduleApproved() ? 'ACC' : 'Belum ACC' }}</span>
+                                    @endif
+                                    <span class="rounded-full px-2 py-0.5 text-[10px] font-extrabold ring-1 {{ $oPayCls }}">{{ $oPayLabel }}</span>
+                                    @if ($o->is_checked_in)
+                                        <span class="rounded-full bg-teal-700 px-2 py-0.5 text-[10px] font-extrabold text-white">✓ Hadir</span>
+                                    @endif
+                                </div>
+                            </a>
+                        </li>
+                    @endforeach
+                </ul>
+                @if ($orders->hasPages())
+                    <div class="border-t border-slate-100 px-4 py-2.5">{{ $orders->onEachSide(1)->links() }}</div>
+                @endif
+            @endif
+        </section>
+    @endif
+
+    @if (! $hasContext)
         <div class="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center text-sm text-slate-400">
-            Belum ada jadwal trip aktif. {{ auth()->user()->isSuperAdmin() ? 'Buat jadwal trip terlebih dahulu pada menu Jadwal & Detail Trip.' : 'Hubungi Super Admin untuk membuat jadwal trip.' }}
+            @if ($isSharing)
+                Belum ada jadwal trip aktif. {{ auth()->user()->isSuperAdmin() ? 'Buat jadwal trip terlebih dahulu pada menu Jadwal & Detail Trip.' : 'Hubungi Super Admin untuk membuat jadwal trip.' }}
+            @else
+                Pilih salah satu order pada daftar di atas untuk menampilkan manifes.
+            @endif
         </div>
-    @else
+    @elseif ($isSharing)
         {{-- RINGKASAN TRIP --}}
         <section class="grid grid-cols-1 xl:grid-cols-12 gap-4">
             <div class="xl:col-span-8 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs">
@@ -144,10 +269,80 @@
                 </div>
             </div>
         </section>
+        @else
+        {{-- RINGKASAN ORDER (PRIVATE / SEWA ARMADA) --}}
+        @php
+            $ob = $selectedBooking;
+            $unit = $ob->assigned_vehicle_unit;
+            $retDate = $ob->travel_return_date;
+            $rentalOptionLabel = match ($ob->rental_option) {
+                'with_driver' => 'Dengan Sopir',
+                'lepas_kunci', 'without_driver' => 'Lepas Kunci',
+                default => $ob->rental_option ? \Illuminate\Support\Str::headline($ob->rental_option) : null,
+            };
+        @endphp
+        <section class="grid grid-cols-1 xl:grid-cols-12 gap-4">
+            <div class="xl:col-span-8 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="rounded-full bg-teal-50 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-teal-700 ring-1 ring-teal-600/20">{{ $ob->trip_type_label }}</span>
+                    <span class="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-600">{{ $isSharing ? '' : ($category === 'private' ? 'Berangkat' : 'Mulai sewa') }}: {{ $dateOf($ob) }}</span>
+                    @if ($ob->isPrivateTrip())
+                        <span class="rounded-full px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider ring-1 {{ $ob->isPrivateScheduleApproved() ? 'bg-emerald-50 text-emerald-700 ring-emerald-600/20' : 'bg-amber-50 text-amber-700 ring-amber-600/20' }}">{{ $ob->private_schedule_status_label }}</span>
+                    @endif
+                </div>
+                <h2 class="mt-3 text-xl font-extrabold tracking-tight text-slate-900">{{ $orderTitle($ob) }}</h2>
+                <p class="text-xs text-slate-500">Pemesan: <strong class="text-slate-700">{{ $ob->customer_name }}</strong> · <span class="font-mono font-bold text-teal-700">#{{ $ob->booking_code }}</span></p>
+
+                <dl class="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+                    <div>
+                        <dt class="{{ $labelCls }} !mb-1">Jadwal</dt>
+                        <dd class="font-extrabold text-slate-800">
+                            {{ $ob->travel_departure_date?->translatedFormat('d M Y') ?? 'Belum diisi' }}@if ($retDate && $retDate->ne($ob->travel_departure_date)) – {{ $retDate->translatedFormat('d M Y') }}@endif
+                        </dd>
+                        @if ($ob->duration)<dd class="text-slate-500">Durasi {{ $ob->duration }} hari</dd>@endif
+                    </div>
+                    <div>
+                        <dt class="{{ $labelCls }} !mb-1">Armada / Pengemudi</dt>
+                        <dd class="font-extrabold text-slate-800">{{ $ob->vehicle?->name ?? $ob->selected_armada ?? 'Armada belum ditentukan' }}</dd>
+                        <dd class="text-slate-500">Plat: <span class="font-mono font-extrabold text-slate-700">{{ $unit?->plate_number ?? 'Belum dialokasikan' }}</span></dd>
+                        <dd class="text-slate-400">{{ $ob->driver_name ?: ($rentalOptionLabel ?? 'Driver belum ditentukan') }}</dd>
+                    </div>
+                    <div>
+                        <dt class="{{ $labelCls }} !mb-1">Penjemputan</dt>
+                        <dd class="font-extrabold text-slate-800">{{ $ob->pickup_location ?: 'Belum diinformasikan' }}</dd>
+                        @if ($ob->pickup_details)<dd class="line-clamp-2 text-slate-400">{{ $ob->pickup_details }}</dd>@endif
+                        @if ($ob->delivery_method)<dd class="text-slate-400">{{ \Illuminate\Support\Str::headline($ob->delivery_method) }}</dd>@endif
+                    </div>
+                </dl>
+            </div>
+
+            <div class="xl:col-span-4 grid grid-cols-2 gap-4">
+                <div class="col-span-2 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs">
+                    <span class="{{ $labelCls }} !mb-1">Total Tagihan</span>
+                    <div class="text-2xl font-black tracking-tight text-slate-900">{{ $ob->formatted_total_price }}</div>
+                    @php [$obPayLabel, $obPayCls] = $payTone[$ob->payment_status] ?? ['Menunggu Bayar', 'bg-slate-100 text-slate-600 ring-slate-500/20']; @endphp
+                    <p class="mt-1.5 flex items-center gap-2 text-[11px] text-slate-400"><span class="rounded-full px-2 py-0.5 text-[10px] font-extrabold ring-1 {{ $obPayCls }}">{{ $obPayLabel }}</span> {{ $ob->pax ?: 1 }} pax</p>
+                </div>
+                <div class="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs">
+                    <span class="{{ $labelCls }} !mb-1">Check-in</span>
+                    <div class="text-2xl font-black text-teal-700">{{ $summary['checked_in_pax'] }}</div>
+                    <p class="text-[11px] text-slate-400">dari {{ $summary['total_pax'] }} pax</p>
+                </div>
+                <div class="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs">
+                    <span class="{{ $labelCls }} !mb-1">Belum Hadir</span>
+                    <div class="text-2xl font-black text-amber-600">{{ $summary['waiting_pax'] }}</div>
+                    <p class="text-[11px] text-slate-400">{{ $summary['waiting_bookings'] }} pemesan</p>
+                </div>
+            </div>
+        </section>
+        @endif
+
+        @if ($hasContext)
 
         {{-- TOOLBAR --}}
         <section class="no-print rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs">
             <div class="flex flex-col xl:flex-row xl:items-center gap-3">
+                @if ($isSharing)
                 <form action="{{ route('admin.manifest.index') }}" method="GET" class="flex flex-1 items-center gap-2">
                     <input type="hidden" name="trip_id" value="{{ $selectedTrip->id }}">
                     @if ($filter !== 'all')<input type="hidden" name="filter" value="{{ $filter }}">@endif
@@ -160,13 +355,18 @@
                     </div>
                     <button type="submit" class="rounded-xl bg-slate-800 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-slate-900 cursor-pointer">Cari</button>
                 </form>
+                @else
+                <p class="flex-1 text-xs font-semibold text-slate-500">Penumpang pada order <span class="font-mono font-bold text-teal-700">#{{ $selectedBooking->booking_code }}</span></p>
+                @endif
 
                 <div class="flex flex-wrap items-center gap-2">
+                    @if ($isSharing)
                     <button type="button" data-open="modalPassenger" class="inline-flex items-center gap-1.5 rounded-xl bg-teal-700 px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-teal-800 cursor-pointer">
                         <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
                         Tambah Penumpang
                     </button>
-                    <a href="{{ route('admin.manifest.export', ['trip_id' => $selectedTrip->id]) }}" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 transition hover:border-teal-600/40 hover:text-teal-800">
+                    @endif
+                    <a href="{{ route('admin.manifest.export', $isSharing ? ['trip_id' => $selectedTrip->id] : ['booking_id' => $selectedBooking->id]) }}" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 transition hover:border-teal-600/40 hover:text-teal-800">
                         <svg class="h-4 w-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
                         Ekspor Manifes
                     </a>
@@ -281,10 +481,14 @@
                                         <form action="{{ route('admin.manifest.check-in', $p->booking) }}" method="POST" class="shrink-0">
                                             @csrf
                                             <input type="hidden" name="action" value="{{ $p->is_checked_in ? 'out' : 'in' }}">
+                                            @unless ($isSharing)<input type="hidden" name="category" value="{{ $category }}">@endunless
+                                            @if ($period !== 'upcoming')<input type="hidden" name="period" value="{{ $period }}">@endif
                                             @if ($filter !== 'all')<input type="hidden" name="filter" value="{{ $filter }}">@endif
                                             @if ($search)<input type="hidden" name="q" value="{{ $search }}">@endif
                                             @if ($p->is_checked_in)
                                                 <button type="submit" title="Batalkan check-in" class="whitespace-nowrap rounded-lg border border-slate-200 px-2.5 py-1.5 text-[11px] font-bold text-slate-500 transition hover:border-rose-300 hover:text-rose-600 cursor-pointer">Batal</button>
+                                            @elseif ($p->booking?->isBlockedByPrivateScheduleApproval())
+                                                <button type="button" disabled title="Jadwal Private Trip belum di-ACC" class="whitespace-nowrap rounded-lg bg-slate-100 px-3 py-1.5 text-[11px] font-bold text-slate-400 cursor-not-allowed">Belum ACC</button>
                                             @elseif ($p->booking?->can_check_in)
                                                 <button type="submit" title="Check-in penumpang" class="whitespace-nowrap rounded-lg bg-teal-700 px-3 py-1.5 text-[11px] font-bold text-white transition hover:bg-teal-800 cursor-pointer">Check-in</button>
                                             @else
@@ -303,9 +507,13 @@
                             <tr>
                                 <td colspan="7" class="py-14 text-center text-sm text-slate-400">
                                     @if ($search || $filter !== 'all')
-                                        Tidak ada penumpang yang cocok dengan filter. <a href="{{ route('admin.manifest.index', ['trip_id' => $selectedTrip->id]) }}" class="font-bold text-teal-700 hover:underline">Reset filter</a>
+                                        Tidak ada penumpang yang cocok dengan filter. <a href="{{ route('admin.manifest.index', array_diff_key($queryBase, ['q' => 1])) }}" class="font-bold text-teal-700 hover:underline">Reset filter</a>
                                     @else
-                                        Belum ada penumpang pada trip ini. Gunakan tombol <strong>Tambah Penumpang</strong> untuk pendaftaran loket offline.
+                                        @if ($isSharing)
+                                            Belum ada penumpang pada trip ini. Gunakan tombol <strong>Tambah Penumpang</strong> untuk pendaftaran loket offline.
+                                        @else
+                                            Belum ada data penumpang pada order ini.
+                                        @endif
                                     @endif
                                 </td>
                             </tr>
@@ -316,13 +524,18 @@
 
             <div class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 bg-slate-50/60 px-4 py-3 text-[11px] font-semibold text-slate-500">
                 <span>Menampilkan {{ $passengers->count() }} penumpang mandiri dari {{ $summary['total_bookings'] }} pemesanan</span>
-                <span>Kapasitas kursi: {{ $summary['occupied'] }} / {{ $summary['quota'] }} · Sisa {{ $summary['remaining'] }}</span>
+                @if ($isSharing)
+                    <span>Kapasitas kursi: {{ $summary['occupied'] }} / {{ $summary['quota'] }} · Sisa {{ $summary['remaining'] }}</span>
+                @else
+                    <span>{{ $selectedBooking->trip_type_label }} · {{ $selectedBooking->pax ?: 1 }} pax</span>
+                @endif
             </div>
         </section>
     @endif
 </div>
 
-@if ($selectedTrip)
+@if ($hasContext)
+    @if ($isSharing)
     {{-- MODAL: TAMBAH PENUMPANG --}}
     <div id="modalPassenger" class="no-print hidden fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs items-center justify-center p-4">
         <div class="relative w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl">
@@ -376,6 +589,8 @@
         </div>
     </div>
 
+    @endif
+
     {{-- MODAL: PENGINGAT WA --}}
     <div id="modalReminder" class="no-print hidden fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs items-center justify-center p-4">
         <div class="relative w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl">
@@ -404,40 +619,33 @@
 @push('scripts')
 <script>
     (function () {
-        document.querySelectorAll('[data-open]').forEach((btn) => {
-            btn.addEventListener('click', () => {
-                const el = document.getElementById(btn.dataset.open);
-                el.classList.remove('hidden');
-                el.classList.add('flex');
-            });
-        });
-        document.querySelectorAll('[data-close]').forEach((btn) => {
-            btn.addEventListener('click', () => {
-                const el = btn.closest('.fixed');
-                el.classList.add('hidden');
-                el.classList.remove('flex');
-            });
-        });
-        document.querySelectorAll('#modalPassenger, #modalReminder').forEach((modal) => {
-            modal.addEventListener('click', (e) => {
-                if (e.target === modal) {
-                    modal.classList.add('hidden');
-                    modal.classList.remove('flex');
-                }
-            });
+        const modalIds = ['modalPassenger', 'modalReminder'];
+        const closeModal = (el) => { el.classList.add('hidden'); el.classList.remove('flex'); };
+
+        document.addEventListener('click', (e) => {
+            const opener = e.target.closest('[data-open]');
+            if (opener) {
+                const el = document.getElementById(opener.dataset.open);
+                if (el) { el.classList.remove('hidden'); el.classList.add('flex'); }
+                return;
+            }
+            if (e.target.closest('[data-close]')) {
+                const el = e.target.closest('.fixed');
+                if (el) closeModal(el);
+                return;
+            }
+            if (modalIds.includes(e.target.id)) closeModal(e.target);
         });
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {
-                document.querySelectorAll('#modalPassenger, #modalReminder').forEach((modal) => {
-                    modal.classList.add('hidden');
-                    modal.classList.remove('flex');
-                });
+                modalIds.forEach((id) => { const m = document.getElementById(id); if (m) closeModal(m); });
             }
         });
-        @if ($errors->any() && $selectedTrip)
+        @if ($errors->any() && $isSharing && $selectedTrip)
             const modal = document.getElementById('modalPassenger');
             if (modal) { modal.classList.remove('hidden'); modal.classList.add('flex'); }
         @endif
     })();
 </script>
+@include('admin.partials.live-refresh', ['guardSelector' => '#modalPassenger:not(.hidden), #modalReminder:not(.hidden)'])
 @endpush

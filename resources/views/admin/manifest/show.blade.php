@@ -3,13 +3,27 @@
 @section('title', 'Detail Penumpang - ' . $passenger->name)
 
 @section('content')
+@php
+    $backParams = $booking->trip_id
+        ? ['trip_id' => $booking->trip_id]
+        : array_filter([
+            'category' => $booking->isPrivateTrip() ? 'private' : 'armada',
+            'booking_id' => $booking->id,
+            'period' => 'all',
+        ]);
+    $depDate = $booking->travel_departure_date;
+    $retDate = $booking->travel_return_date;
+    $unitPlate = $booking->assigned_vehicle_unit?->plate_number;
+    $vehicleName = $booking->trip?->vehicle?->name ?? $booking->vehicle?->name ?? $booking->selected_armada;
+    $driverName = $booking->trip?->driver_name ?? $booking->driver_name;
+@endphp
 <div class="space-y-6 max-w-5xl mx-auto">
 
     {{-- HEADER --}}
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
             <div class="flex items-center gap-2 text-[11px] font-bold tracking-wider text-slate-400 uppercase mb-1">
-                <a href="{{ route('admin.manifest.index', ['trip_id' => $booking->trip_id]) }}" class="hover:text-teal-700">Manifes Penumpang</a>
+                <a href="{{ route('admin.manifest.index', $backParams) }}" class="hover:text-teal-700">Manifes Penumpang</a>
                 <span>/</span>
                 <span class="text-teal-700">Detail Penumpang</span>
             </div>
@@ -24,7 +38,7 @@
             <p class="text-xs text-slate-500 mt-1">Detail profil individu penumpang, verifikasi dokumen identitas, dan status reservasi.</p>
         </div>
 
-        <a href="{{ route('admin.manifest.index', ['trip_id' => $booking->trip_id]) }}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-600 hover:bg-slate-50 transition shadow-2xs">
+        <a href="{{ route('admin.manifest.index', $backParams) }}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-600 hover:bg-slate-50 transition shadow-2xs">
             &larr; Kembali ke Manifes
         </a>
     </div>
@@ -145,18 +159,18 @@
                 <dl class="space-y-3 text-xs">
                     <div>
                         <dt class="text-[10px] uppercase font-bold text-slate-400">Paket Wisata / Rute</dt>
-                        <dd class="font-bold text-slate-800 text-sm mt-0.5">{{ $booking->trip?->package?->name ?? 'Trip Wisata' }}</dd>
+                        <dd class="font-bold text-slate-800 text-sm mt-0.5">{{ $booking->trip?->package?->name ?? $booking->package?->name ?? $vehicleName ?? 'Trip Wisata' }}</dd>
                     </div>
 
                     <div class="grid grid-cols-2 gap-3">
                         <div>
                             <dt class="text-[10px] uppercase font-bold text-slate-400">Keberangkatan</dt>
-                            <dd class="font-extrabold text-slate-800 mt-0.5">{{ $booking->trip?->departure_date?->translatedFormat('d F Y') }}</dd>
+                            <dd class="font-extrabold text-slate-800 mt-0.5">{{ $depDate?->translatedFormat('d F Y') ?? '-' }}</dd>
                             @if ($booking->trip?->departure_time)<dd class="text-slate-500 font-mono">Pukul {{ $booking->trip->departure_time }}</dd>@endif
                         </div>
                         <div>
                             <dt class="text-[10px] uppercase font-bold text-slate-400">Kepulangan</dt>
-                            <dd class="font-extrabold text-slate-800 mt-0.5">{{ $booking->trip?->return_date ? $booking->trip->return_date->translatedFormat('d F Y') : '-' }}</dd>
+                            <dd class="font-extrabold text-slate-800 mt-0.5">{{ $retDate ? $retDate->translatedFormat('d F Y') : '-' }}</dd>
                         </div>
                     </div>
 
@@ -171,14 +185,14 @@
                     <div class="grid grid-cols-2 gap-3 pt-1 border-t border-slate-100">
                         <div>
                             <dt class="text-[10px] uppercase font-bold text-slate-400">Armada</dt>
-                            <dd class="font-bold text-slate-800 mt-0.5">{{ $booking->trip?->vehicle?->name ?? 'Belum ditentukan' }}</dd>
+                            <dd class="font-bold text-slate-800 mt-0.5">{{ $vehicleName ?? 'Belum ditentukan' }}</dd>
                             <dd class="font-mono text-[10px] font-extrabold text-slate-500 mt-0.5">
-                                {{ $booking->trip?->vehicleUnit?->plate_number ?? 'Plat belum dialokasikan' }}
+                                {{ $unitPlate ?? 'Plat belum dialokasikan' }}
                             </dd>
                         </div>
                         <div>
                             <dt class="text-[10px] uppercase font-bold text-slate-400">Driver / Tour Leader</dt>
-                            <dd class="font-bold text-slate-800 mt-0.5">{{ $booking->trip?->driver_name ?? 'Belum ditentukan' }}</dd>
+                            <dd class="font-bold text-slate-800 mt-0.5">{{ $driverName ?: 'Belum ditentukan' }}</dd>
                         </div>
                     </div>
                 </dl>

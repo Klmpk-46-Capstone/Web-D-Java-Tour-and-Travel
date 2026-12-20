@@ -3,7 +3,7 @@
 @section('title', 'Riwayat Transaksi & Laporan Keuangan')
 
 @section('content')
-<div class="space-y-6 no-print">
+<div class="space-y-6 no-print" data-live-region>
 
     {{-- TOP BREADCRUMB & LIVE STATUS --}}
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
@@ -82,7 +82,7 @@
         {{-- Card 1: Omzet Bulan Ini --}}
         <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs hover:shadow-xs transition duration-200">
             <div class="flex items-center justify-between mb-3">
-                <span class="text-xs font-bold text-slate-500 uppercase tracking-wide">Omzet Bulan Ini</span>
+                <span class="text-xs font-bold text-slate-500 uppercase tracking-wide">Total Omzet Diterima</span>
                 <span class="w-9 h-9 rounded-xl flex items-center justify-center bg-teal-50 text-teal-700">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                 </span>
@@ -95,7 +95,7 @@
                     <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                     Real-time
                 </span>
-                <span class="text-[11px] text-slate-400 font-medium">Periode {{ now()->translatedFormat('F Y') }}</span>
+                <span class="text-[11px] text-slate-400 font-medium">Semua transaksi sukses</span>
             </div>
         </div>
 
@@ -115,7 +115,7 @@
                     <svg class="w-3 h-3 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
                     {{ $dpCount }} Transaksi
                 </span>
-                <span class="text-[11px] text-slate-400 font-medium">Terverifikasi</span>
+                <span class="text-[11px] text-slate-400 font-medium">Pembayaran DP sukses</span>
             </div>
         </div>
 
@@ -132,9 +132,9 @@
             </div>
             <div class="flex items-center gap-1.5 mt-2.5">
                 <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-cyan-50 text-cyan-800">
-                    Settlement H+0
+                    Dari {{ $transactions->total() > 0 ? 'ledger' : 'transaksi' }}
                 </span>
-                <span class="text-[11px] text-slate-400 font-medium">Xendit &amp; VA</span>
+                <span class="text-[11px] text-slate-400 font-medium">Total omzet − DP</span>
             </div>
         </div>
 
@@ -151,7 +151,7 @@
             </div>
             <div class="flex items-center gap-1.5 mt-2.5">
                 <span class="text-[11px] font-bold text-rose-600">{{ $refundCount }} Transaksi</span>
-                <span class="text-[11px] text-slate-400 font-medium">Cuaca &amp; Reschedule</span>
+                <span class="text-[11px] text-slate-400 font-medium">Refund disetujui</span>
             </div>
         </div>
     </div>
@@ -242,7 +242,7 @@
 
             {{-- Right Status Toggle / Auto-sync --}}
             <div class="flex items-center gap-2 text-xs font-medium text-slate-500">
-                <span>Update auto-sync setiap 60 dtk</span>
+                <span>Realtime · sinkron otomatis setiap 10 dtk</span>
                 <span class="inline-flex rounded-full h-2.5 w-2.5 bg-emerald-600"></span>
             </div>
         </div>
@@ -317,15 +317,32 @@
                                     <div class="text-rose-600 font-bold">
                                         Refunded: Rp {{ number_format($tx->amount, 0, ',', '.') }}
                                     </div>
+                                    @php
+                                        $txRefund = $tx->booking?->refund;
+                                        $deduction = $txRefund ? max(0, (int) $tx->amount - (int) $txRefund->amount) : null;
+                                    @endphp
                                     <div class="text-[11px] text-slate-400">
-                                        Potongan Adm: Rp 600.000
+                                        @if ($txRefund)
+                                            Dikembalikan: Rp {{ number_format((int) $txRefund->amount, 0, ',', '.') }}@if ($deduction > 0) · Potongan: Rp {{ number_format($deduction, 0, ',', '.') }}@endif
+                                        @else
+                                            Data refund belum tercatat
+                                        @endif
                                     </div>
                                 @elseif($tx->status === 'pending')
                                     <div class="text-amber-700 font-bold">
                                         DP Ditagihkan: Rp {{ number_format($tx->amount, 0, ',', '.') }}
                                     </div>
-                                    <div class="text-[11px] text-rose-500 font-semibold">
-                                        Kedaluwarsa dlm: 04j 12m
+                                    @php
+                                        $expiresAt = $tx->created_at?->copy()->addSeconds((int) config('services.xendit.invoice_duration', 86400));
+                                    @endphp
+                                    <div class="text-[11px] font-semibold {{ $expiresAt && $expiresAt->isPast() ? 'text-slate-400' : 'text-rose-500' }}">
+                                        @if (! $expiresAt)
+                                            -
+                                        @elseif ($expiresAt->isPast())
+                                            Kedaluwarsa {{ $expiresAt->diffForHumans() }}
+                                        @else
+                                            Kedaluwarsa dlm: {{ $expiresAt->diffInHours(now()) }}j {{ $expiresAt->diffInMinutes(now()) % 60 }}m
+                                        @endif
                                     </div>
                                 @else
                                     <div class="text-slate-700">
@@ -458,7 +475,7 @@
             <div class="pt-5 mt-6 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px]">
                 <div class="flex items-center gap-1.5 text-slate-500">
                     <svg class="w-4 h-4 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
-                    <span>Data terenkripsi AES-256 dengan standar regulasi Bank Indonesia</span>
+                    <span>Data dibaca langsung dari database transaksi secara realtime</span>
                 </div>
                 <a href="{{ route('admin.reports.export-csv') }}" class="font-bold text-teal-700 hover:text-teal-900 flex items-center gap-1 hover:underline">
                     <span>Lihat Buku Besar Lengkap</span>
@@ -482,58 +499,38 @@
                     </form>
                 </div>
                 <p class="text-xs text-slate-500 mb-4">
-                    Kesesuaian saldo rekening koran vs mutasi gateway
+                    Ringkasan transaksi sukses per channel · sinkron terakhir: {{ $lastReconciledAt }}
                 </p>
 
                 <div class="space-y-3">
-                    {{-- Row 1: BCA --}}
-                    <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200/80">
-                        <div class="flex items-center gap-3">
-                            <span class="w-9 h-9 rounded-lg bg-blue-600 text-white font-extrabold text-[11px] flex items-center justify-center shrink-0">
-                                BCA
-                            </span>
-                            <div>
-                                <div class="text-xs font-bold text-slate-800">BCA Virtual Account Escrow</div>
-                                <div class="text-[10px] text-slate-400">Terakhir sync: {{ $lastReconciledAt }}</div>
+                    @foreach ($channelStats as $ch)
+                        <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+                            <div class="flex min-w-0 items-center gap-3">
+                                <span class="w-9 h-9 rounded-lg {{ $ch->color }} text-white font-extrabold text-[11px] flex items-center justify-center shrink-0">{{ $ch->badge }}</span>
+                                <div class="min-w-0">
+                                    <div class="truncate text-xs font-bold text-slate-800">{{ $ch->label }}</div>
+                                    <div class="text-[10px] text-slate-400">
+                                        {{ $ch->count }} transaksi · Rp {{ number_format($ch->amount, 0, ',', '.') }}
+                                        @if ($ch->last_paid_at) · terakhir {{ $ch->last_paid_at->format('d M, H:i') }} @endif
+                                    </div>
+                                </div>
                             </div>
+                            <span class="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold {{ $ch->count > 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500' }}">
+                                {{ $ch->count > 0 ? 'Tercatat' : 'Belum ada' }}
+                            </span>
                         </div>
-                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-50 text-emerald-700">
-                            <svg class="w-3 h-3 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
-                            Match (100%)
-                        </span>
-                    </div>
+                    @endforeach
 
-                    {{-- Row 2: Mandiri --}}
-                    <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200/80">
-                        <div class="flex items-center gap-3">
-                            <span class="w-9 h-9 rounded-lg bg-amber-600 text-white font-extrabold text-[11px] flex items-center justify-center shrink-0">
-                                MDR
-                            </span>
-                            <div>
-                                <div class="text-xs font-bold text-slate-800">Mandiri Korporat Giro</div>
-                                <div class="text-[10px] text-slate-400">Terakhir sync: {{ $lastReconciledAt }}</div>
+                    <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+                        <div class="flex min-w-0 items-center gap-3">
+                            <span class="w-9 h-9 rounded-lg bg-slate-700 text-white font-extrabold text-[11px] flex items-center justify-center shrink-0">XDT</span>
+                            <div class="min-w-0">
+                                <div class="truncate text-xs font-bold text-slate-800">Menunggu Pembayaran (Xendit)</div>
+                                <div class="text-[10px] text-slate-400">{{ $pendingCount }} invoice · Rp {{ number_format($pendingAmount, 0, ',', '.') }}</div>
                             </div>
                         </div>
-                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-50 text-emerald-700">
-                            <svg class="w-3 h-3 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
-                            Match (100%)
-                        </span>
-                    </div>
-
-                    {{-- Row 3: Xendit Settlement Pool --}}
-                    <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200/80">
-                        <div class="flex items-center gap-3">
-                            <span class="w-9 h-9 rounded-lg bg-teal-700 text-white font-extrabold text-[11px] flex items-center justify-center shrink-0">
-                                XDT
-                            </span>
-                            <div>
-                                <div class="text-xs font-bold text-slate-800">Xendit Settlement Pool</div>
-                                <div class="text-[10px] text-slate-400">2 pending settlement clearing</div>
-                            </div>
-                        </div>
-                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-50 text-amber-700">
-                            <svg class="w-3 h-3 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                            Pending H+0
+                        <span class="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold {{ $pendingCount > 0 ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-700' }}">
+                            {{ $pendingCount > 0 ? 'Pending' : 'Bersih' }}
                         </span>
                     </div>
                 </div>
@@ -876,4 +873,7 @@
         </div>
     </div>
 </section>
+@push('scripts')
+@include('admin.partials.live-refresh', ['guardSelector' => '#modalTransaction:not(.hidden)'])
+@endpush
 @endsection

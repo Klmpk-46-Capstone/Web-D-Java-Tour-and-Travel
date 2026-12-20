@@ -97,9 +97,6 @@ class AdminReportController extends Controller
 
         // 1. Metric: Omzet Bulan Ini (Semua transaksi berstatus success)
         $totalRevenue = (int) Transaction::where('status', 'success')->sum('amount');
-        if ($totalRevenue === 0) {
-            $totalRevenue = (int) Booking::whereIn('payment_status', ['paid', 'partial'])->sum('total_price');
-        }
 
         // 2. Metric: Total DP Diterima
         $totalDp = (int) Transaction::where('status', 'success')
@@ -108,49 +105,28 @@ class AdminReportController extends Controller
                     ->orWhere('payment_method', 'like', '%DP%');
             })
             ->sum('amount');
-        if ($totalDp === 0) {
-            $totalDp = (int) Booking::whereNotNull('down_payment')->sum('down_payment');
-        }
         $dpCount = Transaction::where('status', 'success')
             ->where(function ($q) {
                 $q->where('payment_stage', 'dp')
                     ->orWhere('payment_method', 'like', '%DP%');
             })
             ->count();
-        if ($dpCount === 0) {
-            $dpCount = Booking::whereNotNull('down_payment')->where('down_payment', '>', 0)->count();
-        }
 
         // 3. Metric: Pelunasan Gateway
         $totalPelunasan = max(0, $totalRevenue - $totalDp);
 
         // 4. Metric: Refund / Batal
         $refundAmount = (int) Refund::where('status', 'approved')->sum('amount');
-        if ($refundAmount === 0) {
-            $refundAmount = (int) Transaction::where('status', 'refunded')->sum('amount');
-        }
-        $refundCount = Refund::where('status', 'approved')->count() ?: Transaction::where('status', 'refunded')->count();
+        $refundCount = Refund::where('status', 'approved')->count();
 
         // Ringkasan Arus Kas Masuk: Komposisi Paket vs Rental Armada
         $tourRevenue = (int) Transaction::where('status', 'success')
             ->whereHas('booking', fn ($q) => $q->whereNotNull('package_id'))
             ->sum('amount');
-        if ($tourRevenue === 0) {
-            $tourRevenue = (int) Booking::whereNotNull('package_id')
-                ->whereIn('payment_status', ['paid', 'partial'])
-                ->sum('total_price');
-        }
 
         $rentalRevenue = (int) Transaction::where('status', 'success')
             ->whereHas('booking', fn ($q) => $q->whereNotNull('vehicle_id')->orWhereNotNull('selected_armada'))
             ->sum('amount');
-        if ($rentalRevenue === 0) {
-            $rentalRevenue = (int) Booking::where(function ($q) {
-                    $q->whereNotNull('vehicle_id')->orWhereNotNull('selected_armada');
-                })
-                ->whereIn('payment_status', ['paid', 'partial'])
-                ->sum('total_price');
-        }
 
         $calcTotal = $tourRevenue + $rentalRevenue;
         if ($calcTotal > 0) {
@@ -161,8 +137,14 @@ class AdminReportController extends Controller
             $rentalPercent = 0;
         }
 
-        // Status Rekonsiliasi Bank Harian
-        $lastReconciledAt = session('last_reconciled_at', Carbon::now()->format('d M Y, 08:00 WIB'));
+        // Rekonsiliasi per channel: dihitung langsung dari transaksi tercatat.
+        $channelStats = $this->channelStats();
+        $pendingCount = Transaction::where('status', 'pending')->count();
+        $pendingAmount = (int) Transaction::where('status', 'pending')->sum('amount');
+
+        $lastPaid = $channelStats->pluck('last_paid_at')->filter()->max();
+        $lastReconciledAt = session('last_reconciled_at')
+            ?? ($lastPaid ? $lastPaid->format('d M Y, H:i') . ' WIB' : 'Belum ada transaksi');
 
         return view('admin.reports.index', compact(
             'transactions',
@@ -183,7 +165,10 @@ class AdminReportController extends Controller
             'rentalRevenue',
             'tourPercent',
             'rentalPercent',
-            'lastReconciledAt'
+            'lastReconciledAt',
+            'channelStats',
+            'pendingCount',
+            'pendingAmount'
         ));
     }
 
@@ -224,8 +209,50 @@ class AdminReportController extends Controller
         $nowFormatted = Carbon::now()->format('d M Y, H:i') . ' WIB';
         session(['last_reconciled_at' => $nowFormatted]);
 
+        $success = Transaction::where('status', 'success');
+        $count = (clone $success)->count();
+        $sum = number_format((int) (clone $success)->sum('amount'), 0, ',', '.');
+        $pending = Transaction::where('status', 'pending')->count();
+
         return redirect()->route('admin.reports.index')
-            ->with('success', "Rekonsiliasi Bank Harian berhasil disinkronkan ({$nowFormatted}): Saldo mutasi rekening koran BCA & Mandiri cocok 100% dengan payment gateway.");
+            ->with('success', "Data transaksi disinkronkan dari database ({$nowFormatted}): {$count} transaksi sukses senilai Rp {$sum}, {$pending} menunggu pembayaran.");
+    }
+
+    /**
+     * Ringkasan transaksi sukses per channel (BCA, Mandiri, lainnya) dari database.
+     */
+    private function channelStats(): \Illuminate\Support\Collection
+    {
+        $groups = [
+            'BCA' => ['BCA Virtual Account', 'bg-blue-600', 'BCA'],
+            'Mandiri' => ['Mandiri Virtual Account', 'bg-amber-600', 'MDR'],
+            'Lainnya' => ['QRIS, Kartu & Channel Lain', 'bg-teal-700', 'ETC'],
+        ];
+
+        $rows = Transaction::where('status', 'success')->get(['amount', 'payment_method', 'payment_channel', 'paid_at']);
+
+        return collect($groups)->map(function (array $meta, string $key) use ($rows) {
+            $matched = $rows->filter(function (Transaction $t) use ($key) {
+                $hay = strtolower($t->payment_method . ' ' . $t->payment_channel);
+                $isBca = str_contains($hay, 'bca');
+                $isMandiri = str_contains($hay, 'mandiri');
+
+                return match ($key) {
+                    'BCA' => $isBca,
+                    'Mandiri' => $isMandiri && ! $isBca,
+                    default => ! $isBca && ! $isMandiri,
+                };
+            });
+
+            return (object) [
+                'label' => $meta[0],
+                'color' => $meta[1],
+                'badge' => $meta[2],
+                'count' => $matched->count(),
+                'amount' => (int) $matched->sum('amount'),
+                'last_paid_at' => $matched->pluck('paid_at')->filter()->max(),
+            ];
+        })->values();
     }
 
     public function exportCsv(Request $request): StreamedResponse

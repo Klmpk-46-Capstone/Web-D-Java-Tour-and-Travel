@@ -43,7 +43,7 @@
     $dayNames = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
 @endphp
 
-<div class="space-y-6">
+<div class="space-y-6" data-live-region>
 
     {{-- HEADER --}}
     <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
@@ -760,6 +760,9 @@
         const panels = { list: document.getElementById('tab-list'), detail: document.getElementById('tab-detail') };
 
         function show(name) {
+            const u = new URL(window.location.href);
+            u.searchParams.set('tab', name);
+            history.replaceState(null, '', u);
             Object.entries(panels).forEach(([key, el]) => el.classList.toggle('hidden', key !== name));
             tabs.forEach((btn) => {
                 const active = btn.dataset.tab === name;
@@ -846,4 +849,5 @@
         bindVehicleUnitFilter('p_vehicle', 'p_vehicle_unit');
     })();
 </script>
+@include('admin.partials.live-refresh', ['mode' => 'reload', 'guardSelector' => '#modalQuickTrip:not(.hidden)'])
 @endpush
