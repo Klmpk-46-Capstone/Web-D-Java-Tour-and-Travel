@@ -428,6 +428,8 @@ Route::middleware(['auth', 'admin', 'setlocale:id'])->prefix('admin')->name('adm
     Route::get('/reports', [AdminReportController::class, 'index'])->name('reports.index');
     Route::get('/transactions', [AdminReportController::class, 'index'])->name('transactions.index');
     Route::get('/reports/export-csv', [AdminReportController::class, 'exportCsv'])->name('reports.export-csv');
+    Route::get('/reports/ledger', [AdminReportController::class, 'ledger'])->name('reports.ledger');
+    Route::get('/reports/ledger/export', [AdminReportController::class, 'ledgerExport'])->name('reports.ledger.export');
     Route::post('/reports/reconcile', [AdminReportController::class, 'reconcile'])->name('reports.reconcile');
     Route::get('/reports/detail/{transaction}', [AdminReportController::class, 'show'])->name('reports.show');
 

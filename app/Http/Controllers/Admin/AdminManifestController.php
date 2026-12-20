@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
 use App\Models\Trip;
+use App\Support\TableExport;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -518,7 +519,7 @@ class AdminManifestController extends Controller
         return response()->file(Storage::disk('local')->path($path));
     }
 
-    public function export(Request $request): StreamedResponse|RedirectResponse
+    public function export(Request $request): \Symfony\Component\HttpFoundation\Response|RedirectResponse
     {
         $trip = null;
         $bookings = collect();
@@ -548,34 +549,35 @@ class AdminManifestController extends Controller
             return redirect()->route('admin.manifest.index')->with('error', 'Pilih trip atau order terlebih dahulu untuk mengekspor manifes.');
         }
 
-        $passengers = $bookings;
+        $format = $request->query('format') === 'xlsx' ? 'xlsx' : 'csv';
+        $baseName = preg_replace('/\.csv$/', '', $fileName);
 
-        return response()->streamDownload(function () use ($passengers, $title, $dateLabel) {
-            $out = fopen('php://output', 'w');
-            fprintf($out, chr(0xEF) . chr(0xBB) . chr(0xBF));
+        $rows = [];
+        foreach ($bookings as $i => $b) {
+            $rows[] = [
+                $i + 1,
+                $b->booking_code,
+                $b->customer_name,
+                (int) $b->pax,
+                $b->customer_phone,
+                $b->customer_email === '-' ? '' : $b->customer_email,
+                $b->pickup_location,
+                $this->paymentLabel($b),
+                (int) $b->total_price,
+                $b->checked_in_at ? $b->checked_in_at->format('d/m/Y H:i') : 'Belum hadir',
+                $b->notes,
+            ];
+        }
 
-            fputcsv($out, ['Manifes', $title]);
-            fputcsv($out, ['Keberangkatan', $dateLabel]);
-            fputcsv($out, []);
-            fputcsv($out, ['No', 'Kode Booking', 'Nama', 'Pax', 'WhatsApp / HP', 'Email', 'Penjemputan', 'Status Bayar', 'Check-in', 'Catatan']);
-
-            foreach ($passengers as $i => $b) {
-                fputcsv($out, [
-                    $i + 1,
-                    $b->booking_code,
-                    $b->customer_name,
-                    $b->pax,
-                    $b->customer_phone,
-                    $b->customer_email,
-                    $b->pickup_location,
-                    $this->paymentLabel($b),
-                    $b->checked_in_at ? $b->checked_in_at->format('d/m/Y H:i') : 'Belum hadir',
-                    $b->notes,
-                ]);
-            }
-
-            fclose($out);
-        }, $fileName, ['Content-Type' => 'text/csv; charset=UTF-8']);
+        return TableExport::download(
+            $format,
+            $baseName,
+            ['Manifes Penumpang - ' . $title, 'Keberangkatan: ' . $dateLabel, 'Dicetak: ' . now()->format('d/m/Y H:i') . ' WIB'],
+            ['No', 'Kode Booking', 'Nama Pemesan', 'Pax', 'WhatsApp / HP', 'Email', 'Penjemputan', 'Status Bayar', 'Total Tagihan', 'Check-in', 'Catatan'],
+            $rows,
+            [8],
+            ['', '', 'TOTAL', (int) $bookings->sum('pax'), '', '', '', '', (int) $bookings->sum('total_price'), '', ''],
+        );
     }
 
     // ------------------------------------------------------------------

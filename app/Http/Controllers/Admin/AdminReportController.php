@@ -6,6 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Models\Booking;
 use App\Models\Refund;
 use App\Models\Transaction;
+use App\Models\Trip;
+use App\Support\TableExport;
+use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\Response;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -255,12 +259,22 @@ class AdminReportController extends Controller
         })->values();
     }
 
-    public function exportCsv(Request $request): StreamedResponse
+    public function exportCsv(Request $request): Response
     {
-        $fileName = 'Ledger_Transaksi_DJava_Tour_' . date('Y-m-d_His') . '.csv';
+        $format = $request->query('format') === 'xlsx' ? 'xlsx' : 'csv';
 
         $query = Transaction::with(['booking.package', 'booking.trip', 'booking.vehicle', 'booking.user'])
             ->latest('id');
+
+        $search = trim((string) $request->query('q', ''));
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $q->where('transaction_code', 'like', "%{$search}%")
+                    ->orWhereHas('booking', fn ($bq) => $bq->where('booking_code', 'like', "%{$search}%")
+                        ->orWhere('customer_name', 'like', "%{$search}%")
+                        ->orWhere('customer_phone', 'like', "%{$search}%"));
+            });
+        }
 
         $status = $request->query('status');
         if ($status && $status !== 'all') {
@@ -274,65 +288,259 @@ class AdminReportController extends Controller
             $query->whereHas('booking', fn ($bq) => $bq->whereNotNull('vehicle_id')->orWhereNotNull('selected_armada'));
         }
 
+        $range = (string) $request->query('range', '30');
+        if ($range === '7') {
+            $query->where('created_at', '>=', Carbon::now()->subDays(7));
+        } elseif ($range === '30') {
+            $query->where('created_at', '>=', Carbon::now()->subDays(30));
+        } elseif ($range === 'this_month') {
+            $query->whereMonth('created_at', Carbon::now()->month)->whereYear('created_at', Carbon::now()->year);
+        } elseif ($range === 'custom' && $request->query('date_from') && $request->query('date_to')) {
+            $query->whereBetween('created_at', [
+                Carbon::parse($request->query('date_from'))->startOfDay(),
+                Carbon::parse($request->query('date_to'))->endOfDay(),
+            ]);
+        }
+
         $transactions = $query->get();
 
-        $headers = [
-            'Content-Type' => 'text/csv; charset=UTF-8',
-            'Content-Disposition' => "attachment; filename=\"{$fileName}\"",
-            'Pragma' => 'no-cache',
-            'Cache-Control' => 'must-revalidate, post-check=0, pre-check=0',
-            'Expires' => '0',
+        $rows = $transactions->map(fn (Transaction $t, int $i) => $this->exportRow($t, $i + 1))->all();
+        $success = (int) $transactions->where('status', 'success')->sum('amount');
+
+        return TableExport::download(
+            $format,
+            'Ledger_Transaksi_DJava_Tour_' . date('Y-m-d_His'),
+            ["D'Java Tour & Travel - Ledger Transaksi", 'Dicetak: ' . now()->format('d/m/Y H:i') . ' WIB', $transactions->count() . ' transaksi sesuai filter'],
+            self::EXPORT_HEADERS,
+            $rows,
+            [9, 10],
+            array_merge(array_fill(0, 9, ''), [(int) $transactions->sum(fn ($t) => $t->booking?->total_price ?? $t->amount), $success], array_fill(0, 5, '')),
+        );
+    }
+
+    private const EXPORT_HEADERS = [
+        'No', 'No. Invoice', 'Waktu Transaksi', 'Kode Booking', 'Nama Tamu', 'Kontak', 'Jenis Layanan',
+        'Paket / Armada', 'Detail / Pax / Rute', 'Nilai Total Tagihan', 'Nominal Terbayar', 'Status',
+        'Metode Pembayaran', 'Channel', 'Tanggal Settlement',
+    ];
+
+    private function exportRow(Transaction $t, int $no): array
+    {
+        $b = $t->booking;
+
+        return [
+            $no,
+            $t->transaction_code,
+            $t->created_at?->format('d/m/Y H:i') ?? '-',
+            $b?->booking_code ?? '-',
+            $b?->customer_name ?? '-',
+            $b?->customer_phone ?? '-',
+            $t->service_type === 'armada' ? 'Rental Armada' : 'Paket Wisata',
+            $t->service_name,
+            $t->service_detail,
+            (int) ($b?->total_price ?? $t->amount),
+            (int) $t->amount,
+            strtoupper($t->status),
+            $t->payment_method,
+            $t->payment_channel ?? 'Online Gateway',
+            $t->paid_at?->format('d/m/Y H:i') ?? '-',
         ];
+    }
 
-        return response()->stream(function () use ($transactions) {
-            $file = fopen('php://output', 'w');
-            fprintf($file, chr(0xEF) . chr(0xBB) . chr(0xBF)); // UTF-8 BOM
+    // ------------------------------------------------------------------
+    // Buku Besar (Ledger) & statistik tahunan / bulanan / mingguan
+    // ------------------------------------------------------------------
 
-            // CSV Header
-            fputcsv($file, [
-                'No. Invoice / Kode Transaksi',
-                'Waktu Transaksi',
-                'Kode Booking',
-                'Nama Tamu',
-                'Kontak Tamu',
-                'Email Tamu',
-                'Jenis Layanan',
-                'Nama Paket / Armada',
-                'Detail / Pax / Rute',
-                'Nilai Total Tagihan (IDR)',
-                'Nominal Terbayar (IDR)',
-                'Status Transaksi',
-                'Metode Pembayaran',
-                'Gateway / Channel',
-                'Tanggal Settlement',
+    public function ledger(Request $request): View
+    {
+        $ctx = $this->ledgerContext($request);
+
+        $entries = $ctx['entries'];
+        $perPage = 25;
+        $page = max(1, (int) $request->query('page', 1));
+        $paged = new \Illuminate\Pagination\LengthAwarePaginator(
+            $entries->forPage($page, $perPage)->values(),
+            $entries->count(),
+            $perPage,
+            $page,
+            ['path' => $request->url(), 'query' => $request->query()]
+        );
+
+        return view('admin.reports.ledger', $ctx + ['paged' => $paged]);
+    }
+
+    public function ledgerExport(Request $request): Response
+    {
+        $ctx = $this->ledgerContext($request);
+        $format = $request->query('format') === 'xlsx' ? 'xlsx' : 'csv';
+
+        $rows = $ctx['entries']->values()->map(fn ($e, $i) => [
+            $i + 1,
+            $e->date->format('d/m/Y H:i'),
+            $e->code,
+            $e->booking_code,
+            $e->customer,
+            $e->service,
+            $e->method,
+            $e->type,
+            $e->debit,
+            $e->credit,
+            $e->balance,
+        ])->all();
+
+        return TableExport::download(
+            $format,
+            'Buku_Besar_' . Str::slug($ctx['scopeLabel']) . '_' . date('Ymd'),
+            ["D'Java Tour & Travel - Buku Besar Keuangan", 'Periode: ' . $ctx['scopeLabel'], 'Dicetak: ' . now()->format('d/m/Y H:i') . ' WIB'],
+            ['No', 'Tanggal', 'No. Invoice / Ref', 'Kode Booking', 'Nama Tamu', 'Layanan', 'Metode', 'Keterangan', 'Debit (Masuk)', 'Kredit (Refund)', 'Saldo'],
+            $rows,
+            [8, 9, 10],
+            ['', '', '', '', '', '', '', 'TOTAL', $ctx['scopeTotals']['omzet'], $ctx['scopeTotals']['refund'], $ctx['scopeTotals']['net']],
+        );
+    }
+
+    /**
+     * Hitung seluruh data buku besar & statistik untuk satu permintaan.
+     */
+    private function ledgerContext(Request $request): array
+    {
+        $now = Carbon::now();
+        $view = $request->query('view') === 'mingguan' ? 'mingguan' : 'bulanan';
+
+        $success = Transaction::with(['booking.package', 'booking.vehicle'])->where('status', 'success')->get()
+            ->each(fn (Transaction $t) => $t->setAttribute('effective_at', $t->paid_at ?? $t->created_at));
+        $refunds = Refund::with('booking.package')->where('status', 'approved')->get()
+            ->each(fn (Refund $r) => $r->setAttribute('effective_at', $r->reviewed_at ?? $r->created_at));
+        $trips = Trip::all();
+
+        $minYear = (int) collect([$success->min('effective_at'), $refunds->min('effective_at'), $now])->filter()->map(fn ($d) => Carbon::parse($d)->year)->min();
+        $years = range($now->year, min($minYear, $now->year));
+
+        $year = (int) $request->query('year', $now->year);
+        if (! in_array($year, $years, true)) {
+            $year = $now->year;
+        }
+        $month = max(1, min(12, (int) $request->query('month', $year === $now->year ? $now->month : 1)));
+
+        // Statistik tahunan (perbandingan antar tahun).
+        $yearly = collect($years)->sortDesc()->values()->map(function (int $y) use ($success, $refunds, $trips) {
+            $from = Carbon::create($y, 1, 1)->startOfDay();
+            $to = Carbon::create($y, 12, 31)->endOfDay();
+
+            return ['label' => (string) $y, 'year' => $y] + $this->summarize($success, $refunds, $trips, $from, $to);
+        });
+        $yearly = $yearly->map(function (array $row) use ($yearly) {
+            $prev = $yearly->firstWhere('year', $row['year'] - 1);
+            $row['growth'] = $prev && $prev['omzet'] > 0 ? round((($row['omzet'] - $prev['omzet']) / $prev['omzet']) * 100, 1) : null;
+
+            return $row;
+        });
+
+        // Statistik bulanan pada tahun terpilih.
+        $monthly = collect(range(1, 12))->map(function (int $m) use ($success, $refunds, $trips, $year) {
+            $from = Carbon::create($year, $m, 1)->startOfDay();
+
+            return ['label' => $from->translatedFormat('F'), 'short' => $from->translatedFormat('M'), 'month' => $m]
+                + $this->summarize($success, $refunds, $trips, $from, $from->copy()->endOfMonth());
+        });
+
+        // Statistik mingguan pada bulan terpilih (Senin-Minggu, dipotong batas bulan).
+        $monthStart = Carbon::create($year, $month, 1)->startOfDay();
+        $monthEnd = $monthStart->copy()->endOfMonth();
+        $weekly = collect();
+        $cursor = $monthStart->copy();
+        $n = 1;
+        while ($cursor->lte($monthEnd)) {
+            $wEnd = $cursor->copy()->endOfWeek(Carbon::SUNDAY)->min($monthEnd)->endOfDay();
+            $weekly->push(['label' => 'Minggu ' . $n, 'short' => 'M' . $n, 'range' => $cursor->format('d M') . ' - ' . $wEnd->format('d M')]
+                + $this->summarize($success, $refunds, $trips, $cursor->copy()->startOfDay(), $wEnd));
+            $cursor = $wEnd->copy()->addDay()->startOfDay();
+            $n++;
+        }
+
+        $series = $view === 'mingguan' ? $weekly : $monthly;
+        $scopeFrom = $view === 'mingguan' ? $monthStart : Carbon::create($year, 1, 1)->startOfDay();
+        $scopeTo = $view === 'mingguan' ? $monthEnd->copy()->endOfDay() : Carbon::create($year, 12, 31)->endOfDay();
+        $scopeLabel = $view === 'mingguan' ? $monthStart->translatedFormat('F Y') : 'Tahun ' . $year;
+
+        // Entri buku besar (urut kronologis + saldo berjalan).
+        $balance = 0;
+        $entries = collect();
+        foreach ($success->filter(fn ($t) => $t->effective_at->between($scopeFrom, $scopeTo)) as $t) {
+            $entries->push((object) [
+                'date' => $t->effective_at,
+                'code' => $t->transaction_code,
+                'booking_code' => $t->booking?->booking_code ?? '-',
+                'customer' => $t->booking?->customer_name ?? 'Pelanggan Umum',
+                'service' => $t->service_name,
+                'method' => $t->payment_channel ?: $t->payment_method,
+                'type' => $this->isDp($t) ? 'Pembayaran DP' : 'Pelunasan / Bayar Penuh',
+                'debit' => (int) $t->amount,
+                'credit' => 0,
             ]);
+        }
+        foreach ($refunds->filter(fn ($r) => $r->effective_at->between($scopeFrom, $scopeTo)) as $r) {
+            $entries->push((object) [
+                'date' => $r->effective_at,
+                'code' => $r->refund_code ?? ('RF-' . $r->id),
+                'booking_code' => $r->booking?->booking_code ?? '-',
+                'customer' => $r->booking?->customer_name ?? 'Pelanggan Umum',
+                'service' => $r->booking?->package?->name ?? 'Refund',
+                'method' => $r->bank_name ?: 'Transfer',
+                'type' => 'Refund disetujui',
+                'debit' => 0,
+                'credit' => (int) $r->amount,
+            ]);
+        }
+        $entries = $entries->sortBy(fn ($e) => $e->date->timestamp)->values()->each(function ($e) use (&$balance) {
+            $balance += $e->debit - $e->credit;
+            $e->balance = $balance;
+        });
 
-            foreach ($transactions as $t) {
-                $b = $t->booking;
-                $serviceType = $t->service_type === 'armada' ? 'Rental Armada' : 'Paket Wisata';
-                $serviceName = $t->service_name;
-                $detail = $t->service_detail;
+        $scopeTotals = $this->summarize($success, $refunds, $trips, $scopeFrom, $scopeTo);
 
-                fputcsv($file, [
-                    $t->transaction_code,
-                    $t->created_at ? $t->created_at->format('Y-m-d H:i:s') : '-',
-                    $b ? $b->booking_code : '-',
-                    $b ? $b->customer_name : '-',
-                    $b ? $b->customer_phone : '-',
-                    $b ? $b->customer_email : '-',
-                    $serviceType,
-                    $serviceName,
-                    $detail,
-                    $b ? $b->total_price : $t->amount,
-                    $t->amount,
-                    strtoupper($t->status),
-                    $t->payment_method,
-                    $t->payment_channel ?? 'Online Gateway',
-                    $t->paid_at ? $t->paid_at->format('Y-m-d H:i:s') : '-',
-                ]);
-            }
+        return compact('view', 'year', 'month', 'years', 'yearly', 'monthly', 'weekly', 'series', 'scopeLabel', 'scopeTotals', 'entries') + [
+            'maxOmzet' => max(1, (int) $series->max('omzet')),
+            'monthName' => $monthStart->translatedFormat('F Y'),
+        ];
+    }
 
-            fclose($file);
-        }, 200, $headers);
+    private function isDp(Transaction $t): bool
+    {
+        return $t->payment_stage === 'dp' || stripos((string) $t->payment_method, 'DP') !== false;
+    }
+
+    /**
+     * Ringkasan statistik pada satu rentang waktu.
+     *
+     * @return array<string, int|float>
+     */
+    private function summarize($success, $refunds, $trips, Carbon $from, Carbon $to): array
+    {
+        $tx = $success->filter(fn ($t) => $t->effective_at->between($from, $to));
+        $rf = $refunds->filter(fn ($r) => $r->effective_at->between($from, $to));
+        $bookings = $tx->pluck('booking')->filter()->unique('id');
+        $omzet = (int) $tx->sum('amount');
+        $dp = (int) $tx->filter(fn ($t) => $this->isDp($t))->sum('amount');
+        $refund = (int) $rf->sum('amount');
+        $tripsIn = $trips->filter(fn ($t) => $t->departure_date && $t->departure_date->between($from, $to) && $t->status !== 'cancelled');
+        $quota = (int) $tripsIn->sum('quota');
+        $booked = (int) $tripsIn->sum('booked_seats');
+
+        return [
+            'omzet' => $omzet,
+            'dp' => $dp,
+            'pelunasan' => max(0, $omzet - $dp),
+            'refund' => $refund,
+            'net' => $omzet - $refund,
+            'trx' => $tx->count(),
+            'bookings' => $bookings->count(),
+            'pax' => (int) $bookings->sum('pax'),
+            'tour' => (int) $tx->filter(fn ($t) => $t->service_type === 'paket')->sum('amount'),
+            'armada' => (int) $tx->filter(fn ($t) => $t->service_type === 'armada')->sum('amount'),
+            'trips' => $tripsIn->count(),
+            'occupancy' => $quota > 0 ? (int) round($booked / $quota * 100) : 0,
+            'avg' => $tx->count() > 0 ? (int) round($omzet / $tx->count()) : 0,
+        ];
     }
 }

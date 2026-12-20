@@ -237,4 +237,45 @@ class AdminManifestCategoriesTest extends TestCase
             ->assertSee('data-time-picker', false)
             ->assertSee('Kembali ke Kalender');
     }
+
+    public function test_ledger_page_statistics_and_exports(): void
+    {
+        $booking = $this->rentalBooking('DJT-RNT-9', 'Hana Ledger');
+        Transaction::create([
+            'transaction_code' => 'INV-LDG-1', 'booking_id' => $booking->id, 'amount' => 2000000,
+            'payment_method' => 'BCA Virtual Account', 'status' => 'success', 'paid_at' => Carbon::now(),
+        ]);
+        $super = User::factory()->create(['role' => 'super_admin']);
+
+        foreach (['bulanan', 'mingguan'] as $view) {
+            $this->actingAs($super)->get('/admin/reports/ledger?view=' . $view)
+                ->assertOk()->assertSee('INV-LDG-1')->assertSee('Buku Besar Keuangan')->assertSee('Rp 2.000.000');
+        }
+
+        $csv = $this->actingAs($super)->get('/admin/reports/ledger/export?format=csv');
+        $csv->assertOk();
+        ob_start(); $csv->sendContent(); $body = ob_get_clean();
+        $this->assertStringContainsString('INV-LDG-1', $body);
+
+        $xlsx = $this->actingAs($super)->get('/admin/reports/ledger/export?format=xlsx');
+        $xlsx->assertOk();
+        $this->assertStringContainsString('spreadsheetml', (string) $xlsx->headers->get('Content-Type'));
+        $zip = new \ZipArchive();
+        $this->assertTrue($zip->open($xlsx->baseResponse->getFile()->getPathname()) === true);
+        $this->assertStringContainsString('INV-LDG-1', $zip->getFromName('xl/worksheets/sheet1.xml'));
+
+        $this->actingAs($super)->get('/admin/reports')->assertOk()
+            ->assertDontSee('Filter Lanjutan')->assertSee(route('admin.reports.ledger'), false);
+    }
+
+    public function test_manifest_export_excel_and_csv(): void
+    {
+        $rental = $this->rentalBooking('DJT-RNT-8', 'Ika Export');
+
+        $x = $this->actingAs($this->admin)->get('/admin/manifest/export?booking_id=' . $rental->id . '&format=xlsx');
+        $x->assertOk();
+        $zip = new \ZipArchive();
+        $this->assertTrue($zip->open($x->baseResponse->getFile()->getPathname()) === true);
+        $this->assertStringContainsString('Ika Export', $zip->getFromName('xl/worksheets/sheet1.xml'));
+    }
 }

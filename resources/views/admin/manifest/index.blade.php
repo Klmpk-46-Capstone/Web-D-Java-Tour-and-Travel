@@ -423,10 +423,24 @@
                         Tambah Penumpang
                     </button>
                     @endif
-                    <a href="{{ route('admin.manifest.export', $isSharing ? ['trip_id' => $selectedTrip->id] : ['booking_id' => $selectedBooking->id]) }}" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 transition hover:border-teal-600/40 hover:text-teal-800">
-                        <svg class="h-4 w-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-                        Ekspor Manifes
-                    </a>
+                    @php $exportQuery = $isSharing ? ['trip_id' => $selectedTrip->id] : ['booking_id' => $selectedBooking->id]; @endphp
+                    <div class="relative" data-menu>
+                        <button type="button" data-menu-toggle aria-haspopup="menu" aria-expanded="false" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 transition hover:border-teal-600/40 hover:text-teal-800 cursor-pointer">
+                            <svg class="h-4 w-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                            Ekspor Manifes
+                            <svg class="h-3.5 w-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                        </button>
+                        <div data-menu-panel role="menu" class="hidden absolute left-0 z-30 mt-1.5 w-56 overflow-hidden rounded-xl border border-slate-200 bg-white p-1 shadow-lg">
+                            <a role="menuitem" href="{{ route('admin.manifest.export', $exportQuery + ['format' => 'xlsx']) }}" class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-bold text-slate-700 transition hover:bg-emerald-50 hover:text-emerald-800">
+                                <span class="grid h-7 w-7 place-items-center rounded-md bg-emerald-100 text-[10px] font-black text-emerald-700">XLS</span>
+                                <span>Excel (.xlsx)<span class="block text-[10px] font-medium text-slate-400">Rapi, siap cetak</span></span>
+                            </a>
+                            <a role="menuitem" href="{{ route('admin.manifest.export', $exportQuery + ['format' => 'csv']) }}" class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-bold text-slate-700 transition hover:bg-slate-50">
+                                <span class="grid h-7 w-7 place-items-center rounded-md bg-slate-100 text-[10px] font-black text-slate-600">CSV</span>
+                                <span>CSV (.csv)<span class="block text-[10px] font-medium text-slate-400">Data mentah</span></span>
+                            </a>
+                        </div>
+                    </div>
                     <button type="button" data-open="modalReminder" class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-700 cursor-pointer">
                         <svg class="h-4 w-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12.031 2c-5.516 0-9.969 4.453-9.969 9.969 0 1.766.469 3.484 1.344 5l-1.406 5.156 5.281-1.391c1.484.813 3.141 1.234 4.75 1.234 5.516 0 9.969-4.453 9.969-9.969s-4.453-9.969-9.969-9.969zm5.813 14.125c-.25.703-1.453 1.344-2 1.422-.531.078-1.203.109-1.938-.125-.453-.141-1.031-.328-1.766-.656-3.094-1.344-5.109-4.469-5.266-4.672-.156-.203-1.25-1.672-1.25-3.188 0-1.516.797-2.266 1.078-2.578.281-.313.609-.391.813-.391.203 0 .406.016.578.016.188 0 .438-.078.688.516.25.609.859 2.094.938 2.25.078.156.125.344.016.547-.109.203-.156.344-.313.531-.156.188-.328.422-.469.563-.156.156-.313.328-.141.641.172.313.781 1.297 1.672 2.094 1.156 1.031 2.125 1.344 2.438 1.5.313.156.484.125.672-.078.188-.203.781-.906.984-1.219.203-.313.422-.266.703-.156.281.109 1.797.844 2.109 1 .313.156.516.234.594.359.078.125.078.734-.172 1.438z"/></svg>
                         Pengingat WA ({{ $reminders->count() }})
@@ -692,6 +706,16 @@
                 return;
             }
             if (modalIds.includes(e.target.id)) closeModal(e.target);
+        });
+        document.addEventListener('click', (e) => {
+            const toggle = e.target.closest('[data-menu-toggle]');
+            document.querySelectorAll('[data-menu]').forEach((m) => {
+                const panel = m.querySelector('[data-menu-panel]');
+                const btn = m.querySelector('[data-menu-toggle]');
+                const open = toggle && m.contains(toggle) && panel.classList.contains('hidden');
+                panel.classList.toggle('hidden', !open);
+                btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+            });
         });
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {

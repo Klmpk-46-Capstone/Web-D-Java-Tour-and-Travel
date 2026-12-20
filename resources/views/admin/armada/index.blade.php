@@ -157,6 +157,14 @@
                             <td class="py-3.5 px-4 text-right whitespace-nowrap">
                                 <div class="inline-flex items-center gap-2">
                                     <a
+                                        href="{{ route('admin.armada.show', $vehicle->id) }}"
+                                        class="grid h-9 w-9 place-items-center rounded-xl border border-slate-200 bg-white text-slate-500 shadow-2xs transition hover:border-teal-600/40 hover:bg-teal-50 hover:text-teal-800"
+                                        title="Lihat daftar plat {{ $vehicle->name }}"
+                                        aria-label="Lihat daftar plat {{ $vehicle->name }}"
+                                    >
+                                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                                    </a>
+                                    <a
                                         href="{{ route('admin.armada.edit', $vehicle->id) }}"
                                         class="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 shadow-2xs transition hover:border-teal-600/40 hover:bg-teal-50 hover:text-teal-800"
                                         title="Edit {{ $vehicle->name }}"
