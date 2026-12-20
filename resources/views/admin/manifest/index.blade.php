@@ -26,7 +26,7 @@
         'category' => $isSharing ? null : $category,
         'trip_id' => $isSharing ? $selectedTrip?->id : null,
         'booking_id' => $isSharing ? null : $selectedBooking?->id,
-        'period' => $isSharing || $period === 'upcoming' ? null : $period,
+        'period' => $isSharing || $period === 'all' ? null : $period,
         'q' => $search ?: null,
     ]);
     $categoryMeta = [
@@ -39,7 +39,9 @@
 @endphp
 
 <style>
+    .print-only { display: none; }
     @media print {
+        .print-only { display: block !important; margin-bottom: 12px; }
         header, aside, .no-print { display: none !important; }
         main { padding: 0 !important; overflow: visible !important; }
         body { background: #fff !important; }
@@ -100,8 +102,45 @@
                     <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
                 </span>
             </form>
+            @else
+            @php
+                $todayStart = now()->startOfDay();
+                $dateOfOpt = fn ($b) => $b->travel_departure_date;
+                $upcomingOrders = $orderOptions->filter(fn ($b) => ! $dateOfOpt($b) || $dateOfOpt($b)->gte($todayStart));
+                $pastOrders = $orderOptions->filter(fn ($b) => $dateOfOpt($b) && $dateOfOpt($b)->lt($todayStart))->sortByDesc(fn ($b) => $dateOfOpt($b));
+                $optLabel = fn ($b) => ($dateOfOpt($b)?->translatedFormat('d M Y') ?? 'Tanpa tanggal') . ' · ' . \Illuminate\Support\Str::limit($b->customer_name . ' — ' . $orderTitle($b), 38) . ' (' . ($b->pax ?: 1) . ' pax)';
+            @endphp
+            <form action="{{ route('admin.manifest.index') }}" method="GET" class="relative w-full sm:w-96">
+                <input type="hidden" name="category" value="{{ $category }}">
+                <label for="order_select" class="sr-only">Pilih order {{ $categoryMeta[$category][0] }}</label>
+                <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-teal-700">
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                </span>
+                <select id="order_select" name="booking_id" onchange="this.form.submit()" @disabled($orderOptions->isEmpty()) class="w-full appearance-none truncate rounded-xl border border-slate-200 bg-white pl-9 pr-9 py-2.5 text-xs font-bold text-slate-800 shadow-2xs transition hover:border-slate-300 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/15 cursor-pointer disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400">
+                    @if ($orderOptions->isEmpty())
+                        <option value="">Belum ada order {{ $categoryMeta[$category][0] }}</option>
+                    @endif
+                    @if ($upcomingOrders->isNotEmpty())
+                        <optgroup label="Akan Datang ({{ $upcomingOrders->count() }})">
+                            @foreach ($upcomingOrders as $ob2)
+                                <option value="{{ $ob2->id }}" @selected($selectedBooking && $selectedBooking->id === $ob2->id)>{{ $optLabel($ob2) }}</option>
+                            @endforeach
+                        </optgroup>
+                    @endif
+                    @if ($pastOrders->isNotEmpty())
+                        <optgroup label="Sudah Lewat ({{ $pastOrders->count() }})">
+                            @foreach ($pastOrders as $ob2)
+                                <option value="{{ $ob2->id }}" @selected($selectedBooking && $selectedBooking->id === $ob2->id)>{{ $optLabel($ob2) }}</option>
+                            @endforeach
+                        </optgroup>
+                    @endif
+                </select>
+                <span class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400">
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                </span>
+            </form>
             @endif
-            <button type="button" onclick="window.print()" class="inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-teal-700 px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-teal-800 cursor-pointer">
+            <button type="button" onclick="window.print()" @disabled(! $hasContext) class="disabled:cursor-not-allowed disabled:bg-slate-300 disabled:shadow-none inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-teal-700 px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-teal-800 cursor-pointer">
                 <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4H7v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
                 Cetak Lembar Sopir
             </button>
@@ -133,7 +172,7 @@
                 </div>
                 <form action="{{ route('admin.manifest.index') }}" method="GET" class="flex flex-1 items-center gap-2 xl:max-w-xl">
                     <input type="hidden" name="category" value="{{ $category }}">
-                    @if ($period !== 'upcoming')<input type="hidden" name="period" value="{{ $period }}">@endif
+                    @if ($period !== 'all')<input type="hidden" name="period" value="{{ $period }}">@endif
                     <div class="relative flex-1">
                         <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
                             <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
@@ -147,15 +186,15 @@
 
             <div class="flex flex-wrap items-center gap-1.5 border-b border-slate-100 px-4 py-2.5">
                 <span class="mr-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Periode</span>
-                @foreach (['upcoming' => 'Akan Datang', 'past' => 'Sudah Lewat', 'all' => 'Semua'] as $pKey => $pLabel)
-                    <a href="{{ route('admin.manifest.index', array_filter(['category' => $category, 'period' => $pKey === 'upcoming' ? null : $pKey, 'q' => $search ?: null])) }}"
+                @foreach (['all' => 'Semua', 'upcoming' => 'Akan Datang', 'past' => 'Sudah Lewat'] as $pKey => $pLabel)
+                    <a href="{{ route('admin.manifest.index', array_filter(['category' => $category, 'period' => $pKey === 'all' ? null : $pKey, 'q' => $search ?: null])) }}"
                        class="rounded-full px-3 py-1 text-[11px] font-bold transition {{ $period === $pKey ? 'bg-teal-700 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200' }}">{{ $pLabel }}</a>
                 @endforeach
             </div>
 
             @if ($orders->isEmpty())
                 <div class="p-10 text-center text-sm text-slate-400">
-                    @if ($search || $period !== 'upcoming')
+                    @if ($search || $period !== 'all')
                         Tidak ada order yang cocok. <a href="{{ route('admin.manifest.index', ['category' => $category]) }}" class="font-bold text-teal-700 hover:underline">Reset pencarian</a>
                     @else
                         Belum ada order {{ $categoryMeta[$category][0] }} yang masuk.
@@ -169,7 +208,7 @@
                             $isActive = $selectedBooking && $selectedBooking->id === $o->id;
                         @endphp
                         <li>
-                            <a href="{{ route('admin.manifest.index', array_filter(['category' => $category, 'booking_id' => $o->id, 'period' => $period === 'upcoming' ? null : $period, 'q' => $search ?: null, 'page' => $orders->currentPage() > 1 ? $orders->currentPage() : null])) }}"
+                            <a href="{{ route('admin.manifest.index', array_filter(['category' => $category, 'booking_id' => $o->id, 'period' => $period === 'all' ? null : $period, 'q' => $search ?: null, 'page' => $orders->currentPage() > 1 ? $orders->currentPage() : null])) }}"
                                @if ($isActive) aria-current="true" @endif
                                class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 px-4 py-3 transition {{ $isActive ? 'bg-teal-50/70 ring-1 ring-inset ring-teal-600/25' : 'hover:bg-slate-50' }}">
                                 <div class="min-w-0 flex-1 basis-56">
@@ -195,6 +234,24 @@
                 @endif
             @endif
         </section>
+    @endif
+
+    @if ($hasContext)
+        @php
+            $pBooking = $selectedBooking;
+            $pTitle = $isSharing ? ($selectedTrip->package->name ?? $selectedTrip->batch_name) : $orderTitle($pBooking);
+            $pDate = $isSharing ? $selectedTrip->departure_date->translatedFormat('d F Y') : ($pBooking->travel_departure_date?->translatedFormat('d F Y') ?? '-');
+            $pVehicle = $isSharing ? ($selectedTrip->vehicle->name ?? '-') : ($pBooking->vehicle?->name ?? $pBooking->selected_armada ?? '-');
+            $pPlate = $isSharing ? ($selectedTrip->vehicleUnit?->plate_number ?? '-') : ($pBooking->assigned_vehicle_unit?->plate_number ?? '-');
+            $pDriver = $isSharing ? ($selectedTrip->driver_name ?: '-') : ($pBooking->driver_name ?: '-');
+            $pPoint = $isSharing ? ($selectedTrip->meeting_point ?: '-') : ($pBooking->pickup_location ?: '-');
+        @endphp
+        <div class="print-only border-b-2 border-slate-800 pb-3 text-xs text-slate-800">
+            <p class="text-base font-extrabold">Lembar Sopir — {{ $categoryMeta[$category][0] }}</p>
+            <p class="font-bold">{{ $pTitle }}@unless ($isSharing) · #{{ $pBooking->booking_code }} · {{ $pBooking->customer_name }}@endunless</p>
+            <p>Tanggal: {{ $pDate }} · Armada: {{ $pVehicle }} ({{ $pPlate }}) · Sopir: {{ $pDriver }} · Titik kumpul: {{ $pPoint }}</p>
+            <p class="text-[10px] text-slate-500">Dicetak {{ now()->translatedFormat('d F Y H:i') }} WIB</p>
+        </div>
     @endif
 
     @if (! $hasContext)
@@ -482,7 +539,7 @@
                                             @csrf
                                             <input type="hidden" name="action" value="{{ $p->is_checked_in ? 'out' : 'in' }}">
                                             @unless ($isSharing)<input type="hidden" name="category" value="{{ $category }}">@endunless
-                                            @if ($period !== 'upcoming')<input type="hidden" name="period" value="{{ $period }}">@endif
+                                            @if ($period !== 'all')<input type="hidden" name="period" value="{{ $period }}">@endif
                                             @if ($filter !== 'all')<input type="hidden" name="filter" value="{{ $filter }}">@endif
                                             @if ($search)<input type="hidden" name="q" value="{{ $search }}">@endif
                                             @if ($p->is_checked_in)

@@ -108,7 +108,7 @@ class AdminManifestCategoriesTest extends TestCase
         $this->actingAs($this->admin)->get('/admin/manifest?category=private&q=Citra')
             ->assertOk()
             ->assertSee('Citra Eksklusif')
-            ->assertDontSee('Andi Private');
+            ->assertSee('1 order ·');
 
         $this->actingAs($this->admin)->get('/admin/manifest?category=private&booking_id=' . $second->id)
             ->assertOk()
@@ -181,5 +181,18 @@ class AdminManifestCategoriesTest extends TestCase
             ->assertDontSee('Rp 600.000')
             ->assertDontSee('04j 12m')
             ->assertDontSee('Match (100%)');
+    }
+
+    public function test_past_rental_order_is_visible_in_dropdown_and_list(): void
+    {
+        $past = $this->rentalBooking('DJT-RNT-OLD', 'Gita Lampau');
+        $past->update(['rental_date' => Carbon::now()->subDays(20)]);
+
+        $this->actingAs($this->admin)->get('/admin/manifest?category=armada')
+            ->assertOk()
+            ->assertSee('Sudah Lewat (1)')
+            ->assertSee('Gita Lampau')
+            ->assertSee('DJT-RNT-OLD')
+            ->assertSee('Lembar Sopir');
     }
 }

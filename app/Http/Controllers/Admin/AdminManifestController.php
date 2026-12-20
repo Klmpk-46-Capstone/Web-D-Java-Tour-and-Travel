@@ -37,9 +37,9 @@ class AdminManifestController extends Controller
 
         $filter = (string) $request->query('filter', 'all');
         $search = trim((string) $request->query('q', ''));
-        $period = (string) $request->query('period', 'upcoming');
+        $period = (string) $request->query('period', 'all');
         if (! in_array($period, ['upcoming', 'past', 'all'], true)) {
-            $period = 'upcoming';
+            $period = 'all';
         }
 
         $trips = Trip::with(['package', 'vehicle', 'vehicleUnit'])
@@ -52,6 +52,7 @@ class AdminManifestController extends Controller
         $selectedTrip = null;
         $selectedBooking = null;
         $orders = null;
+        $orderOptions = collect();
         $all = collect();
 
         if ($category === 'sharing') {
@@ -64,7 +65,13 @@ class AdminManifestController extends Controller
                 ->paginate(8)
                 ->withQueryString();
 
-            $selectedBooking = $this->resolveOrder($request, $category, $orders);
+            $orderOptions = $this->categoryBookings($category)
+                ->with(['package', 'vehicle'])
+                ->orderBy($category === 'private' ? 'private_departure_date' : 'rental_date')
+                ->orderBy('id')
+                ->get();
+
+            $selectedBooking = $this->resolveOrder($request, $category, $orders, $orderOptions);
             if ($selectedBooking) {
                 $all = collect([$selectedBooking]);
             }
@@ -116,7 +123,7 @@ class AdminManifestController extends Controller
             ->values();
 
         return view('admin.manifest.index', compact(
-            'trips', 'selectedTrip', 'selectedBooking', 'orders', 'category', 'categoryCounts',
+            'trips', 'selectedTrip', 'selectedBooking', 'orders', 'orderOptions', 'category', 'categoryCounts',
             'period', 'passengers', 'summary', 'filter', 'search', 'reminders'
         ));
     }
@@ -184,16 +191,28 @@ class AdminManifestController extends Controller
             : $query->orderBy($dateColumn)->orderBy('id');
     }
 
-    private function resolveOrder(Request $request, string $category, $orders): ?Booking
+    private function resolveOrder(Request $request, string $category, $orders, $options): ?Booking
     {
         $id = $request->integer('booking_id');
         $pageHit = $id ? $orders->getCollection()->firstWhere('id', $id) : null;
 
         $booking = $pageHit
             ?? ($id ? $this->categoryBookings($category)->find($id) : null)
+            ?? $this->defaultOrder($options)
             ?? $orders->getCollection()->first();
 
         return $booking?->loadMissing(['package', 'vehicle', 'vehicleUnit', 'transactions', 'user']);
+    }
+
+    /**
+     * Order default: yang terdekat dari hari ini, atau yang terbaru bila semuanya sudah lewat.
+     */
+    private function defaultOrder($options): ?Booking
+    {
+        $today = now()->startOfDay();
+
+        return $options->first(fn (Booking $b) => ! $b->travel_departure_date || $b->travel_departure_date->gte($today))
+            ?? $options->last();
     }
 
     /**
