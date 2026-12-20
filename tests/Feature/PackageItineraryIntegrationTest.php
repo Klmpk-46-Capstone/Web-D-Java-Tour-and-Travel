@@ -213,6 +213,7 @@ class PackageItineraryIntegrationTest extends TestCase
         // 1. Mismatch date range (e.g. 5 days instead of 3 days) triggers validation error
         $wrongRetDate = Carbon::now()->addDays(9)->format('Y-m-d'); // 5 days range
         $failResponse = $this->actingAs($this->superAdmin)->post(route('admin.trips.store'), [
+            'departure_time' => '07:00',
             'package_id' => $package3D->id,
             'batch_name' => 'Batch Test Mismatch',
             'departure_date' => $depDate,
@@ -225,6 +226,7 @@ class PackageItineraryIntegrationTest extends TestCase
         // 2. Correct date range (exactly 3 days: day 5 to day 7) succeeds
         $correctRetDate = Carbon::now()->addDays(7)->format('Y-m-d'); // 3 days range
         $successResponse = $this->actingAs($this->superAdmin)->post(route('admin.trips.store'), [
+            'departure_time' => '07:00',
             'package_id' => $package3D->id,
             'batch_name' => 'Batch Test Durasi Cocok',
             'departure_date' => $depDate,
@@ -240,6 +242,7 @@ class PackageItineraryIntegrationTest extends TestCase
 
         // 3. Omitting return_date automatically binds to departure_date + (duration - 1)
         $autoDateTrip = $this->actingAs($this->superAdmin)->post(route('admin.trips.store'), [
+            'departure_time' => '07:00',
             'package_id' => $package3D->id,
             'batch_name' => 'Batch Auto Return Date',
             'departure_date' => $depDate,

@@ -205,6 +205,7 @@ class AdminManifestCategoriesTest extends TestCase
             ->assertSee('id="modalQuickTrip"', false);
 
         $this->actingAs($super)->post('/admin/trips', [
+            'departure_time' => '07:00',
             'package_id' => $this->package->id,
             'batch_name' => 'Batch Modal',
             'departure_date' => Carbon::now()->addDays(14)->toDateString(),
@@ -212,5 +213,28 @@ class AdminManifestCategoriesTest extends TestCase
         ])->assertRedirect();
 
         $this->assertDatabaseHas('trips', ['batch_name' => 'Batch Modal', 'quota' => 12]);
+    }
+
+    public function test_trip_detail_page_and_required_departure_time(): void
+    {
+        $super = User::factory()->create(['role' => 'super_admin']);
+        $payload = [
+            'package_id' => $this->package->id,
+            'batch_name' => 'Batch Detail',
+            'departure_date' => Carbon::now()->addDays(20)->toDateString(),
+            'quota' => 10,
+        ];
+
+        $this->actingAs($super)->post('/admin/trips', $payload)->assertSessionHasErrors('departure_time');
+        $this->actingAs($super)->post('/admin/trips', $payload + ['departure_time' => '09:30'])->assertSessionHasNoErrors();
+
+        $trip = \App\Models\Trip::where('batch_name', 'Batch Detail')->firstOrFail();
+        $this->assertSame('09:30', $trip->departure_time);
+
+        $this->actingAs($super)->get(route('admin.trips.show', $trip))
+            ->assertOk()
+            ->assertSee('Batch Detail')
+            ->assertSee('data-time-picker', false)
+            ->assertSee('Kembali ke Kalender');
     }
 }

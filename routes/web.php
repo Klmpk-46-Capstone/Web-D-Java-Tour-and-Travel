@@ -400,6 +400,8 @@ Route::middleware(['auth', 'admin', 'setlocale:id'])->prefix('admin')->name('adm
     Route::post('/trips/sync', [AdminTripController::class, 'sync'])->name('trips.sync');
     Route::post('/trips/quick-add-batch', [AdminTripController::class, 'quickAddBatch'])->name('trips.quick-add-batch');
     Route::put('/trips/private/{booking}', [AdminTripController::class, 'updatePrivateSchedule'])->name('trips.private.update');
+    Route::get('/trips/private/{booking}', [AdminTripController::class, 'showPrivate'])->whereNumber('booking')->name('trips.private.show');
+    Route::get('/trips/{trip}', [AdminTripController::class, 'show'])->whereNumber('trip')->name('trips.show');
     Route::put('/trips/{trip}', [AdminTripController::class, 'update'])->name('trips.update');
     Route::delete('/trips/{trip}', [AdminTripController::class, 'destroy'])->name('trips.destroy');
 

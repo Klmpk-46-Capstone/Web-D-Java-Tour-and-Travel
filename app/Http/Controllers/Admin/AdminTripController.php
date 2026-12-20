@@ -28,8 +28,17 @@ class AdminTripController extends Controller
     {
     }
 
-    public function index(Request $request): View
+    public function index(Request $request): View|RedirectResponse
     {
+        // Tautan lama (?trip_id= / ?private_booking_id=) diarahkan ke halaman detail tersendiri.
+        if ($request->filled('private_booking_id')
+            && Booking::where('trip_type', 'private')->whereKey($request->query('private_booking_id'))->exists()) {
+            return redirect()->route('admin.trips.private.show', $request->query('private_booking_id'));
+        }
+        if ($request->filled('trip_id') && Trip::whereKey($request->query('trip_id'))->exists()) {
+            return redirect()->route('admin.trips.show', $request->query('trip_id'));
+        }
+
         $packageId = $request->integer('package_id') ?: null;
 
         $selectedPrivateBooking = $request->filled('private_booking_id')
@@ -153,6 +162,51 @@ class AdminTripController extends Controller
         ]);
     }
 
+    public function show(Trip $trip): View
+    {
+        $trip->load(['package', 'vehicle', 'vehicleUnit']);
+        $bookings = $trip->bookings()
+            ->whereIn('booking_status', Booking::SEAT_HOLDING_STATUSES)
+            ->with('transactions')
+            ->orderBy('id')
+            ->get();
+
+        return view('admin.trips.show', $this->detailData() + [
+            'selectedTrip' => $trip,
+            'selectedPrivateBooking' => null,
+            'selectedPrice' => (int) ($trip->package?->price ?? 0),
+            'selectedTotal' => (int) ($trip->package?->price ?? 0) * (int) $trip->booked_seats,
+            'tripBookings' => $bookings,
+        ]);
+    }
+
+    public function showPrivate(Booking $booking): View
+    {
+        abort_unless($booking->trip_type === 'private', 404);
+        $booking->load(['package', 'user', 'transactions', 'scheduleReviewer']);
+
+        return view('admin.trips.show', $this->detailData() + [
+            'selectedTrip' => null,
+            'selectedPrivateBooking' => $booking,
+            'selectedPrice' => 0,
+            'selectedTotal' => 0,
+            'tripBookings' => collect(),
+        ]);
+    }
+
+    private function detailData(): array
+    {
+        return [
+            'packages' => Package::where('is_active', true)->orderBy('name')->get(),
+            'vehicles' => Vehicle::where('is_active', true)->orderBy('name')->get(),
+            'vehicleUnits' => VehicleUnit::query()->with('vehicle')
+                ->where('status', VehicleUnit::STATUS_ACTIVE)
+                ->orderBy('vehicle_id')->orderBy('plate_number')->get(),
+            'statusLabels' => Trip::STATUS_LABELS,
+            'privateScheduleLabels' => Booking::PRIVATE_SCHEDULE_STATUS_LABELS,
+        ];
+    }
+
     public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate([
@@ -165,7 +219,10 @@ class AdminTripController extends Controller
             'vehicle_unit_id' => ['nullable', 'integer', 'exists:vehicle_units,id'],
             'driver_name' => ['nullable', 'string', 'max:120'],
             'meeting_point' => ['nullable', 'string', 'max:200'],
-            'departure_time' => ['nullable', 'date_format:H:i'],
+            'departure_time' => ['required', 'date_format:H:i'],
+        ], [
+            'departure_time.required' => 'Jam keberangkatan wajib dipilih.',
+            'departure_time.date_format' => 'Format jam keberangkatan tidak valid.',
         ]);
 
         $this->validateAndBindTripDuration($validated);
@@ -203,7 +260,7 @@ class AdminTripController extends Controller
             'vehicle_unit_id' => ['nullable', 'integer', 'exists:vehicle_units,id'],
             'driver_name' => ['nullable', 'string', 'max:120'],
             'meeting_point' => ['nullable', 'string', 'max:200'],
-            'departure_time' => ['nullable', 'date_format:H:i'],
+            'departure_time' => ['required', 'date_format:H:i'],
         ]);
 
         $this->validateAndBindTripDuration($validated);

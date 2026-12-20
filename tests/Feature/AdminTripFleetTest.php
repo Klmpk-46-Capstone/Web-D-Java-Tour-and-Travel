@@ -70,6 +70,7 @@ class AdminTripFleetTest extends TestCase
         $return = Carbon::today()->addDays(12)->format('Y-m-d');
 
         $this->actingAs($this->admin)->post(route('admin.trips.store'), [
+            'departure_time' => '07:00',
             'package_id' => $this->package->id,
             'batch_name' => 'Batch Auto Allocate 1',
             'departure_date' => $departure,
@@ -84,6 +85,7 @@ class AdminTripFleetTest extends TestCase
         );
 
         $this->actingAs($this->admin)->post(route('admin.trips.store'), [
+            'departure_time' => '07:00',
             'package_id' => $this->package->id,
             'batch_name' => 'Batch Auto Allocate 2',
             'departure_date' => $departure,
@@ -98,6 +100,7 @@ class AdminTripFleetTest extends TestCase
         );
 
         $response = $this->actingAs($this->admin)->post(route('admin.trips.store'), [
+            'departure_time' => '07:00',
             'package_id' => $this->package->id,
             'batch_name' => 'Batch Auto Allocate 3',
             'departure_date' => $departure,
@@ -167,6 +170,7 @@ class AdminTripFleetTest extends TestCase
         ]);
 
         $response = $this->actingAs($this->admin)->post(route('admin.trips.store'), [
+            'departure_time' => '07:00',
             'package_id' => $this->package->id,
             'batch_name' => 'Batch Tanpa Unit',
             'departure_date' => Carbon::today()->addDays(30)->format('Y-m-d'),
@@ -229,6 +233,7 @@ class AdminTripFleetTest extends TestCase
         ]);
 
         $response = $this->actingAs($this->admin)->put(route('admin.trips.update', $trip), [
+            'departure_time' => '07:00',
             'package_id' => $this->package->id,
             'batch_name' => 'Batch Revalidate',
             'departure_date' => Carbon::today()->addDays(50)->format('Y-m-d'),

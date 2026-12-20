@@ -166,6 +166,7 @@ class AdminThreeFeaturesTest extends TestCase
 
         // 3. Validation: Quota exceeds vehicle seats (14 seats, request 20)
         $invalidQuotaResponse = $this->actingAs($this->superAdmin)->post('/admin/trips', [
+            'departure_time' => '07:00',
             'package_id' => $this->package->id,
             'batch_name' => 'Batch Over Quota',
             'departure_date' => Carbon::now()->addDays(20)->format('Y-m-d'),
@@ -178,6 +179,7 @@ class AdminThreeFeaturesTest extends TestCase
 
         // 4. Overlap Conflict: Same vehicle overlapping date
         $conflictVehicleResponse = $this->actingAs($this->superAdmin)->post('/admin/trips', [
+            'departure_time' => '07:00',
             'package_id' => $this->package->id,
             'batch_name' => 'Batch Bentrok Armada',
             'departure_date' => $depDate, // overlaps with first trip
@@ -198,6 +200,7 @@ class AdminThreeFeaturesTest extends TestCase
         ]);
 
         $conflictDriverResponse = $this->actingAs($this->superAdmin)->post('/admin/trips', [
+            'departure_time' => '07:00',
             'package_id' => $this->package->id,
             'batch_name' => 'Batch Bentrok Driver',
             'departure_date' => $depDate, // overlaps with first trip

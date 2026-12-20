@@ -89,18 +89,22 @@ class AdminPrivateTripScheduleTest extends TestCase
             'private_schedule_status' => Booking::PRIVATE_SCHEDULE_PENDING,
         ]);
 
-        $response = $this->actingAs($this->superAdmin)->get(route('admin.trips.index', [
-            'month' => $depDate->format('Y-m'),
-            'private_booking_id' => $privateBooking->id,
-            'tab' => 'detail',
-        ]));
+        $calendar = $this->actingAs($this->superAdmin)->get(route('admin.trips.index', ['month' => $depDate->format('Y-m')]));
+        $calendar->assertOk();
+        $calendar->assertSee(route('admin.trips.private.show', $privateBooking), false);
+
+        $this->actingAs($this->superAdmin)
+            ->get(route('admin.trips.index', ['private_booking_id' => $privateBooking->id]))
+            ->assertRedirect(route('admin.trips.private.show', $privateBooking));
+
+        $response = $this->actingAs($this->superAdmin)->get(route('admin.trips.private.show', $privateBooking));
 
         $response->assertStatus(200);
-        $response->assertSee('Sharing Trip');
+        $calendar->assertSee('Sharing Trip');
         $response->assertSee('Private Trip');
         $response->assertSee('DJV-PRIV-001');
         $response->assertSee('Budi Santoso');
-        $response->assertSee($sharingTrip->batch_name);
+        $calendar->assertSee($sharingTrip->batch_name);
         $response->assertSee('Belum ACC / Perlu Diskusi Jadwal');
         $response->assertSee('https://wa.me/6281234567890', false);
     }
