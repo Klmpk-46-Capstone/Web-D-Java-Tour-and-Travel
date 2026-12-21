@@ -2,6 +2,14 @@
                     @php
                         $pb = $selectedPrivateBooking;
                         $pStatus = $pb->private_schedule_status ?: \App\Models\Booking::PRIVATE_SCHEDULE_PENDING;
+                        $isScheduleApproved = $pb->isPrivateScheduleApproved();
+                        $effectiveStatus = $isScheduleApproved
+                            ? \App\Models\Booking::PRIVATE_SCHEDULE_APPROVED
+                            : old('private_schedule_status', $pStatus);
+                        $todayWib = now('Asia/Jakarta')->toDateString();
+                        $selectedDepValue = old('private_departure_date', $pb->private_departure_date?->format('Y-m-d'));
+                        $selectedRetValue = old('private_return_date', ($pb->private_return_date ?? $pb->private_departure_date)?->format('Y-m-d'));
+                        $returnMinDate = ($selectedDepValue && $selectedDepValue > $todayWib) ? $selectedDepValue : $todayWib;
                         $waUrl = $pb->whatsappDiscussionUrl();
                     @endphp
 
@@ -68,9 +76,9 @@
                         <div>
                             <label class="{{ $labelCls }}">Status Persetujuan Jadwal (ACC / Diskusi)</label>
                             <div class="grid grid-cols-1 gap-2">
-                                <label class="flex items-start gap-2.5 rounded-xl border p-3 cursor-pointer transition {{ old('private_schedule_status', $pStatus) === \App\Models\Booking::PRIVATE_SCHEDULE_APPROVED ? 'border-emerald-500 bg-emerald-50/70' : 'border-slate-200 hover:bg-slate-50' }}">
+                                <label class="flex items-start gap-2.5 rounded-xl border p-3 cursor-pointer transition {{ $effectiveStatus === \App\Models\Booking::PRIVATE_SCHEDULE_APPROVED ? 'border-emerald-500 bg-emerald-50/70' : 'border-slate-200 hover:bg-slate-50' }}">
                                     <input type="radio" name="private_schedule_status" value="{{ \App\Models\Booking::PRIVATE_SCHEDULE_APPROVED }}"
-                                           @checked(old('private_schedule_status', $pStatus) === \App\Models\Booking::PRIVATE_SCHEDULE_APPROVED)
+                                           @checked($effectiveStatus === \App\Models\Booking::PRIVATE_SCHEDULE_APPROVED)
                                            class="mt-0.5 h-4 w-4 text-emerald-600 focus:ring-emerald-600">
                                     <div>
                                         <p class="text-xs font-extrabold text-slate-900">ACC (Jadwal Disetujui)</p>
@@ -78,30 +86,49 @@
                                     </div>
                                 </label>
 
-                                <label class="flex items-start gap-2.5 rounded-xl border p-3 cursor-pointer transition {{ old('private_schedule_status', $pStatus) === \App\Models\Booking::PRIVATE_SCHEDULE_PENDING ? 'border-amber-500 bg-amber-50/70' : 'border-slate-200 hover:bg-slate-50' }}">
+                                <label class="flex items-start gap-2.5 rounded-xl border p-3 transition {{ $isScheduleApproved ? 'border-slate-200 bg-slate-100/80 opacity-60 cursor-not-allowed select-none' : ($effectiveStatus === \App\Models\Booking::PRIVATE_SCHEDULE_PENDING ? 'border-amber-500 bg-amber-50/70 cursor-pointer' : 'border-slate-200 hover:bg-slate-50 cursor-pointer') }}">
                                     <input type="radio" name="private_schedule_status" value="{{ \App\Models\Booking::PRIVATE_SCHEDULE_PENDING }}"
-                                           @checked(old('private_schedule_status', $pStatus) === \App\Models\Booking::PRIVATE_SCHEDULE_PENDING)
-                                           class="mt-0.5 h-4 w-4 text-amber-600 focus:ring-amber-600">
+                                           @checked(! $isScheduleApproved && $effectiveStatus === \App\Models\Booking::PRIVATE_SCHEDULE_PENDING)
+                                           @disabled($isScheduleApproved)
+                                           class="mt-0.5 h-4 w-4 text-amber-600 focus:ring-amber-600 disabled:cursor-not-allowed">
                                     <div>
                                         <p class="text-xs font-extrabold text-slate-900">Belum ACC / Perlu Diskusi Jadwal</p>
                                         <p class="text-[11px] text-slate-500">Bukan penolakan pesanan. Tandai jika waktu trip perlu didiskusikan atau dijadwalkan ulang bersama customer.</p>
                                     </div>
                                 </label>
                             </div>
+                            @if ($isScheduleApproved)
+                                <p class="mt-1.5 text-[11px] font-semibold text-emerald-700">
+                                    Jadwal sudah di-ACC dan terkunci permanen sehingga tidak dapat dikembalikan ke status Belum ACC.
+                                </p>
+                            @endif
+                            @error('private_schedule_status')
+                                <p class="mt-1 text-[11px] font-semibold text-rose-600">{{ $message }}</p>
+                            @enderror
                         </div>
 
                         <div class="grid grid-cols-2 gap-3">
                             <div>
-                                <label class="{{ $labelCls }}">Tanggal Berangkat</label>
-                                <input type="date" name="private_departure_date"
-                                       value="{{ old('private_departure_date', $pb->private_departure_date?->format('Y-m-d')) }}"
+                                <label for="p_dep" class="{{ $labelCls }}">Tanggal Berangkat</label>
+                                <input id="p_dep" type="date" name="private_departure_date"
+                                       value="{{ $selectedDepValue }}"
+                                       min="{{ $todayWib }}"
+                                       data-today="{{ $todayWib }}"
                                        required class="{{ $inputCls }}">
+                                @error('private_departure_date')
+                                    <p class="mt-1 text-[11px] font-semibold text-rose-600">{{ $message }}</p>
+                                @enderror
                             </div>
                             <div>
-                                <label class="{{ $labelCls }}">Tanggal Kembali</label>
-                                <input type="date" name="private_return_date"
-                                       value="{{ old('private_return_date', ($pb->private_return_date ?? $pb->private_departure_date)?->format('Y-m-d')) }}"
+                                <label for="p_ret" class="{{ $labelCls }}">Tanggal Kembali</label>
+                                <input id="p_ret" type="date" name="private_return_date"
+                                       value="{{ $selectedRetValue }}"
+                                       min="{{ $returnMinDate }}"
+                                       data-today="{{ $todayWib }}"
                                        required class="{{ $inputCls }}">
+                                @error('private_return_date')
+                                    <p class="mt-1 text-[11px] font-semibold text-rose-600">{{ $message }}</p>
+                                @enderror
                             </div>
                         </div>
                         <p class="-mt-2 text-[10px] text-slate-400">
@@ -133,7 +160,7 @@
                         <div>
                             <label for="p_vehicle_unit" class="{{ $labelCls }}">Plat Unit <span class="font-normal text-slate-400">(opsional)</span></label>
                             <select id="p_vehicle_unit" name="vehicle_unit_id" class="{{ $inputCls }}">
-                                <option value="">Otomatis pilih unit bebas</option>
+                                <option value="">Belum ditentukan</option>
                                 @foreach ($vehicleUnits as $unit)
                                     <option
                                         value="{{ $unit->id }}"
@@ -143,7 +170,7 @@
                                 @endforeach
                             </select>
                             <p class="mt-1 text-[10px] text-slate-400">
-                                Kosongkan agar sistem memilih unit bebas secara otomatis. Pilih plat hanya jika ingin override.
+                                Biarkan kosong jika unit belum ditentukan. Admin dapat memilih armada dan plat kapan saja.
                             </p>
                             @error('vehicle_unit_id')
                                 <p class="mt-1 text-[11px] font-semibold text-rose-600">{{ $message }}</p>

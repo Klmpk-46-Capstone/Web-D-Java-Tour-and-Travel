@@ -1,6 +1,10 @@
 @php
     $isEnglish = app()->getLocale() === 'en';
     $isHomeOverlay = request()->routeIs('home', 'en.home');
+    $navUser = auth()->user();
+    $navPhotoUrl = ($navUser?->profile_photo_path && \Illuminate\Support\Facades\Storage::disk('public')->exists($navUser->profile_photo_path))
+        ? asset('storage/' . ltrim($navUser->profile_photo_path, '/'))
+        : null;
 @endphp
 
 <header
@@ -113,10 +117,18 @@
                             class="flex w-full items-center justify-between rounded-xl bg-teal-700 px-4 py-3 text-sm font-semibold text-white"
                         >
                             <span class="flex items-center gap-2">
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                                    <circle cx="12" cy="8" r="4"/>
-                                    <path d="M5 21v-2a7 7 0 0 1 14 0v2"/>
-                                </svg>
+                                @if ($navPhotoUrl)
+                                    <img
+                                        src="{{ $navPhotoUrl }}"
+                                        alt="{{ $navUser->name }}"
+                                        class="h-6 w-6 shrink-0 rounded-full border border-white/50 object-cover"
+                                    >
+                                @else
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                        <circle cx="12" cy="8" r="4"/>
+                                        <path d="M5 21v-2a7 7 0 0 1 14 0v2"/>
+                                    </svg>
+                                @endif
                                 {{ $isEnglish ? 'Profile' : 'Profil' }}
                             </span>
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -314,10 +326,18 @@
                             aria-controls="profileMenuDesktop"
                             class="inline-flex items-center gap-2 whitespace-nowrap rounded-full bg-teal-700 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-teal-800"
                         >
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                                <circle cx="12" cy="8" r="4"/>
-                                <path d="M5 21v-2a7 7 0 0 1 14 0v2"/>
-                            </svg>
+                            @if ($navPhotoUrl)
+                                <img
+                                    src="{{ $navPhotoUrl }}"
+                                    alt="{{ $navUser->name }}"
+                                    class="h-6 w-6 shrink-0 rounded-full border border-white/50 object-cover"
+                                >
+                            @else
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                    <circle cx="12" cy="8" r="4"/>
+                                    <path d="M5 21v-2a7 7 0 0 1 14 0v2"/>
+                                </svg>
+                            @endif
                             {{ $isEnglish ? 'Profile' : 'Profil' }}
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                                 <path d="m6 9 6 6 6-6"/>

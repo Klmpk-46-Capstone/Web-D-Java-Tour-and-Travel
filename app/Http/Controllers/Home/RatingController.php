@@ -102,6 +102,29 @@ class RatingController extends Controller
     }
 
     /**
+     * Menolak akses halaman maupun pengiriman ulasan sebelum perjalanan selesai.
+     */
+    private function redirectIfTravelNotEnded(
+        Booking $booking,
+        string $bookingCode
+    ): ?RedirectResponse {
+        if ($booking->hasTravelEnded()) {
+            return null;
+        }
+
+        return redirect()
+            ->to(localized_route('customer.bookings.detail', [
+                'bookingCode' => $bookingCode,
+            ]))
+            ->with(
+                'warning',
+                app()->getLocale() === 'en'
+                    ? 'You cannot submit a review yet because your trip has not finished.'
+                    : 'Anda belum dapat memberikan ulasan karena perjalanan belum selesai.'
+            );
+    }
+
+    /**
      * Menampilkan formulir rating.
      */
     public function create(
@@ -111,6 +134,10 @@ class RatingController extends Controller
         $booking = $this->findOwnedBooking($request, $bookingCode);
 
         $this->ensureEligibleBooking($booking);
+
+        if ($blockedRedirect = $this->redirectIfTravelNotEnded($booking, $bookingCode)) {
+            return $blockedRedirect;
+        }
 
         $existingReview = Review::query()
             ->where('booking_id', $booking->id)
@@ -143,6 +170,14 @@ class RatingController extends Controller
         Request $request,
         string $bookingCode
     ): RedirectResponse {
+        $booking = $this->findOwnedBooking($request, $bookingCode);
+
+        $this->ensureEligibleBooking($booking);
+
+        if ($blockedRedirect = $this->redirectIfTravelNotEnded($booking, $bookingCode)) {
+            return $blockedRedirect;
+        }
+
         $validated = $request->validate(
             [
                 'rating' => [
@@ -229,10 +264,6 @@ class RatingController extends Controller
                     'service_ratings.route.required' => 'Silakan beri rating untuk rute dan ketepatan.',
                 ]
         );
-
-        $booking = $this->findOwnedBooking($request, $bookingCode);
-
-        $this->ensureEligibleBooking($booking);
 
         $user = $request->user();
 

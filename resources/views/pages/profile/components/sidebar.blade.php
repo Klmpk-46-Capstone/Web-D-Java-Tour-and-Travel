@@ -5,24 +5,45 @@
 
         <div class="relative mx-auto mb-4 h-24 w-24">
 
-            @if ($profilePhotoUrl)
-                <img
-                    src="{{ $profilePhotoUrl }}"
-                    alt="Foto profil {{ $user->name }}"
-                    class="h-24 w-24 rounded-full border-4 border-white object-cover shadow-md"
-                >
-            @else
-                <div class="flex h-24 w-24 items-center justify-center rounded-full border-4 border-white bg-teal-100 text-3xl font-bold text-teal-800 shadow-md">
-                    {{ strtoupper(substr($user->name, 0, 1)) }}
-                </div>
-            @endif
+            <img
+                src="{{ $profilePhotoUrl ?? '' }}"
+                alt="Foto profil {{ $user->name }}"
+                data-profile-avatar-preview
+                class="h-24 w-24 rounded-full border-4 border-white object-cover shadow-md {{ $profilePhotoUrl ? '' : 'hidden' }}"
+            >
 
-            <span class="absolute bottom-0 right-0 flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-teal-700 text-white">
-                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M12 20h9"/>
-                    <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L9 17l-4 1 1-4Z"/>
-                </svg>
-            </span>
+            <div
+                data-profile-avatar-fallback
+                class="flex h-24 w-24 items-center justify-center rounded-full border-4 border-white bg-teal-100 text-3xl font-bold text-teal-800 shadow-md {{ $profilePhotoUrl ? 'hidden' : '' }}"
+            >
+                {{ strtoupper(substr($user->name, 0, 1)) }}
+            </div>
+
+            @if ($activeTab === 'profile')
+                <label
+                    for="profile_photo"
+                    title="Ubah Foto Profil"
+                    aria-label="Ubah Foto Profil"
+                    class="absolute bottom-0 right-0 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border-2 border-white bg-teal-700 text-white shadow-sm transition hover:bg-teal-800"
+                >
+                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 20h9"/>
+                        <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L9 17l-4 1 1-4Z"/>
+                    </svg>
+                </label>
+            @else
+                <a
+                    href="{{ localized_route('profile.index', ['tab' => 'profile']) }}"
+                    title="Ubah Foto Profil"
+                    aria-label="Ubah Foto Profil"
+                    class="absolute bottom-0 right-0 flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-teal-700 text-white shadow-sm transition hover:bg-teal-800"
+                >
+                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 20h9"/>
+                        <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L9 17l-4 1 1-4Z"/>
+                    </svg>
+                </a>
+            @endif
 
         </div>
 

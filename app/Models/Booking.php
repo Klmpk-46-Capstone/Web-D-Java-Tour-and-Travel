@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 
 class Booking extends Model
 {
@@ -261,6 +262,31 @@ class Booking extends Model
         }
 
         return null;
+    }
+
+    public function getTravelEndDateAttribute(): ?Carbon
+    {
+        $endDate = $this->travel_return_date ?? $this->travel_departure_date;
+
+        if (! $endDate) {
+            return null;
+        }
+
+        return Carbon::parse($endDate)->setTimezone('Asia/Jakarta')->startOfDay();
+    }
+
+    /**
+     * Ulasan hanya dibuka setelah tanggal kepulangan perjalanan benar-benar berakhir (H+1 WIB).
+     */
+    public function hasTravelEnded(): bool
+    {
+        $endDate = $this->travel_end_date;
+
+        if (! $endDate) {
+            return false;
+        }
+
+        return Carbon::today('Asia/Jakarta')->gt($endDate);
     }
 
     public function refund(): HasOne

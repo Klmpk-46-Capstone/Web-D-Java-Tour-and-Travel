@@ -88,11 +88,17 @@
         (string) $booking->booking_status
     ) === 'refund_requested';
 
+    $hasTravelEnded = (bool) ($hasTravelEnded ?? $booking->hasTravelEnded());
+    $travelEndDate = $travelEndDate ?? $booking->travel_end_date;
+    $reviewLockedMessage = $travelEndDate
+        ? 'Ulasan baru dapat diberikan setelah perjalanan berakhir pada ' . $travelEndDate->translatedFormat('d M Y') . '.'
+        : 'Ulasan baru dapat diberikan setelah perjalanan selesai.';
+
     $isCompleted = in_array(
         strtolower((string) $booking->booking_status),
         ['completed', 'finished'],
         true
-    );
+    ) && $hasTravelEnded;
 
     $hasSuccessfulPayment = $booking->transactions->contains(function ($transaction) {
         return in_array(
@@ -327,9 +333,16 @@
                                     {{ e($bookingTitle) }}
                                 </h2>
 
-                                @if ($booking->selected_armada)
+                                @php
+                                    $armadaLabel = $booking->selected_armada ?: $booking->vehicle?->name;
+                                @endphp
+                                @if ($armadaLabel)
                                     <p class="mt-1 text-sm text-slate-600">
-                                        Armada: {{ e($booking->selected_armada) }}
+                                        Armada: {{ e($armadaLabel) }}
+                                    </p>
+                                @elseif ($booking->isPrivateTrip())
+                                    <p class="mt-1 text-sm text-slate-500">
+                                        Armada: Belum ditentukan
                                     </p>
                                 @endif
 
@@ -341,20 +354,18 @@
                                         Plat Kendaraan:
                                         <span class="rounded-md bg-slate-900 px-2 py-0.5 font-mono text-xs font-extrabold tracking-wider text-white">{{ $revealedPlate }}</span>
                                     </p>
-                                @elseif (in_array($booking->payment_status, ['partial', 'paid'], true)
+                                @elseif (! $booking->isPrivateTrip()
+                                    && in_array($booking->payment_status, ['partial', 'paid'], true)
                                     && ! in_array($booking->booking_status, ['cancelled', 'canceled', 'refunded'], true))
                                     <p class="mt-1 text-sm text-slate-600">
                                         Plat Kendaraan: <span class="font-semibold">Plat akan diinformasikan admin</span>
                                     </p>
-                                @elseif (! in_array($booking->booking_status, ['cancelled', 'canceled', 'refunded'], true))
+                                @elseif (! $booking->isPrivateTrip()
+                                    && ! in_array($booking->booking_status, ['cancelled', 'canceled', 'refunded'], true))
                                     <p class="mt-1 text-sm text-slate-500">
                                         Plat Kendaraan: Plat akan tampil setelah DP berhasil.
                                     </p>
                                 @endif
-
-                                <p class="mt-2 text-sm leading-6 text-slate-600">
-                                    {{ e($package?->description ?? 'Informasi paket wisata sesuai reservasi Anda.') }}
-                                </p>
                             </div>
                         </div>
 
@@ -619,16 +630,21 @@
                                 Terima kasih telah memilih D’Java Tour!
                             </h2>
 
-                            <p class="mt-2 text-base leading-7 text-slate-600">
-                                Pembayaran kamu sudah lunas. Bagikan pengalamanmu
-                                dengan memberikan rating pada pemesanan ini.
-                            </p>
-
                             @if ($hasReviewed)
+                                <p class="mt-2 text-base leading-7 text-slate-600">
+                                    Pembayaran kamu sudah lunas. Bagikan pengalamanmu
+                                    dengan memberikan rating pada pemesanan ini.
+                                </p>
+
                                 <p class="mt-4 rounded-lg bg-white p-4 font-semibold text-teal-800">
                                     Rating untuk pemesanan ini sudah dikirim. Terima kasih!
                                 </p>
-                            @else
+                            @elseif ($hasTravelEnded)
+                                <p class="mt-2 text-base leading-7 text-slate-600">
+                                    Pembayaran kamu sudah lunas. Bagikan pengalamanmu
+                                    dengan memberikan rating pada pemesanan ini.
+                                </p>
+
                                 <a
                                     href="{{ localized_route('customer.bookings.rating.create', [
                                         'bookingCode' => $booking->booking_code,
@@ -638,6 +654,19 @@
                                     <span aria-hidden="true">★</span>
                                     Tulis Rating
                                 </a>
+                            @else
+                                <p class="mt-2 text-base leading-7 text-slate-600">
+                                    Pembayaran kamu sudah lunas. {{ $reviewLockedMessage }}
+                                </p>
+
+                                <button
+                                    type="button"
+                                    disabled
+                                    class="mt-5 inline-flex h-12 cursor-not-allowed items-center justify-center gap-2 rounded-lg bg-slate-200 px-6 py-3 text-base font-bold text-slate-500"
+                                >
+                                    <span aria-hidden="true">★</span>
+                                    Tulis Rating
+                                </button>
                             @endif
                         </section>
                     @endif

@@ -191,11 +191,14 @@ class RiwayatTransaksiController extends Controller
 
         $isRefundRequested = $bookingStatus === 'refund_requested';
 
+        $hasTravelEnded = $booking->hasTravelEnded();
+        $travelEndDate = $booking->travel_end_date;
+
         $isCompleted = in_array(
             $bookingStatus,
             ['completed', 'finished'],
             true
-        );
+        ) && $hasTravelEnded;
 
         $isBlockedByScheduleApproval = !$dpPaid
             && $booking->isBlockedByPrivateScheduleApproval();
@@ -291,6 +294,8 @@ class RiwayatTransaksiController extends Controller
                 'isCancelled',
                 'isRefundRequested',
                 'isCompleted',
+                'hasTravelEnded',
+                'travelEndDate',
                 'isBlockedByScheduleApproval',
                 'canPay',
                 'paymentStage',

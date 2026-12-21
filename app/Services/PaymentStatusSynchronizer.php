@@ -78,23 +78,6 @@ class PaymentStatusSynchronizer
 
                 $lockedBooking->save();
 
-                // Private trip: plat dialokasikan otomatis begitu DP berhasil, sama seperti
-                // trip sharing yang platnya menempel pada batch.
-                if (
-                    in_array($lockedBooking->payment_status, ['partial', 'paid'], true)
-                    && $lockedBooking->isPrivateTrip()
-                    && ! $lockedBooking->vehicle_unit_id
-                ) {
-                    $unit = app(FleetAvailability::class)->allocateForPrivateBooking($lockedBooking);
-
-                    if (! $unit) {
-                        Log::warning('Plat private trip belum bisa dialokasikan otomatis.', [
-                            'booking_code' => $lockedBooking->booking_code,
-                            'pax' => $lockedBooking->pax,
-                        ]);
-                    }
-                }
-
                 return;
             }
 

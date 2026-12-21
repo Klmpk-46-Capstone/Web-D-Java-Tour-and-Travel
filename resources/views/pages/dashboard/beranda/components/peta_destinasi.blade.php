@@ -89,27 +89,20 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
 
 <section id="peta-destinasi" class="py-6 md:py-8 bg-transparent" style="font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;">
-    <div class="max-w-5xl mx-auto px-4">
-        {{-- Minimalist Card Container --}}
-        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 sm:p-5 md:p-6 transition-all">
+    <div class="w-full px-3 sm:px-6 lg:px-8">
+        {{-- Full-Width Clean Map Card Container --}}
+        <div class="w-full bg-white rounded-2xl sm:rounded-3xl border border-slate-200/80 shadow-sm overflow-hidden transition-all">
 
-            {{-- Section Header: Compact Title on Left, Brief Description on Right --}}
-            <div class="mb-4 sm:mb-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-6 border-b border-slate-100 pb-4">
-                <div class="space-y-1">
-                    <h2 class="m-0 text-xl sm:text-2xl font-bold tracking-tight text-slate-900 leading-snug">
-                        {{ $isEn ? 'Explore East Java Tourist Destinations' : 'Eksplorasi Peta Wisata Jawa Timur' }}
-                    </h2>
-                </div>
-
-                <p class="m-0 text-xs sm:text-sm text-slate-500 max-w-xs sm:max-w-sm sm:text-right leading-relaxed">
-                    {{ $isEn
-                        ? 'Hover or click any destination pin on the map (or quick select below) to view tour packages.'
-                        : 'Arahkan atau klik titik destinasi pada peta maupun pilihan cepat di bawah untuk melihat paket wisata.' }}
-                </p>
+            {{-- Section Header: Clean & Spacious Title --}}
+            <div class="px-4 py-4 sm:px-6 sm:py-5 lg:px-8 border-b border-slate-100">
+                <h2 class="m-0 text-xl sm:text-2xl lg:text-3xl font-bold tracking-tight text-slate-900 leading-snug">
+                    {{ $isEn ? 'Explore East Java Tourist Destinations' : 'Eksplorasi Peta Wisata Jawa Timur' }}
+                </h2>
             </div>
 
-            {{-- Map Canvas Frame: Centered, Proportional, Constrained Height --}}
-            <div class="relative mx-auto w-full max-w-[760px] aspect-[16/9] max-h-[420px] lg:max-h-[440px] overflow-hidden rounded-xl border border-slate-200/70 bg-slate-50 shadow-inner select-none">
+            {{-- Map Canvas Frame: Full-Width, Aspect 16:9 Preserved --}}
+            <div class="p-2 sm:p-3 lg:p-4">
+                <div class="relative w-full aspect-[16/9] overflow-hidden rounded-xl sm:rounded-2xl border border-slate-200/70 bg-slate-50 shadow-inner select-none">
                 {{-- Map Illustration Image --}}
                 <img
                     src="{{ asset('images/peta-jawa-timur.png') }}"
@@ -153,12 +146,12 @@
                         title="{{ $destName }}"
                     >
                         {{-- Subtle Tip Pulse Ring at Exact Coordinate Anchor --}}
-                        <span class="map-pin-pulse absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2 w-2.5 h-2.5 rounded-full bg-[#0D9488]/35 animate-ping pointer-events-none"></span>
+                        <span class="map-pin-pulse absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2 w-2.5 h-2.5 lg:w-3 lg:h-3 rounded-full bg-[#0D9488]/35 animate-ping pointer-events-none"></span>
 
                         {{-- Hollow Teardrop Pin SVG (Transparent Center, Crisp Tip) --}}
                         <span class="map-pin-dot relative block text-[#0D9488] group-hover:scale-125 group-hover:text-teal-700 group-focus-visible:scale-125 transition-all duration-200 origin-bottom drop-shadow-[0_2px_3px_rgba(15,23,42,0.35)]">
                             <svg
-                                class="w-5 h-7 sm:w-6 sm:h-8 block"
+                                class="w-5 h-7 sm:w-6 sm:h-8 lg:w-7 lg:h-9 block"
                                 viewBox="0 0 24 32"
                                 fill="none"
                                 xmlns="http://www.w3.org/2000/svg"
@@ -178,7 +171,7 @@
 
                         {{-- Clean Hover/Focus Tooltip (Never obstructs map text at rest) --}}
                         <span class="map-pin-tooltip absolute {{ $labelClass }} pointer-events-none whitespace-nowrap opacity-0 scale-95 group-hover:opacity-100 group-hover:scale-100 group-focus-visible:opacity-100 group-focus-visible:scale-100 transition-all duration-150">
-                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold tracking-tight bg-slate-900/95 text-white shadow-lg border border-slate-700/60">
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-bold tracking-tight bg-slate-900/95 text-white shadow-lg border border-slate-700/60">
                                 <span class="w-1.5 h-1.5 rounded-full bg-teal-400"></span>
                                 <span>{{ $destName }}</span>
                                 <span class="px-1.5 py-0.2 rounded bg-white/15 text-[10px] font-extrabold text-teal-200">
@@ -188,32 +181,6 @@
                         </span>
                     </button>
                 @endforeach
-            </div>
-
-            {{-- Quick Destination Switcher Pills --}}
-            <div class="mt-4 pt-3.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-xs">
-                <span class="text-slate-400 font-medium flex items-center gap-1.5">
-                    <span class="w-1.5 h-1.5 rounded-full bg-[#0D9488]"></span>
-                    <span>{{ $isEn ? 'Quick Select:' : 'Pilihan Cepat:' }}</span>
-                </span>
-
-                <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                    @foreach($destinationsList as $destKey => $dest)
-                        @php
-                            $destName = $isEn ? ($dest['name_en'] ?? $dest['name']) : $dest['name'];
-                            $pkgCount = isset($dest['packages']) ? count($dest['packages']) : 0;
-                        @endphp
-                        <button
-                            type="button"
-                            class="map-chip-btn inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-slate-50 hover:bg-teal-50 hover:text-[#0D9488] text-slate-700 border border-slate-200/80 transition cursor-pointer"
-                            data-destination="{{ $destKey }}"
-                        >
-                            <span>{{ $destName }}</span>
-                            <span class="text-[10px] px-1.5 py-0.2 rounded-full bg-white text-slate-500 border border-slate-200 font-normal">
-                                {{ $pkgCount }}
-                            </span>
-                        </button>
-                    @endforeach
                 </div>
             </div>
         </div>
@@ -420,7 +387,6 @@
         const closeBtn = document.getElementById('map-modal-close-btn');
         const closeFooterBtn = document.getElementById('map-modal-close-footer');
         const pinButtons = document.querySelectorAll('.map-pin-btn');
-        const chipButtons = document.querySelectorAll('.map-chip-btn');
         const allPanels = document.querySelectorAll('.dest-panel');
 
         function openDestinationModal(destKey) {
@@ -472,34 +438,6 @@
                 e.preventDefault();
                 const destKey = this.getAttribute('data-destination');
                 openDestinationModal(destKey);
-            });
-        });
-
-        chipButtons.forEach(btn => {
-            btn.addEventListener('click', function (e) {
-                e.preventDefault();
-                const destKey = this.getAttribute('data-destination');
-                openDestinationModal(destKey);
-            });
-
-            btn.addEventListener('mouseenter', function () {
-                const destKey = this.getAttribute('data-destination');
-                const pin = document.getElementById('map-pin-' + destKey);
-                if (!pin) return;
-                pin.classList.add('z-30');
-                pin.querySelector('.map-pin-dot')?.classList.add('scale-125', 'text-teal-700');
-                pin.querySelector('.map-pin-tooltip')?.classList.remove('opacity-0', 'scale-95');
-                pin.querySelector('.map-pin-tooltip')?.classList.add('opacity-100', 'scale-100');
-            });
-
-            btn.addEventListener('mouseleave', function () {
-                const destKey = this.getAttribute('data-destination');
-                const pin = document.getElementById('map-pin-' + destKey);
-                if (!pin) return;
-                pin.classList.remove('z-30');
-                pin.querySelector('.map-pin-dot')?.classList.remove('scale-125', 'text-teal-700');
-                pin.querySelector('.map-pin-tooltip')?.classList.add('opacity-0', 'scale-95');
-                pin.querySelector('.map-pin-tooltip')?.classList.remove('opacity-100', 'scale-100');
             });
         });
 

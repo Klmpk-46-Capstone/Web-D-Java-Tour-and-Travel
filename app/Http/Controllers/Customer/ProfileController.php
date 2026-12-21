@@ -105,10 +105,9 @@ class ProfileController extends Controller
         );
 
         // Mengambil URL foto profil.
-        /** @var \Illuminate\Filesystem\FilesystemAdapter $publicDisk */
-        $publicDisk = Storage::disk('public');
         $profilePhotoUrl = $user->profile_photo_path
-            ? $publicDisk->url($user->profile_photo_path)
+            && Storage::disk('public')->exists($user->profile_photo_path)
+            ? asset('storage/' . ltrim($user->profile_photo_path, '/'))
             : null;
 
         // Menentukan tab aktif.
@@ -276,8 +275,7 @@ class ProfileController extends Controller
 
             'identity_number' => [
                 'nullable',
-                'string',
-                'max:50',
+                'digits:16',
             ],
 
             'profile_photo' => [
@@ -286,6 +284,11 @@ class ProfileController extends Controller
                 'mimes:jpg,jpeg,png,webp',
                 'max:2048',
             ],
+        ], [
+            'identity_number.digits' => 'Nomor NIK harus terdiri dari 16 digit angka.',
+            'profile_photo.image' => 'File foto profil harus berupa gambar yang valid.',
+            'profile_photo.mimes' => 'Format foto profil harus JPG, JPEG, PNG, atau WEBP.',
+            'profile_photo.max' => 'Ukuran foto profil maksimal 2 MB.',
         ]);
 
         if ($validator->fails()) {

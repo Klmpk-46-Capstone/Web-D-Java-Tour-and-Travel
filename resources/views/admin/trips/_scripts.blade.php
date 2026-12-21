@@ -177,6 +177,40 @@
         bindVehicleUnitFilter('p_vehicle', 'p_vehicle_unit');
         bindVehicleUnitFilter('q_vehicle', 'q_vehicle_unit');
 
+        const pVehicleEl = document.getElementById('p_vehicle');
+        const pUnitEl = document.getElementById('p_vehicle_unit');
+        if (pVehicleEl && pUnitEl) {
+            pVehicleEl.addEventListener('change', () => {
+                if (!pVehicleEl.value) pUnitEl.value = '';
+            });
+            pUnitEl.addEventListener('change', () => {
+                const opt = pUnitEl.options[pUnitEl.selectedIndex];
+                if (opt && opt.value && opt.dataset.vehicleId && !pVehicleEl.value) {
+                    pVehicleEl.value = opt.dataset.vehicleId;
+                    pVehicleEl.dispatchEvent(new Event('change'));
+                    pUnitEl.value = opt.value;
+                }
+            });
+        }
+
+        // Sinkronisasi batas minimum tanggal kembali Private Trip terhadap tanggal berangkat & hari ini (WIB).
+        const pDep = document.getElementById('p_dep');
+        const pRet = document.getElementById('p_ret');
+        if (pDep && pRet) {
+            const syncPrivateDateBounds = () => {
+                const todayWib = pDep.dataset.today || '';
+                const minReturn = (pDep.value && (!todayWib || pDep.value > todayWib)) ? pDep.value : todayWib;
+                if (minReturn) {
+                    pRet.min = minReturn;
+                    if (pRet.value && pRet.value < minReturn) {
+                        pRet.value = minReturn;
+                    }
+                }
+            };
+            pDep.addEventListener('change', syncPrivateDateBounds);
+            syncPrivateDateBounds();
+        }
+
         // Modal tambah trip.
         const quickModal = document.getElementById('modalQuickTrip');
         document.querySelectorAll('[data-quick-close]').forEach((b) => b.addEventListener('click', () => quickModal.classList.add('hidden')));

@@ -18,11 +18,17 @@
     $isCancelled = in_array($bookingStatus, ['cancelled', 'canceled'], true);
     $isRefundRequested = $bookingStatus === 'refund_requested';
 
+    $hasTravelEnded = $booking->hasTravelEnded();
+    $travelEndDate = $booking->travel_end_date;
+    $reviewLockedMessage = $travelEndDate
+        ? 'Ulasan baru dapat diberikan setelah perjalanan berakhir pada ' . $travelEndDate->translatedFormat('d M Y') . '.'
+        : 'Ulasan baru dapat diberikan setelah perjalanan selesai.';
+
     $isTripCompleted = in_array(
         $bookingStatus,
         ['completed', 'finished'],
         true
-    );
+    ) && $hasTravelEnded;
     $isCompleted = $isTripCompleted;
     $isConfirmed = in_array($bookingStatus, ['confirmed', 'completed', 'finished'], true);
     $hasReviewed = (bool) $booking->review;
@@ -279,7 +285,7 @@
                         <span class="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-emerald-50 px-3.5 py-2 text-sm font-semibold text-emerald-700">
                             Ulasan Terkirim
                         </span>
-                    @else
+                    @elseif ($hasTravelEnded)
                         <a
                             href="{{ localized_route('customer.bookings.rating.create', [
                                 'bookingCode' => $booking->booking_code,
@@ -288,6 +294,15 @@
                         >
                             ★ Ulasan
                         </a>
+                    @else
+                        <button
+                            type="button"
+                            disabled
+                            title="{{ $reviewLockedMessage }}"
+                            class="inline-flex h-10 cursor-not-allowed items-center justify-center gap-2 rounded-lg bg-slate-200 px-3.5 py-2 text-sm font-semibold text-slate-500"
+                        >
+                            ★ Ulasan
+                        </button>
                     @endif
                 @endif
 
@@ -313,6 +328,10 @@
             @if ($isWaitingDp && $booking->isBlockedByPrivateScheduleApproval())
                 <p class="text-xs font-medium text-amber-800 xl:text-right">
                     Menunggu ACC jadwal dari admin sebelum dapat melakukan pembayaran DP.
+                </p>
+            @elseif ($isPaid && !$isCancelled && !$isRefundRequested && !$isRefundFinalized && !$hasReviewed && !$hasTravelEnded)
+                <p class="text-xs font-medium text-slate-500 xl:text-right">
+                    {{ $reviewLockedMessage }}
                 </p>
             @endif
         </div>

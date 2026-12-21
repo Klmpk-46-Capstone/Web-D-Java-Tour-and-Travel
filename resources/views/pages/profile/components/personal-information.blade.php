@@ -24,17 +24,19 @@
         {{-- Photo --}}
         <div class="mb-7 flex flex-wrap items-center gap-5">
 
-            @if ($profilePhotoUrl)
-                <img
-                    src="{{ $profilePhotoUrl }}"
-                    alt="Foto profil"
-                    class="h-20 w-20 rounded-full object-cover"
-                >
-            @else
-                <div class="flex h-20 w-20 items-center justify-center rounded-full bg-teal-100 text-3xl font-bold text-teal-800">
-                    {{ strtoupper(substr($user->name, 0, 1)) }}
-                </div>
-            @endif
+            <img
+                src="{{ $profilePhotoUrl ?? '' }}"
+                alt="Foto profil {{ $user->name }}"
+                data-profile-avatar-preview
+                class="h-20 w-20 rounded-full object-cover {{ $profilePhotoUrl ? '' : 'hidden' }}"
+            >
+
+            <div
+                data-profile-avatar-fallback
+                class="flex h-20 w-20 items-center justify-center rounded-full bg-teal-100 text-3xl font-bold text-teal-800 {{ $profilePhotoUrl ? 'hidden' : '' }}"
+            >
+                {{ strtoupper(substr($user->name, 0, 1)) }}
+            </div>
 
             <div class="flex-1">
                 <label
@@ -54,13 +56,16 @@
                     type="file"
                     name="profile_photo"
                     id="profile_photo"
-                    accept=".jpg,.jpeg,.png,.webp"
+                    accept="image/jpeg,image/png,image/webp"
                     class="sr-only"
                 >
 
                 <p class="mt-2 text-xs text-slate-500">
                     JPG, PNG, atau WEBP. Maksimal 2 MB.
                 </p>
+
+                <p id="profile_photo_status" class="mt-1 hidden text-xs font-medium text-teal-700"></p>
+                <p id="profile_photo_client_error" class="mt-1 hidden text-sm text-red-600"></p>
 
                 @error('profile_photo')
                     <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
@@ -195,7 +200,7 @@
                         for="identity_number"
                         class="text-sm font-semibold text-slate-800"
                     >
-                        Nomor NIK / Paspor
+                        Nomor NIK
                     </label>
 
                     <span class="inline-flex items-center gap-1 text-xs font-medium text-slate-500">
@@ -220,16 +225,18 @@
                         type="text"
                         name="identity_number"
                         id="identity_number"
-                        maxlength="50"
-                        placeholder="{{ $maskedIdentity ? 'Tersimpan: ' . $maskedIdentity : 'Masukkan NIK atau nomor paspor' }}"
+                        inputmode="numeric"
+                        pattern="[0-9]*"
+                        maxlength="16"
+                        placeholder="{{ $maskedIdentity ? 'Tersimpan: ' . $maskedIdentity : 'Masukkan 16 digit NIK' }}"
                         autocomplete="off"
+                        oninput="this.value = this.value.replace(/\D+/g, '').slice(0, 16)"
                         class="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 pl-12 pr-4 text-base text-slate-800 outline-none transition focus:border-teal-600 focus:ring-2 focus:ring-teal-100"
                     >
                 </div>
 
                 <p class="mt-1 text-xs text-slate-500">
-                    Data identitas akan dienkripsi sebelum disimpan.
-                    Kosongkan jika tidak ingin mengubahnya.
+                    Masukkan 16 digit angka NIK. Data identitas akan dienkripsi sebelum disimpan; kosongkan jika tidak ingin mengubahnya.
                 </p>
 
                 @error('identity_number')
@@ -280,3 +287,86 @@
     </form>
 
 </div>
+
+<script>
+    (function () {
+        const nikInput = document.getElementById('identity_number');
+        if (nikInput) {
+            const sanitizeNik = () => {
+                const cleaned = nikInput.value.replace(/\D+/g, '').slice(0, 16);
+                if (nikInput.value !== cleaned) {
+                    nikInput.value = cleaned;
+                }
+            };
+            nikInput.addEventListener('input', sanitizeNik);
+            nikInput.addEventListener('paste', () => setTimeout(sanitizeNik, 0));
+        }
+
+        const photoInput = document.getElementById('profile_photo');
+        const statusEl = document.getElementById('profile_photo_status');
+        const errorEl = document.getElementById('profile_photo_client_error');
+        const previews = document.querySelectorAll('[data-profile-avatar-preview]');
+        const fallbacks = document.querySelectorAll('[data-profile-avatar-fallback]');
+
+        if (photoInput) {
+            let activeObjectUrl = null;
+
+            photoInput.addEventListener('change', function () {
+                const file = this.files && this.files[0];
+
+                if (errorEl) {
+                    errorEl.textContent = '';
+                    errorEl.classList.add('hidden');
+                }
+                if (statusEl) {
+                    statusEl.textContent = '';
+                    statusEl.classList.add('hidden');
+                }
+
+                if (!file) {
+                    return;
+                }
+
+                const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
+                const allowedExt = /\.(jpe?g|png|webp)$/i;
+                const maxBytes = 2 * 1024 * 1024;
+
+                if (!allowedTypes.includes(file.type) && !allowedExt.test(file.name)) {
+                    if (errorEl) {
+                        errorEl.textContent = 'Format foto profil harus JPG, PNG, atau WEBP.';
+                        errorEl.classList.remove('hidden');
+                    }
+                    this.value = '';
+                    return;
+                }
+
+                if (file.size > maxBytes) {
+                    if (errorEl) {
+                        errorEl.textContent = 'Ukuran foto profil maksimal 2 MB.';
+                        errorEl.classList.remove('hidden');
+                    }
+                    this.value = '';
+                    return;
+                }
+
+                if (activeObjectUrl) {
+                    URL.revokeObjectURL(activeObjectUrl);
+                }
+                activeObjectUrl = URL.createObjectURL(file);
+
+                previews.forEach((img) => {
+                    img.src = activeObjectUrl;
+                    img.classList.remove('hidden');
+                });
+                fallbacks.forEach((box) => {
+                    box.classList.add('hidden');
+                });
+
+                if (statusEl) {
+                    statusEl.textContent = 'Preview foto diperbarui (' + file.name + '). Klik "Simpan Perubahan" untuk menyimpan.';
+                    statusEl.classList.remove('hidden');
+                }
+            });
+        }
+    })();
+</script>

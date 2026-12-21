@@ -418,7 +418,7 @@ class AdminTripController extends Controller
         }
 
         $validated = $request->validate([
-            'private_departure_date' => ['required', 'date'],
+            'private_departure_date' => ['required', 'date', 'after_or_equal:today'],
             'private_return_date' => ['required', 'date', 'after_or_equal:private_departure_date'],
             'private_schedule_status' => [
                 'required',
@@ -428,7 +428,19 @@ class AdminTripController extends Controller
             'vehicle_id' => ['nullable', 'integer', 'exists:vehicles,id'],
             'vehicle_unit_id' => ['nullable', 'integer', 'exists:vehicle_units,id'],
             'driver_name' => ['nullable', 'string', 'max:120'],
+        ], [
+            'private_departure_date.after_or_equal' => 'Tanggal berangkat tidak boleh sebelum hari ini.',
+            'private_return_date.after_or_equal' => 'Tanggal kembali harus sama dengan atau setelah tanggal berangkat.',
         ]);
+
+        if (
+            $booking->isPrivateScheduleApproved()
+            && $validated['private_schedule_status'] !== Booking::PRIVATE_SCHEDULE_APPROVED
+        ) {
+            throw ValidationException::withMessages([
+                'private_schedule_status' => 'Jadwal yang sudah di-ACC bersifat permanen dan tidak dapat dikembalikan ke status Belum ACC / Perlu Diskusi Jadwal.',
+            ]);
+        }
 
         $depDate = Carbon::parse($validated['private_departure_date'])->startOfDay();
         $retDate = Carbon::parse($validated['private_return_date'])->startOfDay();
@@ -445,9 +457,9 @@ class AdminTripController extends Controller
         }
 
         $unit = null;
-        if ($vehicle && empty($errors['vehicle_id'])) {
-            $requestedUnitId = $validated['vehicle_unit_id'] ?? null;
+        $requestedUnitId = $validated['vehicle_unit_id'] ?? null;
 
+        if ($vehicle && empty($errors['vehicle_id'])) {
             if (! empty($requestedUnitId)) {
                 $candidate = VehicleUnit::find($requestedUnitId);
 
@@ -458,28 +470,9 @@ class AdminTripController extends Controller
                 } else {
                     $unit = $candidate;
                 }
-            } else {
-                $currentUnit = ($booking->vehicle_unit_id && (int) $booking->vehicle_id === (int) $vehicle->id)
-                    ? $booking->vehicleUnit
-                    : null;
-
-                if (
-                    $currentUnit
-                    && $currentUnit->status === VehicleUnit::STATUS_ACTIVE
-                    && $this->fleet->isUnitAvailable($currentUnit, $from, $to, null, $booking)
-                ) {
-                    $unit = $currentUnit;
-                } else {
-                    $unit = $this->fleet->allocate($vehicle, $from, $to, null, $booking);
-                }
-
-                if (! $unit) {
-                    $total = $this->fleet->countTotal($vehicle);
-                    $errors['vehicle_id'] = $total === 0
-                        ? 'Belum ada unit terdaftar untuk tipe ini.'
-                        : "Semua unit {$vehicle->name} sudah terpakai pada rentang tanggal tersebut.";
-                }
             }
+        } elseif (! $vehicle && ! empty($requestedUnitId)) {
+            $errors['vehicle_unit_id'] = 'Pilih Armada Terjadwal terlebih dahulu sebelum menentukan Plat Unit.';
         }
 
         if ($driverName !== null && ! \Illuminate\Support\Facades\Schema::hasColumn('bookings', 'driver_name')) {
