@@ -194,10 +194,13 @@ class AdminFleetScheduleController extends Controller
             $trip = Trip::with('vehicleUnit')->findOrFail($id);
 
             $validated = $request->validate([
-                'start_date' => ['required', 'date'],
+                'start_date' => ['required', 'date', 'after_or_equal:today'],
                 'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
                 'time' => ['nullable', 'string', 'max:20'],
                 'driver_name' => ['nullable', 'string', 'max:120'],
+            ], [
+                'start_date.after_or_equal' => 'Tanggal mulai tidak boleh sebelum hari ini.',
+                'end_date.after_or_equal' => 'Tanggal selesai harus sama dengan atau setelah tanggal mulai.',
             ]);
 
             $start = Carbon::parse($validated['start_date'])->startOfDay();
@@ -223,11 +226,12 @@ class AdminFleetScheduleController extends Controller
         $isPrivate = ! $booking->rental_date && $booking->private_departure_date !== null;
 
         $validated = $request->validate([
-            'start_date' => ['required', 'date'],
+            'start_date' => ['required', 'date', 'after_or_equal:today'],
             'duration' => ['required', 'integer', 'min:1', 'max:30'],
             'time' => [$isPrivate ? 'nullable' : 'required', 'string', 'max:20'],
             'driver_name' => ['nullable', 'string', 'max:120'],
         ], [
+            'start_date.after_or_equal' => 'Tanggal mulai tidak boleh sebelum hari ini.',
             'time.required' => 'Jam penjemputan wajib diisi.',
         ]);
 

@@ -187,6 +187,7 @@
 </div>
 
 {{-- MODAL EDIT TANGGAL & JAM JADWAL ARMADA --}}
+@php $todayWib = now('Asia/Jakarta')->toDateString(); @endphp
 <div id="editScheduleModal" class="fixed inset-0 z-50 bg-slate-900/50 hidden flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl w-full max-w-md shadow-2xl border border-slate-200 overflow-hidden">
         <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
@@ -207,6 +208,8 @@
                     id="editStartDate"
                     type="date"
                     name="start_date"
+                    min="{{ $todayWib }}"
+                    data-today="{{ $todayWib }}"
                     required
                     class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 focus:bg-white focus:outline-none focus:border-teal-600"
                 >
@@ -218,6 +221,8 @@
                     id="editEndDate"
                     type="date"
                     name="end_date"
+                    min="{{ $todayWib }}"
+                    data-today="{{ $todayWib }}"
                     class="w-full text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 focus:bg-white focus:outline-none focus:border-teal-600"
                 >
             </div>
@@ -289,6 +294,18 @@
             modal?.classList.add('hidden');
         }
 
+        function syncEndDateBounds(adjustValue = false) {
+            const todayWib = startDateInput?.dataset.today || '';
+            const startVal = startDateInput?.value || '';
+            const minEnd = (startVal && (!todayWib || startVal > todayWib)) ? startVal : todayWib;
+            if (endDateInput && minEnd) {
+                endDateInput.min = minEnd;
+                if (adjustValue && !endDateInput.disabled && endDateInput.value && endDateInput.value < minEnd) {
+                    endDateInput.value = minEnd;
+                }
+            }
+        }
+
         function openEditModalFromButton(btn, focusDriver = false) {
             const type = btn.dataset.type;
 
@@ -318,11 +335,15 @@
                 timeInput.required = false;
             }
 
+            syncEndDateBounds(false);
+
             modal?.classList.remove('hidden');
             if (focusDriver) {
                 driverInput?.focus();
             }
         }
+
+        startDateInput?.addEventListener('change', () => syncEndDateBounds(true));
 
         document.querySelectorAll('.edit-schedule-btn').forEach((btn) => {
             btn.addEventListener('click', () => openEditModalFromButton(btn, false));
