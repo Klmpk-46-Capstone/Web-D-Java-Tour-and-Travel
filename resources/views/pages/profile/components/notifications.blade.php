@@ -2,11 +2,11 @@
 
     <div class="border-b border-slate-200 pb-5">
         <h2 class="text-xl font-bold text-slate-900 sm:text-2xl">
-            Notifikasi WhatsApp
+            {{ __('customer.profile.notifications_title') }}
         </h2>
 
         <p class="mt-2 text-sm text-slate-500">
-            Atur preferensi penerimaan informasi perjalanan melalui WhatsApp.
+            {{ __('customer.profile.notifications_subtitle') }}
         </p>
     </div>
 
@@ -26,11 +26,11 @@
 
         <div class="min-w-0">
             <p class="font-semibold text-slate-900">
-                {{ $user->whatsapp ?: 'Nomor WhatsApp belum ditambahkan' }}
+                {{ $user->whatsapp ?: __('customer.profile.wa_not_saved') }}
             </p>
 
             <p class="mt-1 text-sm text-slate-600">
-                Nomor WhatsApp yang terdaftar pada akun kamu.
+                {{ __('customer.profile.wa_number_connected') }}
             </p>
         </div>
 
@@ -48,11 +48,11 @@
 
             <div class="flex-1">
                 <h3 class="font-semibold text-slate-900">
-                    Aktifkan Notifikasi WhatsApp
+                    {{ __('customer.profile.wa_enable_title') }}
                 </h3>
 
                 <p class="mt-2 text-sm leading-relaxed text-slate-500">
-                    Izinkan East Java Trans menggunakan preferensi notifikasi WhatsApp untuk informasi pemesanan, jadwal perjalanan, dan pembaruan layanan.
+                    {{ __('customer.profile.wa_enable_desc') }}
                 </p>
             </div>
 
@@ -83,7 +83,7 @@
                 type="submit"
                 class="rounded-xl bg-teal-800 px-6 py-3 text-sm font-semibold text-white transition hover:bg-teal-900"
             >
-                Simpan Preferensi
+                {{ __('customer.profile.save_preferences') }}
             </button>
         </div>
 
@@ -98,15 +98,15 @@
         <div class="flex items-center justify-between mb-4">
             <div>
                 <h3 class="text-base font-bold text-slate-900">
-                    Pusat Notifikasi &amp; Aktivitas
+                    {{ __('customer.profile.notif_center_title') }}
                 </h3>
                 <p class="text-xs text-slate-500 mt-0.5">
-                    Pemberitahuan terkini terkait perjalanan, status pesanan, dan pengajuan refund Anda.
+                    {{ __('customer.profile.notif_center_subtitle') }}
                 </p>
             </div>
             @if ($userNotifs->where('is_unread', true)->count() > 0)
                 <span class="rounded-full bg-rose-100 px-2.5 py-1 text-xs font-bold text-rose-700">
-                    {{ $userNotifs->where('is_unread', true)->count() }} Notifikasi Penting
+                    {{ __('customer.profile.notif_important_count', ['count' => $userNotifs->where('is_unread', true)->count()]) }}
                 </span>
             @endif
         </div>
@@ -146,7 +146,7 @@
                     </div>
                     <div class="shrink-0 self-end sm:self-center">
                         <a href="{{ $n['url'] }}" class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 hover:text-teal-800 bg-white hover:bg-slate-50 border border-slate-200/90 px-3.5 py-2 rounded-xl shadow-xs transition no-underline">
-                            <span>Lihat Detail</span>
+                            <span>{{ __('customer.profile.notif_view_detail') }}</span>
                             <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
                         </a>
                     </div>
@@ -156,8 +156,8 @@
                     <div class="inline-grid h-12 w-12 place-items-center rounded-2xl bg-teal-50 text-teal-700 border border-teal-100 shadow-2xs mb-3">
                         <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
                     </div>
-                    <p class="text-sm font-bold text-slate-700">Tidak ada notifikasi aktif saat ini</p>
-                    <p class="text-xs text-slate-400 mt-1">Semua pembaruan jadwal trip, status transaksi, dan pengajuan tiket akan dicatat di sini.</p>
+                    <p class="text-sm font-bold text-slate-700">{{ __('customer.profile.notif_empty_title') }}</p>
+                    <p class="text-xs text-slate-400 mt-1">{{ __('customer.profile.notif_empty_subtitle') }}</p>
                 </div>
             @endforelse
         </div>

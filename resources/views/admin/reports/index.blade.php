@@ -32,7 +32,7 @@
                 <span class="w-1.5 h-1.5 rounded-full bg-teal-600"></span>
                 <span>LEDGER KEUANGAN B2B</span>
                 <span class="text-teal-400">•</span>
-                <span class="text-teal-700">Periode Fiskal Q4 - {{ date('Y') }}</span>
+                <span class="text-teal-700">Periode Fiskal Q{{ now('Asia/Jakarta')->quarter }} - {{ now('Asia/Jakarta')->year }}</span>
             </div>
             <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
                 Riwayat Transaksi &amp; Laporan Keuangan
@@ -439,7 +439,7 @@
                             Rp {{ number_format($tourRevenue, 0, ',', '.') }}
                         </div>
                         <div class="text-[11px] text-slate-500 font-medium mt-1">
-                            Bromo Sunrise, Ijen Safari, Madakaripura
+                            Pendapatan dari seluruh pemesanan paket wisata
                         </div>
                     </div>
 
@@ -451,7 +451,7 @@
                             Rp {{ number_format($rentalRevenue, 0, ',', '.') }}
                         </div>
                         <div class="text-[11px] text-slate-500 font-medium mt-1">
-                            HiAce Premio, Innova Zenix, Alphard VIP
+                            Pendapatan dari seluruh layanan sewa armada
                         </div>
                     </div>
                 </div>

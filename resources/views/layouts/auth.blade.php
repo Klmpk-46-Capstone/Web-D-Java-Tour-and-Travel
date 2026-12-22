@@ -1,6 +1,6 @@
 
 <!DOCTYPE html>
-<html lang="id">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -10,7 +10,9 @@
 
     <meta
         name="description"
-        content="Masuk dan daftar akun D'JAVA TOUR AND TRAVEL untuk mengelola perjalanan wisata dan pemesanan armada."
+        content="{{ app()->getLocale() === 'en'
+            ? 'Sign in or create a D\'JAVA TOUR AND TRAVEL account to manage your tour trips and vehicle rentals.'
+            : 'Masuk dan daftar akun D\'JAVA TOUR AND TRAVEL untuk mengelola perjalanan wisata dan pemesanan armada.' }}"
     >
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -43,7 +45,9 @@
                     class="mb-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
                 >
                     <p class="font-semibold">
-                        Periksa kembali data yang kamu masukkan.
+                        {{ app()->getLocale() === 'en'
+                            ? 'Please review the information you entered.'
+                            : 'Periksa kembali data yang kamu masukkan.' }}
                     </p>
 
                     <ul class="mt-2 list-inside list-disc space-y-1">

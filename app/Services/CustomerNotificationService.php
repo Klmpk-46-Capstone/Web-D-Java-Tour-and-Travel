@@ -31,33 +31,37 @@ class CustomerNotificationService
             ->whereIn('booking_status', ['confirmed', 'completed'])
             ->whereIn('payment_status', ['partial', 'paid'])
             ->where(function ($q) use ($tomorrow) {
-                $q->whereHas('trip', fn($t) => $t->whereDate('departure_date', $tomorrow))
-                  ->orWhereDate('private_departure_date', $tomorrow)
-                  ->orWhereDate('rental_date', $tomorrow);
+                $q->whereHas('trip', fn ($t) => $t->whereDate('departure_date', $tomorrow))
+                    ->orWhereDate('private_departure_date', $tomorrow)
+                    ->orWhereDate('rental_date', $tomorrow);
             })
             ->get();
 
         foreach ($h1Bookings as $b) {
-            $title = $b->trip?->package?->name ?? $b->package?->name ?? $b->vehicle?->name ?? $b->selected_armada ?? 'Perjalanan Kamu';
-            $departureTime = 'Pagi';
+            $title = $b->trip?->package?->name ?? $b->package?->name ?? $b->vehicle?->name ?? $b->selected_armada ?? __('customer.notifications.fallback_trip');
+            $departureTime = __('customer.notifications.fallback_time');
             if ($b->trip?->departure_time) {
                 try {
                     $departureTime = Carbon::parse($b->trip->departure_time)->format('H:i') . ' WIB';
                 } catch (\Exception $e) {
-                    $departureTime = 'Pagi';
+                    $departureTime = __('customer.notifications.fallback_time');
                 }
             } elseif (! $b->package_id && $b->pickup_details) {
                 $departureTime = $b->pickup_details . ' WIB';
             }
-            $meetingPoint = $b->pickup_location ?: ($b->trip?->meeting_point ?: 'Titik kumpul yang telah dikonfirmasi');
+            $meetingPoint = $b->pickup_location ?: ($b->trip?->meeting_point ?: __('customer.notifications.fallback_meeting'));
 
             $notifications->push([
                 'id' => 'h1-' . $b->id,
                 'type' => 'h1_reminder',
                 'level' => 'urgent',
                 'icon' => 'calendar-clock',
-                'title' => 'Trip Berangkat Besok!',
-                'message' => "Siapkan diri kamu untuk {$title}. Berangkat besok jam {$departureTime}. Titik kumpul: {$meetingPoint}.",
+                'title' => __('customer.notifications.departure_tomorrow_title'),
+                'message' => __('customer.notifications.departure_tomorrow_msg', [
+                    'title' => $title,
+                    'time' => $departureTime,
+                    'meeting' => $meetingPoint,
+                ]),
                 'booking_code' => $b->booking_code,
                 'url' => localized_route('customer.bookings.detail', ['bookingCode' => $b->booking_code]),
                 'date' => Carbon::tomorrow()->translatedFormat('d M Y'),
@@ -71,21 +75,23 @@ class CustomerNotificationService
             ->whereIn('booking_status', ['confirmed', 'completed'])
             ->whereIn('payment_status', ['partial', 'paid'])
             ->where(function ($q) use ($today) {
-                $q->whereHas('trip', fn($t) => $t->whereDate('departure_date', $today))
-                  ->orWhereDate('private_departure_date', $today)
-                  ->orWhereDate('rental_date', $today);
+                $q->whereHas('trip', fn ($t) => $t->whereDate('departure_date', $today))
+                    ->orWhereDate('private_departure_date', $today)
+                    ->orWhereDate('rental_date', $today);
             })
             ->get();
 
         foreach ($todayBookings as $b) {
-            $title = $b->trip?->package?->name ?? $b->package?->name ?? $b->vehicle?->name ?? $b->selected_armada ?? 'Perjalanan Kamu';
+            $title = $b->trip?->package?->name ?? $b->package?->name ?? $b->vehicle?->name ?? $b->selected_armada ?? __('customer.notifications.fallback_trip');
             $notifications->push([
                 'id' => 'today-' . $b->id,
                 'type' => 'today_trip',
                 'level' => 'urgent',
                 'icon' => 'flag',
-                'title' => 'Hari Ini Hari Keberangkatan!',
-                'message' => "Selamat menikmati trip {$title}. Jangan lupa bawa identitas dan perlengkapan.",
+                'title' => __('customer.notifications.departure_today_title'),
+                'message' => __('customer.notifications.departure_today_msg', [
+                    'title' => $title,
+                ]),
                 'booking_code' => $b->booking_code,
                 'url' => localized_route('customer.bookings.detail', ['bookingCode' => $b->booking_code]),
                 'date' => Carbon::today()->translatedFormat('d M Y'),
@@ -107,8 +113,10 @@ class CustomerNotificationService
                 'type' => 'payment_pending',
                 'level' => 'warning',
                 'icon' => 'credit-card',
-                'title' => 'Menunggu Pembayaran',
-                'message' => "Selesaikan pembayaran untuk pesanan #{$b->booking_code} agar jadwal tidak hangus.",
+                'title' => __('customer.notifications.waiting_payment_title'),
+                'message' => __('customer.notifications.waiting_payment_msg', [
+                    'code' => $b->booking_code,
+                ]),
                 'booking_code' => $b->booking_code,
                 'url' => localized_route('customer.bookings.detail', ['bookingCode' => $b->booking_code]),
                 'date' => $b->created_at->diffForHumans(),
@@ -126,14 +134,17 @@ class CustomerNotificationService
             ->get();
 
         foreach ($partialBookings as $b) {
-            $title = $b->package?->name ?? $b->vehicle?->name ?? $b->selected_armada ?? 'Pesanan Anda';
+            $title = $b->package?->name ?? $b->vehicle?->name ?? $b->selected_armada ?? __('customer.notifications.fallback_booking');
             $notifications->push([
                 'id' => 'partial-' . $b->id,
                 'type' => 'payment_partial',
                 'level' => 'info',
                 'icon' => 'credit-card',
-                'title' => 'DP Terverifikasi · Menunggu Pelunasan',
-                'message' => "DP untuk {$title} (#{$b->booking_code}) sudah diterima. Lakukan pelunasan sebelum keberangkatan.",
+                'title' => __('customer.notifications.dp_verified_title'),
+                'message' => __('customer.notifications.dp_verified_msg', [
+                    'title' => $title,
+                    'code' => $b->booking_code,
+                ]),
                 'booking_code' => $b->booking_code,
                 'url' => localized_route('customer.bookings.detail', ['bookingCode' => $b->booking_code]),
                 'date' => $b->updated_at?->diffForHumans() ?? $b->created_at->diffForHumans(),
@@ -143,7 +154,7 @@ class CustomerNotificationService
 
         // 4. Notifikasi Refund Status Update (7 hari terakhir)
         $recentRefunds = Refund::with('booking')
-            ->whereHas('booking', fn($q) => $q->where('user_id', $user->id))
+            ->whereHas('booking', fn ($q) => $q->where('user_id', $user->id))
             ->where('updated_at', '>=', Carbon::now()->subDays(7))
             ->latest('updated_at')
             ->limit(2)
@@ -151,10 +162,10 @@ class CustomerNotificationService
 
         foreach ($recentRefunds as $r) {
             $statusLabel = match ($r->status) {
-                'approved' => 'Pengajuan refund kamu telah DISETUJUI.',
-                'rejected' => 'Pengajuan refund kamu DITOLAK.',
-                'completed', 'refunded' => 'Dana refund telah DITRANSFER.',
-                default => 'Pengajuan refund sedang DIPROSES.',
+                'approved' => __('customer.notifications.refund_status_approved'),
+                'rejected' => __('customer.notifications.refund_status_rejected'),
+                'completed', 'refunded' => __('customer.notifications.refund_status_completed'),
+                default => __('customer.notifications.refund_status_pending'),
             };
 
             $notifications->push([
@@ -162,8 +173,11 @@ class CustomerNotificationService
                 'type' => 'refund_update',
                 'level' => $r->status === 'approved' || $r->status === 'completed' ? 'success' : 'info',
                 'icon' => 'refresh',
-                'title' => 'Update Pengajuan Refund',
-                'message' => "Booking #{$r->booking?->booking_code}: {$statusLabel}",
+                'title' => __('customer.notifications.refund_update_title'),
+                'message' => __('customer.notifications.refund_update_msg', [
+                    'code' => $r->booking?->booking_code ?? '-',
+                    'status' => $statusLabel,
+                ]),
                 'booking_code' => $r->booking?->booking_code,
                 'url' => localized_route('customer.bookings.detail', ['bookingCode' => $r->booking?->booking_code]),
                 'date' => $r->updated_at->diffForHumans(),

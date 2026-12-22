@@ -53,7 +53,7 @@
 
     {{-- Form Register --}}
     <form
-        action="{{ route('register.store') }}"
+        action="{{ localized_route('register.store') }}"
         method="POST"
         class="space-y-4"
     >
@@ -132,10 +132,14 @@
                 value="{{ old('email') }}"
                 placeholder="nama@email.com"
                 autocomplete="email"
+                pattern="^[^\s@]+@[^\s@]+\.[^\s@]{2,}$"
+                title="{{ $isEnglish ? 'Use a complete email address with a valid domain, e.g. name@gmail.com' : 'Gunakan alamat email yang lengkap, misalnya nama@gmail.com' }}"
                 required
                 maxlength="255"
                 class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3.5 text-base text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-teal-600 focus:ring-2 focus:ring-teal-100"
             >
+
+            <p id="email-client-error" class="mt-2 hidden text-sm text-red-600"></p>
 
             @error('email')
                 <p class="mt-2 text-sm text-red-600">
@@ -213,7 +217,7 @@
                 {{ $isEnglish ? 'I agree to the' : 'Saya menyetujui' }}
 
                 <a
-                    href="{{ route('home') }}"
+                    href="{{ localized_route('home') }}"
                     class="font-semibold text-teal-700 transition hover:text-teal-900"
                 >
                     {{ $isEnglish ? 'Terms & Conditions' : 'Syarat & Ketentuan' }}
@@ -235,10 +239,70 @@
         {{ $isEnglish ? 'Already have an account?' : 'Sudah punya akun?' }}
 
         <a
-            href="{{ route('login') }}"
+            href="{{ localized_route('login') }}"
             class="font-bold text-teal-700 transition hover:text-teal-900"
         >
             {{ $isEnglish ? 'Sign In Here' : 'Masuk di sini' }}
         </a>
     </p>
+
+    <script>
+        (function () {
+            const emailInput = document.getElementById('email');
+            const emailError = document.getElementById('email-client-error');
+            const form = emailInput?.closest('form');
+            const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+            const invalidMessage = @json($isEnglish
+                ? 'Invalid email format. Please use a complete and active email address, e.g. name@gmail.com.'
+                : 'Format email tidak valid. Gunakan alamat email yang lengkap dan aktif, misalnya nama@gmail.com.');
+
+            if (!emailInput || !emailError) {
+                return;
+            }
+
+            function validateEmailField(showError) {
+                const value = emailInput.value.trim();
+
+                if (value === '') {
+                    emailInput.setCustomValidity('');
+                    emailError.textContent = '';
+                    emailError.classList.add('hidden');
+                    return true;
+                }
+
+                const isValid = emailPattern.test(value);
+
+                if (!isValid) {
+                    emailInput.setCustomValidity(invalidMessage);
+                    if (showError) {
+                        emailError.textContent = invalidMessage;
+                        emailError.classList.remove('hidden');
+                    }
+                    return false;
+                }
+
+                emailInput.setCustomValidity('');
+                emailError.textContent = '';
+                emailError.classList.add('hidden');
+                return true;
+            }
+
+            emailInput.addEventListener('blur', function () {
+                validateEmailField(true);
+            });
+
+            emailInput.addEventListener('input', function () {
+                if (emailPattern.test(emailInput.value.trim()) || emailInput.value.trim() === '') {
+                    validateEmailField(false);
+                }
+            });
+
+            form?.addEventListener('submit', function (event) {
+                if (!validateEmailField(true)) {
+                    event.preventDefault();
+                    emailInput.reportValidity();
+                }
+            });
+        })();
+    </script>
 @endsection

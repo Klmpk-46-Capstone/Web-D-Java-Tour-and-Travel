@@ -3,11 +3,11 @@
     <div class="border-b border-slate-200 pb-5">
 
         <h2 class="text-xl font-bold text-slate-900 sm:text-2xl">
-            Informasi Personal & Kontak
+            {{ __('customer.profile.personal_title') }}
         </h2>
 
         <p class="mt-2 text-sm text-slate-500 sm:text-base">
-            Kelola informasi pribadi untuk kebutuhan registrasi SIMAKSI TNBTS dan asuransi perjalanan resmi.
+            {{ __('customer.profile.personal_subtitle') }}
         </p>
 
     </div>
@@ -26,7 +26,7 @@
 
             <img
                 src="{{ $profilePhotoUrl ?? '' }}"
-                alt="Foto profil {{ $user->name }}"
+                alt="{{ __('customer.profile.photo_alt', ['name' => $user->name]) }}"
                 data-profile-avatar-preview
                 class="h-20 w-20 rounded-full object-cover {{ $profilePhotoUrl ? '' : 'hidden' }}"
             >
@@ -49,7 +49,7 @@
                         <path d="M20 16v4H4v-4"/>
                     </svg>
 
-                    Ubah Foto Profil
+                    {{ __('customer.profile.change_photo') }}
                 </label>
 
                 <input
@@ -61,7 +61,7 @@
                 >
 
                 <p class="mt-2 text-xs text-slate-500">
-                    JPG, PNG, atau WEBP. Maksimal 2 MB.
+                    {{ __('customer.profile.photo_hint') }}
                 </p>
 
                 <p id="profile_photo_status" class="mt-1 hidden text-xs font-medium text-teal-700"></p>
@@ -82,7 +82,7 @@
                     for="name"
                     class="mb-2 block text-sm font-semibold text-slate-800"
                 >
-                    Nama Lengkap (KTP)
+                    {{ __('customer.profile.full_name_label') }}
                     <span class="text-red-600">*</span>
                 </label>
 
@@ -119,7 +119,7 @@
                     for="whatsapp"
                     class="mb-2 block text-sm font-semibold text-slate-800"
                 >
-                    Nomor WhatsApp
+                    {{ __('customer.profile.whatsapp_label') }}
                 </label>
 
                 <div class="relative">
@@ -160,13 +160,13 @@
                         for="email"
                         class="text-sm font-semibold text-slate-800"
                     >
-                        Email
+                        {{ __('customer.profile.email_label') }}
                     </label>
 
                     @if ($user->email_verified_at)
                         <span class="inline-flex items-center gap-1 text-xs font-semibold text-emerald-600">
                             <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
-                            Terverifikasi
+                            {{ __('customer.profile.verified_short') }}
                         </span>
                     @endif
                 </div>
@@ -189,7 +189,7 @@
                 </div>
 
                 <p class="mt-1 text-xs text-slate-500">
-                    Email digunakan sebagai identitas akun dan tidak dapat diubah langsung.
+                    {{ __('customer.profile.email_note') }}
                 </p>
             </div>
 
@@ -200,7 +200,7 @@
                         for="identity_number"
                         class="text-sm font-semibold text-slate-800"
                     >
-                        Nomor NIK
+                        {{ __('customer.profile.identity_label') }}
                     </label>
 
                     <span class="inline-flex items-center gap-1 text-xs font-medium text-slate-500">
@@ -209,7 +209,7 @@
                             <path d="M8 10V7a4 4 0 0 1 8 0v3"/>
                         </svg>
 
-                        Dilindungi
+                        {{ __('customer.profile.identity_protected') }}
                     </span>
                 </div>
 
@@ -228,7 +228,7 @@
                         inputmode="numeric"
                         pattern="[0-9]*"
                         maxlength="16"
-                        placeholder="{{ $maskedIdentity ? 'Tersimpan: ' . $maskedIdentity : 'Masukkan 16 digit NIK' }}"
+                        placeholder="{{ $maskedIdentity ? __('customer.profile.identity_saved_prefix') . $maskedIdentity : __('customer.profile.identity_placeholder') }}"
                         autocomplete="off"
                         oninput="this.value = this.value.replace(/\D+/g, '').slice(0, 16)"
                         class="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 pl-12 pr-4 text-base text-slate-800 outline-none transition focus:border-teal-600 focus:ring-2 focus:ring-teal-100"
@@ -236,7 +236,7 @@
                 </div>
 
                 <p class="mt-1 text-xs text-slate-500">
-                    Masukkan 16 digit angka NIK. Data identitas akan dienkripsi sebelum disimpan; kosongkan jika tidak ingin mengubahnya.
+                    {{ __('customer.profile.identity_note') }}
                 </p>
 
                 @error('identity_number')
@@ -255,7 +255,7 @@
                     <path d="M12 7v5l3 2"/>
                 </svg>
 
-                Diperbarui:
+                {{ __('customer.profile.last_updated') }}
                 {{ $user->updated_at?->translatedFormat('d M Y, H:i') ?? '-' }}
             </div>
 
@@ -265,7 +265,7 @@
                     href="{{ localized_route('profile.index') }}"
                     class="rounded-xl px-5 py-3 text-sm font-semibold text-slate-600 transition hover:bg-slate-100"
                 >
-                    Batal
+                    {{ __('customer.profile.cancel') }}
                 </a>
 
                 <button
@@ -277,7 +277,7 @@
                         <path d="M17 21v-8H7v8M7 3v5h8"/>
                     </svg>
 
-                    Simpan Perubahan
+                    {{ __('customer.profile.save_changes') }}
                 </button>
 
             </div>
@@ -310,6 +310,9 @@
 
         if (photoInput) {
             let activeObjectUrl = null;
+            const invalidFormatMsg = @json(__('customer.profile.photo_invalid_format'));
+            const tooLargeMsg = @json(__('customer.profile.photo_too_large'));
+            const previewSelectedMsg = @json(__('customer.profile.photo_selected_unsaved', ['name' => '__NAME__']));
 
             photoInput.addEventListener('change', function () {
                 const file = this.files && this.files[0];
@@ -333,7 +336,7 @@
 
                 if (!allowedTypes.includes(file.type) && !allowedExt.test(file.name)) {
                     if (errorEl) {
-                        errorEl.textContent = 'Format foto profil harus JPG, PNG, atau WEBP.';
+                        errorEl.textContent = invalidFormatMsg;
                         errorEl.classList.remove('hidden');
                     }
                     this.value = '';
@@ -342,7 +345,7 @@
 
                 if (file.size > maxBytes) {
                     if (errorEl) {
-                        errorEl.textContent = 'Ukuran foto profil maksimal 2 MB.';
+                        errorEl.textContent = tooLargeMsg;
                         errorEl.classList.remove('hidden');
                     }
                     this.value = '';
@@ -363,7 +366,7 @@
                 });
 
                 if (statusEl) {
-                    statusEl.textContent = 'Preview foto diperbarui (' + file.name + '). Klik "Simpan Perubahan" untuk menyimpan.';
+                    statusEl.textContent = previewSelectedMsg.replace('__NAME__', file.name);
                     statusEl.classList.remove('hidden');
                 }
             });

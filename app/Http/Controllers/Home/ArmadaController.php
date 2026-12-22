@@ -261,9 +261,13 @@ class ArmadaController extends Controller
                 $totalUnits = $this->fleet->countTotal($vehicle);
 
                 throw ValidationException::withMessages([
-                    'rental_date' => $totalUnits === 0
-                        ? 'Belum ada unit terdaftar untuk tipe armada ini. Silakan hubungi admin.'
-                        : 'Semua unit untuk tipe armada ini sudah terpakai pada tanggal tersebut. Silakan pilih tanggal lain.',
+                    'rental_date' => app()->getLocale() === 'en'
+                        ? ($totalUnits === 0
+                            ? 'No units are registered for this vehicle type yet. Please contact admin.'
+                            : 'All units for this vehicle type are booked on the selected dates. Please choose another date.')
+                        : ($totalUnits === 0
+                            ? 'Belum ada unit terdaftar untuk tipe armada ini. Silakan hubungi admin.'
+                            : 'Semua unit untuk tipe armada ini sudah terpakai pada tanggal tersebut. Silakan pilih tanggal lain.'),
                 ]);
             }
 

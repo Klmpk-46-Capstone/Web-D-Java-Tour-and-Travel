@@ -285,22 +285,18 @@
         );
 
         $invoiceStatus = match (true) {
-            $isCancelled => 'DIBATALKAN',
-            $isPaid => 'LUNAS',
-            $paidAmount > 0 => 'PEMBAYARAN SEBAGIAN',
-            default => 'BELUM DIBAYAR',
+            $isCancelled => 'CANCELLED',
+            $isPaid => 'PAID',
+            $paidAmount > 0 => 'PARTIALLY PAID',
+            default => 'UNPAID',
         };
 
         $invoiceDate = $booking->created_at
             ? $booking->created_at->translatedFormat('d F Y')
             : '-';
 
-        $departureDate = $trip?->departure_date ?? $booking->rental_date;
-
-        $returnDate = $trip?->return_date;
-        if (! $returnDate && $booking->rental_date && ($booking->duration ?? 1) > 1) {
-            $returnDate = \Illuminate\Support\Carbon::parse($booking->rental_date)->addDays($booking->duration - 1);
-        }
+        $departureDate = $booking->travel_departure_date;
+        $returnDate = $booking->travel_return_date;
 
         $travelDate = $departureDate
             ? \Illuminate\Support\Carbon::parse($departureDate)->translatedFormat('d F Y')
@@ -314,7 +310,7 @@
 
         $invoiceService = $package?->name
             ?? $booking->selected_armada
-            ?? 'Layanan perjalanan';
+            ?? 'Travel service';
 
         $invoiceDuration = $package?->duration ?? '-';
 
@@ -377,7 +373,7 @@
                 href="{{ localized_route('customer.bookings.index') }}"
                 class="inline-flex h-11 items-center rounded-lg border border-slate-200 bg-white px-5 text-sm font-semibold text-slate-700 transition hover:bg-slate-100"
             >
-                ← Kembali ke Riwayat
+                ← Back to History
             </a>
 
             <div class="flex flex-wrap gap-2">
@@ -387,7 +383,7 @@
                     onclick="window.print()"
                     class="inline-flex h-11 items-center justify-center rounded-lg bg-teal-700 px-6 text-sm font-bold text-white transition hover:bg-teal-800 focus:outline-none focus:ring-2 focus:ring-teal-600 focus:ring-offset-2"
                 >
-                    Cetak Invoice
+                    Print Invoice
                 </button>
 
                 <button
@@ -427,7 +423,7 @@
                         @endif
 
                         @if ($invoiceCompanyPhone)
-                            <p>Telepon: {{ $invoiceCompanyPhone }}</p>
+                            <p>Phone: {{ $invoiceCompanyPhone }}</p>
                         @endif
 
                         @if ($invoiceCompanyEmail)
@@ -454,12 +450,12 @@
 
                         <div class="invoice-meta">
                             <p>
-                                <strong>No. Invoice:</strong>
+                                <strong>Invoice No.:</strong>
                                 {{ $invoiceNumber }}
                             </p>
 
                             <p>
-                                <strong>Tgl. Invoice:</strong>
+                                <strong>Invoice Date:</strong>
                                 {{ $invoiceDate }}
                             </p>
                         </div>
@@ -474,10 +470,10 @@
                     <thead>
                         <tr>
                             <th class="invoice-number-column">No.</th>
-                            <th class="invoice-date-column">Tanggal</th>
+                            <th class="invoice-date-column">Date</th>
                             <th class="invoice-pax-column">Pax</th>
-                            <th>Keterangan</th>
-                            <th class="invoice-price-column">Harga (Rp)</th>
+                            <th>Description</th>
+                            <th class="invoice-price-column">Price (Rp)</th>
                         </tr>
                     </thead>
 
@@ -496,7 +492,7 @@
                             <td class="invoice-description">
 
                                 <p>
-                                    <strong>Nama Klien:</strong>
+                                    <strong>Client Name:</strong>
                                     {{ $booking->customer_name }}
                                 </p>
 
@@ -506,19 +502,27 @@
                                 </p>
 
                                 <p>
-                                    <strong>No. WhatsApp:</strong>
+                                    <strong>WhatsApp No.:</strong>
                                     {{ $booking->customer_phone ?: '-' }}
                                 </p>
 
                                 <p>
-                                    <strong>Layanan:</strong>
+                                    <strong>Service:</strong>
                                     {{ $invoiceService }}
                                 </p>
 
-                                @if ($booking->selected_armada)
+                                @php
+                                    $armadaLabel = $booking->selected_armada ?: $booking->vehicle?->name;
+                                @endphp
+                                @if ($armadaLabel)
                                     <p>
-                                        <strong>Armada:</strong>
-                                        {{ $booking->selected_armada }}
+                                        <strong>Vehicle:</strong>
+                                        {{ $armadaLabel }}
+                                    </p>
+                                @elseif ($booking->isPrivateTrip())
+                                    <p>
+                                        <strong>Vehicle:</strong>
+                                        Not determined yet
                                     </p>
                                 @endif
 
@@ -530,7 +534,8 @@
                                         <strong>License Plate:</strong>
                                         <span class="rounded bg-slate-900 px-1.5 py-0.5 font-mono text-xs font-extrabold tracking-wider text-white">{{ $revealedPlate }}</span>
                                     </p>
-                                @elseif (in_array($booking->payment_status, ['partial', 'paid'], true)
+                                @elseif (! $booking->isPrivateTrip()
+                                    && in_array($booking->payment_status, ['partial', 'paid'], true)
                                     && ! in_array($booking->booking_status, ['cancelled', 'canceled', 'refunded'], true))
                                     <p>
                                         <strong>License Plate:</strong>
@@ -539,31 +544,24 @@
                                 @endif
 
                                 <p>
-                                    <strong>Durasi:</strong>
+                                    <strong>Duration:</strong>
                                     {{ $invoiceDuration }}
                                 </p>
 
                                 <p>
-                                    <strong>Jadwal:</strong>
+                                    <strong>Schedule:</strong>
                                     {{ $travelDate }}
                                 </p>
 
                                 <p>
-                                    <strong>Penjemputan:</strong>
+                                    <strong>Pickup Point:</strong>
                                     {{ $booking->pickup_location ?: '-' }}
                                 </p>
 
                                 @if ($booking->pickup_details)
                                     <p>
-                                        <strong>Detail Lokasi:</strong>
+                                        <strong>Location Details:</strong>
                                         {{ $booking->pickup_details }}
-                                    </p>
-                                @endif
-
-                                @if ($package?->description)
-                                    <p>
-                                        <strong>Keterangan:</strong>
-                                        {{ $package->description }}
                                     </p>
                                 @endif
 
@@ -594,7 +592,7 @@
 
                         <tr>
                             <td colspan="4" class="text-right">
-                                Sudah Dibayar
+                                Total Paid
                             </td>
                             <td class="text-right">
                                 Rp {{ number_format($paidAmount, 0, ',', '.') }}
@@ -603,7 +601,7 @@
 
                         <tr class="invoice-total-row">
                             <td colspan="4" class="text-right">
-                                Sisa Pembayaran
+                                Remaining Balance
                             </td>
                             <td class="text-right">
                                 Rp {{ number_format($remainingAmount, 0, ',', '.') }}
@@ -615,40 +613,40 @@
 
                 {{-- Status Pembayaran --}}
                 <div class="invoice-payment-status">
-                    Status Pembayaran: {{ $invoiceStatus }}
+                    Payment Status: {{ $invoiceStatus }}
                 </div>
 
                 {{-- Informasi Pembayaran --}}
                 <section class="invoice-payment-information">
 
                     <div>
-                        <h2>Informasi Pembayaran</h2>
+                        <h2>Payment Information</h2>
 
                         <p>
-                            <strong>Metode:</strong>
+                            <strong>Method:</strong>
                             {{ $paymentMethod }}
                         </p>
 
                         @forelse ($paidTransactions as $transaction)
                             <p>
                                 <strong>
-                                    {{ $transaction->payment_stage === 'dp' ? 'DP' : 'Pelunasan' }}:
+                                    {{ $transaction->payment_stage === 'dp' ? 'DP' : 'Final Payment' }}:
                                 </strong>
 
                                 Rp {{ number_format((int) $transaction->amount, 0, ',', '.') }}
                             </p>
 
                             <p>
-                                <strong>Kode:</strong>
+                                <strong>Code:</strong>
                                 {{ $transaction->transaction_code }}
                             </p>
                         @empty
-                            <p>Belum terdapat pembayaran berhasil.</p>
+                            <p>No successful payment recorded yet.</p>
                         @endforelse
                     </div>
 
                     <div>
-                        <h2>Informasi Rekening Perusahaan</h2>
+                        <h2>Company Bank Account</h2>
 
                         @if ($invoiceBankName || $invoiceBankAccount || $invoiceBankHolder)
 
@@ -657,15 +655,15 @@
                             @endif
 
                             @if ($invoiceBankHolder)
-                                <p>Atas Nama: {{ $invoiceBankHolder }}</p>
+                                <p>Account Name: {{ $invoiceBankHolder }}</p>
                             @endif
 
                             @if ($invoiceBankAccount)
-                                <p>No. Rekening: {{ $invoiceBankAccount }}</p>
+                                <p>Account No.: {{ $invoiceBankAccount }}</p>
                             @endif
 
                         @else
-                            <p>Informasi rekening belum dikonfigurasi.</p>
+                            <p>Bank account information is not configured yet.</p>
                         @endif
                     </div>
 
@@ -675,19 +673,19 @@
                 <footer class="invoice-footer">
 
                     <p>
-                        Terima kasih telah menggunakan layanan
+                        Thank you for choosing
                         {{ $invoiceCompanyName }}.
                     </p>
 
                     <div class="invoice-signature">
 
-                        <p>Hormat Kami,</p>
+                        <p>Sincerely,</p>
 
                         <strong>{{ $invoiceCompanyName }}</strong>
 
                         <div class="invoice-signature-space"></div>
 
-                        <p>Administrasi</p>
+                        <p>Administration</p>
 
                     </div>
 

@@ -50,9 +50,11 @@
         </div>
 
         <div class="min-w-0 flex-1">
-            <span class="inline-flex rounded-full bg-sky-100 px-3 py-1 text-xs font-semibold text-sky-800">
-                Trip Completed
-            </span>
+            @if ($booking->hasTravelEnded())
+                <span class="inline-flex rounded-full bg-sky-100 px-3 py-1 text-xs font-semibold text-sky-800">
+                    Trip Completed
+                </span>
+            @endif
 
             <h2 class="mt-2 text-xl font-bold text-slate-900">
                 {{ $bookingTitle }}

@@ -17,6 +17,7 @@
 
     <div class="mt-4">
         <label
+            id="photo-dropzone"
             for="review-photos"
             class="flex min-h-32 cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 p-6 text-center transition hover:border-teal-600"
         >
@@ -48,6 +49,10 @@
             id="photo-preview"
             class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3"
         ></div>
+
+        <p id="photo-limit-note" class="mt-2 hidden text-xs font-medium text-teal-700">
+            Batas maksimal 5 foto telah tercapai. Hapus salah satu foto jika ingin mengganti.
+        </p>
 
         <p id="photo-error" class="mt-2 hidden text-sm text-red-600"></p>
 

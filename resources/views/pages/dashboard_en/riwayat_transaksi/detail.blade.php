@@ -88,11 +88,17 @@
         (string) $booking->booking_status
     ) === 'refund_requested';
 
+    $hasTravelEnded = $booking->hasTravelEnded();
+    $travelEndDate = $booking->travel_end_date;
+    $reviewLockedMessage = $travelEndDate
+        ? 'Reviews can only be submitted after your trip ends on ' . $travelEndDate->translatedFormat('d M Y') . '.'
+        : 'Reviews can only be submitted after your trip is completed.';
+
     $isCompleted = in_array(
         strtolower((string) $booking->booking_status),
         ['completed', 'finished'],
         true
-    );
+    ) && $hasTravelEnded;
 
     $hasSuccessfulPayment = $booking->transactions->contains(function ($transaction) {
         return in_array(
@@ -332,9 +338,16 @@
                                     {{ e($bookingTitle) }}
                                 </h2>
 
-                                @if ($booking->selected_armada)
+                                @php
+                                    $armadaLabel = $booking->selected_armada ?: $booking->vehicle?->name;
+                                @endphp
+                                @if ($armadaLabel)
                                     <p class="mt-1 text-sm text-slate-600">
-                                        Vehicle: {{ e($booking->selected_armada) }}
+                                        Vehicle: {{ e($armadaLabel) }}
+                                    </p>
+                                @elseif ($booking->isPrivateTrip())
+                                    <p class="mt-1 text-sm text-slate-500">
+                                        Vehicle: Not determined yet
                                     </p>
                                 @endif
 
@@ -346,20 +359,18 @@
                                         License Plate:
                                         <span class="rounded-md bg-slate-900 px-2 py-0.5 font-mono text-xs font-extrabold tracking-wider text-white">{{ $revealedPlate }}</span>
                                     </p>
-                                @elseif (in_array($booking->payment_status, ['partial', 'paid'], true)
+                                @elseif (! $booking->isPrivateTrip()
+                                    && in_array($booking->payment_status, ['partial', 'paid'], true)
                                     && ! in_array($booking->booking_status, ['cancelled', 'canceled', 'refunded'], true))
                                     <p class="mt-1 text-sm text-slate-600">
                                         License Plate: <span class="font-semibold">The plate will be informed by the admin</span>
                                     </p>
-                                @elseif (! in_array($booking->booking_status, ['cancelled', 'canceled', 'refunded'], true))
+                                @elseif (! $booking->isPrivateTrip()
+                                    && ! in_array($booking->booking_status, ['cancelled', 'canceled', 'refunded'], true))
                                     <p class="mt-1 text-sm text-slate-500">
                                         License Plate: The plate will appear after the down payment succeeds.
                                     </p>
                                 @endif
-
-                                <p class="mt-2 text-sm leading-6 text-slate-600">
-                                    {{ e($package?->description ?? 'Tour package information according to your reservation.') }}
-                                </p>
                             </div>
                         </div>
 
@@ -639,7 +650,7 @@
                                 <p class="mt-4 rounded-lg bg-white p-4 font-semibold text-teal-800">
                                     Your rating for this booking has been submitted. Thank you!
                                 </p>
-                            @else
+                            @elseif ($hasTravelEnded)
                                 <a
                                     href="{{ localized_route('customer.bookings.rating.create', [
                                         'bookingCode' => $booking->booking_code,
@@ -649,6 +660,20 @@
                                     <span aria-hidden="true">★</span>
                                     Write a Rating
                                 </a>
+                            @else
+                                <div class="mt-4 space-y-2.5">
+                                    <button
+                                        type="button"
+                                        disabled
+                                        class="inline-flex h-12 cursor-not-allowed items-center justify-center gap-2 rounded-lg bg-slate-200 px-6 py-3 text-base font-bold text-slate-500"
+                                    >
+                                        <span aria-hidden="true">★</span>
+                                        Write a Rating
+                                    </button>
+                                    <p class="text-xs font-medium text-slate-600">
+                                        {{ $reviewLockedMessage }}
+                                    </p>
+                                </div>
                             @endif
                         </section>
                     @endif

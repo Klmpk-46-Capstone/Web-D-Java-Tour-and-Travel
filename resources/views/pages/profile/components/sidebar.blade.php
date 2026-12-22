@@ -7,7 +7,7 @@
 
             <img
                 src="{{ $profilePhotoUrl ?? '' }}"
-                alt="Foto profil {{ $user->name }}"
+                alt="{{ __('customer.profile.photo_alt', ['name' => $user->name]) }}"
                 data-profile-avatar-preview
                 class="h-24 w-24 rounded-full border-4 border-white object-cover shadow-md {{ $profilePhotoUrl ? '' : 'hidden' }}"
             >
@@ -22,8 +22,8 @@
             @if ($activeTab === 'profile')
                 <label
                     for="profile_photo"
-                    title="Ubah Foto Profil"
-                    aria-label="Ubah Foto Profil"
+                    title="{{ __('customer.profile.change_photo') }}"
+                    aria-label="{{ __('customer.profile.photo_aria') }}"
                     class="absolute bottom-0 right-0 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border-2 border-white bg-teal-700 text-white shadow-sm transition hover:bg-teal-800"
                 >
                     <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -34,8 +34,8 @@
             @else
                 <a
                     href="{{ localized_route('profile.index', ['tab' => 'profile']) }}"
-                    title="Ubah Foto Profil"
-                    aria-label="Ubah Foto Profil"
+                    title="{{ __('customer.profile.change_photo') }}"
+                    aria-label="{{ __('customer.profile.photo_aria') }}"
                     class="absolute bottom-0 right-0 flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-teal-700 text-white shadow-sm transition hover:bg-teal-800"
                 >
                     <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -62,7 +62,7 @@
                     <path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm-1 14-5-5 1.4-1.4L11 13.2l5.6-5.6L18 9Z"/>
                 </svg>
 
-                Email Terverifikasi
+                {{ __('customer.profile.email_verified') }}
             </div>
         @endif
 
@@ -75,7 +75,7 @@
                 </p>
 
                 <p class="mt-1 text-xs font-medium text-slate-600 sm:text-sm">
-                    Pesanan Selesai
+                    {{ __('customer.profile.completed_orders') }}
                 </p>
             </div>
 
@@ -85,7 +85,7 @@
                 </p>
 
                 <p class="mt-1 text-xs font-medium text-slate-600 sm:text-sm">
-                    Total Ulasan
+                    {{ __('customer.profile.total_reviews') }}
                 </p>
             </div>
 
@@ -115,7 +115,7 @@
                     <path d="M5 21v-2a7 7 0 0 1 14 0v2"/>
                 </svg>
 
-                Data Pribadi & Kontak
+                {{ __('customer.profile.menu_personal') }}
             </span>
 
             <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -138,7 +138,7 @@
                     <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
                 </svg>
 
-                Keamanan & Sandi
+                {{ __('customer.profile.menu_security') }}
             </span>
 
             <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -161,12 +161,12 @@
                     <path d="M10 21h4"/>
                 </svg>
 
-                Notifikasi WhatsApp
+                {{ __('customer.profile.menu_notifications') }}
             </span>
 
             @if (! $user->whatsapp_notifications_enabled)
                 <span class="rounded-full bg-amber-100 px-2 py-1 text-xs font-bold text-amber-800">
-                    Nonaktif
+                    {{ __('customer.profile.status_inactive') }}
                 </span>
             @endif
         </a>
@@ -192,7 +192,7 @@
                 <path d="M21 12H9"/>
             </svg>
 
-            Keluar Akun
+            {{ __('customer.profile.logout') }}
         </button>
     </form>
 

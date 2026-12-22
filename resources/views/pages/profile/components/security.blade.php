@@ -2,11 +2,11 @@
 
     <div class="border-b border-slate-200 pb-5">
         <h2 class="text-xl font-bold text-slate-900 sm:text-2xl">
-            Keamanan & Sandi
+            {{ __('customer.profile.security_title') }}
         </h2>
 
         <p class="mt-2 text-sm text-slate-500">
-            Kelola password dan lindungi akun East Java Trans kamu.
+            {{ __('customer.profile.security_subtitle') }}
         </p>
     </div>
 
@@ -19,11 +19,11 @@
 
             <div>
                 <p class="font-semibold text-emerald-900">
-                    Akun Dilindungi
+                    {{ __('customer.profile.security_protected_title') }}
                 </p>
 
                 <p class="mt-1 text-sm text-emerald-800">
-                    Password disimpan menggunakan mekanisme hashing Laravel.
+                    {{ __('customer.profile.security_protected_desc') }}
                 </p>
             </div>
         </div>
@@ -42,7 +42,7 @@
                 for="current_password"
                 class="mb-2 block text-sm font-semibold text-slate-800"
             >
-                Password Saat Ini
+                {{ __('customer.profile.current_password') }}
             </label>
 
             <input
@@ -64,7 +64,7 @@
                 for="password"
                 class="mb-2 block text-sm font-semibold text-slate-800"
             >
-                Password Baru
+                {{ __('customer.profile.new_password') }}
             </label>
 
             <input
@@ -78,7 +78,7 @@
             >
 
             <p class="mt-2 text-xs text-slate-500">
-                Minimal 8 karakter, terdiri dari huruf dan angka.
+                {{ __('customer.profile.password_requirements') }}
             </p>
 
             @error('password')
@@ -91,7 +91,7 @@
                 for="password_confirmation"
                 class="mb-2 block text-sm font-semibold text-slate-800"
             >
-                Konfirmasi Password Baru
+                {{ __('customer.profile.confirm_password') }}
             </label>
 
             <input
@@ -110,7 +110,7 @@
                 type="submit"
                 class="rounded-xl bg-teal-800 px-6 py-3 text-sm font-semibold text-white transition hover:bg-teal-900 focus:outline-none focus:ring-4 focus:ring-teal-100"
             >
-                Perbarui Password
+                {{ __('customer.profile.update_password') }}
             </button>
         </div>
 

@@ -96,7 +96,7 @@ class AdminReviewController extends Controller
                 ->where('is_hidden', false);
 
             $count = $visibleReviews->count();
-            $avg = $count > 0 ? $visibleReviews->avg('rating') : 5.0;
+            $avg = $count > 0 ? $visibleReviews->avg('rating') : 0;
 
             $package->update([
                 'total_reviews' => $count,

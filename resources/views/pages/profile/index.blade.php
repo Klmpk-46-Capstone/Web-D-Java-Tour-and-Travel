@@ -6,7 +6,7 @@
 
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    <title>Profil Saya - East Java Trans</title>
+    <title>{{ __('customer.profile.page_title') }}</title>
 
     @vite([
         'resources/css/app.css',
@@ -26,24 +26,24 @@
                 href="{{ localized_route('home') }}"
                 class="transition hover:text-teal-700"
             >
-                Beranda
+                {{ __('customer.profile.breadcrumb_home') }}
             </a>
 
             <span>/</span>
 
             <span class="text-slate-800">
-                Profil & Pengaturan
+                {{ __('customer.profile.breadcrumb_current') }}
             </span>
         </div>
 
         {{-- Page Heading --}}
         <div class="mb-6 border-b border-slate-200 pb-5">
             <h1 class="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-                Profil Saya & Pengaturan
+                {{ __('customer.profile.heading_title') }}
             </h1>
 
             <p class="mt-2 text-sm text-slate-500 sm:text-base">
-                Kelola informasi pribadi, keamanan akun, dan preferensi notifikasi.
+                {{ __('customer.profile.heading_subtitle') }}
             </p>
         </div>
 
@@ -61,7 +61,7 @@
         @if ($errors->any())
             <div class="mb-5 rounded-xl border border-red-200 bg-red-50 px-5 py-4 text-sm text-red-700">
                 <p class="mb-2 font-semibold">
-                    Terdapat kesalahan pada formulir:
+                    {{ __('customer.profile.form_errors_title') }}
                 </p>
 
                 <ul class="list-inside list-disc space-y-1">

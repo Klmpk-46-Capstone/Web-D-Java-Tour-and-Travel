@@ -197,15 +197,10 @@ class RefundController extends Controller
         });
 
         return redirect()
-            ->route('customer.bookings.detail', [
+            ->to(localized_route('customer.bookings.detail', [
                 'bookingCode' => $bookingCode,
-            ])
-            ->with(
-                'success',
-                app()->getLocale() === 'en'
-                    ? 'Your refund request has been submitted and is waiting for admin review.'
-                    : 'Pengajuan refund berhasil dikirim dan sedang menunggu pemeriksaan admin.'
-            );
+            ]))
+            ->with('success', __('customer.refund.submitted'));
     }
 
     /**

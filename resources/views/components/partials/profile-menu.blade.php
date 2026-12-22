@@ -30,8 +30,8 @@
     </div>
 @endif
 
-<a href="{{ url('/profile') }}" class="{{ $itemClass }}">
-    Profile
+<a href="{{ localized_route('profile.index') }}" class="{{ $itemClass }}">
+    {{ __('customer.nav.profile') }}
 </a>
 
 <div class="my-1 border-t border-slate-100"></div>
@@ -42,6 +42,6 @@
         type="submit"
         class="{{ $isMobileMenu ? 'w-full rounded-lg px-4 py-3 text-left text-sm text-red-600 hover:bg-red-50' : 'flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-red-600 transition hover:bg-red-50' }}"
     >
-        Logout
+        {{ __('customer.nav.logout') }}
     </button>
 </form>

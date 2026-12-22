@@ -38,24 +38,24 @@
 
                 <div class="flex items-center gap-2 flex-wrap">
                     <p class="text-xs font-bold uppercase tracking-wide text-teal-700">
-                        Perjalanan Mendatang
+                        {{ __('customer.profile.upcoming_badge') }}
                     </p>
                     @php
                         $depDate = \Illuminate\Support\Carbon::parse($upcomingBooking->departure_date);
                     @endphp
                     @if ($depDate->isTomorrow())
                         <span class="inline-flex items-center gap-1 rounded-full bg-amber-600 px-2.5 py-0.5 text-[11px] font-bold text-white">
-                            Berangkat Besok (H-1)
+                            {{ __('customer.profile.depart_tomorrow_badge') }}
                         </span>
                     @elseif ($depDate->isToday())
                         <span class="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-0.5 text-[11px] font-bold text-white">
-                            Hari Keberangkatan
+                            {{ __('customer.profile.depart_today_badge') }}
                         </span>
                     @endif
                 </div>
 
                 <h3 class="mt-1 text-base font-bold text-slate-900 sm:text-lg">
-                    {{ $upcomingBooking->package_name ?? 'Perjalanan East Java Trans' }}
+                    {{ $upcomingBooking->package_name ?? __('customer.profile.fallback_trip_name') }}
                 </h3>
 
                 <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-500">
@@ -67,13 +67,13 @@
                     <span class="hidden text-slate-300 sm:inline">•</span>
 
                     <span>
-                        {{ $upcomingBooking->pax }} Peserta
+                        {{ __('customer.profile.pax_count', ['count' => $upcomingBooking->pax]) }}
                     </span>
 
                 </div>
 
                 <p class="mt-1 text-xs text-slate-500">
-                    Kode Booking: {{ $upcomingBooking->booking_code }}
+                    {{ __('customer.profile.booking_code_label', ['code' => $upcomingBooking->booking_code]) }}
                 </p>
 
             </div>
@@ -84,7 +84,7 @@
                     href="{{ localized_route('customer.bookings.detail', ['bookingCode' => $upcomingBooking->booking_code]) }}"
                     class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-slate-100 px-4 py-3 text-sm font-semibold text-slate-800 transition hover:bg-teal-50 hover:text-teal-800 sm:w-auto"
                 >
-                    Detail Pesanan
+                    {{ __('customer.profile.view_detail') }}
 
                     <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <path d="M5 12h14"/>
@@ -108,18 +108,18 @@
             </div>
 
             <h3 class="mt-4 text-lg font-bold text-slate-900">
-                Belum Ada Perjalanan Mendatang
+                {{ __('customer.profile.upcoming_empty_title') }}
             </h3>
 
             <p class="mt-2 max-w-md text-sm leading-relaxed text-slate-500">
-                Kamu belum memiliki jadwal perjalanan yang akan datang. Jelajahi pilihan paket wisata dan armada kami.
+                {{ __('customer.profile.upcoming_empty_desc') }}
             </p>
 
             <a
                 href="{{ localized_route('packages.index') }}"
                 class="mt-5 inline-flex items-center justify-center rounded-xl bg-teal-800 px-5 py-3 text-sm font-semibold text-white transition hover:bg-teal-900"
             >
-                Jelajahi Paket Wisata
+                {{ __('customer.profile.explore_packages') }}
             </a>
 
         </div>

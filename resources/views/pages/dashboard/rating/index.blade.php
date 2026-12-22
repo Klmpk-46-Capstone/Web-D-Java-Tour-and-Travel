@@ -235,8 +235,10 @@
             const comment = document.getElementById('review-comment');
             const commentCount = document.getElementById('comment-count');
             const photoInput = document.getElementById('review-photos');
+            const photoDropzone = document.getElementById('photo-dropzone');
             const photoPreview = document.getElementById('photo-preview');
             const photoCount = document.getElementById('photo-count');
+            const photoLimitNote = document.getElementById('photo-limit-note');
             const photoError = document.getElementById('photo-error');
 
             const ratingLabels = {
@@ -289,52 +291,120 @@
             comment.addEventListener('input', updateCommentCount);
             updateCommentCount();
 
-            photoInput.addEventListener('change', function () {
+            const maxPhotos = 5;
+            const maxPhotoSize = 5 * 1024 * 1024;
+            const validPhotoTypes = ['image/jpeg', 'image/png', 'image/webp'];
+            const validPhotoExt = /\.(jpe?g|png|webp)$/i;
+            let selectedPhotos = new DataTransfer();
+
+            function syncPhotoInput() {
+                photoInput.disabled = false;
+                photoInput.files = selectedPhotos.files;
+            }
+
+            function renderPhotoPreview() {
                 photoPreview.replaceChildren();
-                photoError.classList.add('hidden');
 
-                const files = Array.from(photoInput.files || []);
-                const validTypes = ['image/jpeg', 'image/png', 'image/webp'];
-                const maxSize = 5 * 1024 * 1024;
+                const files = Array.from(selectedPhotos.files);
+                photoCount.textContent = files.length + ' dari ' + maxPhotos + ' foto';
 
-                if (files.length > 5) {
-                    photoError.textContent = 'Maksimal 5 foto.';
-                    photoError.classList.remove('hidden');
-                    photoInput.value = '';
-                    photoCount.textContent = '0 dari 5 foto';
-                    return;
+                const isFull = files.length >= maxPhotos;
+                if (photoDropzone) {
+                    photoDropzone.classList.toggle('opacity-50', isFull);
+                    photoDropzone.classList.toggle('cursor-not-allowed', isFull);
+                    photoDropzone.classList.toggle('pointer-events-none', isFull);
+                    photoDropzone.classList.toggle('cursor-pointer', !isFull);
+                    photoDropzone.classList.toggle('hover:border-teal-600', !isFull);
+                    photoDropzone.setAttribute('aria-disabled', String(isFull));
+                }
+                if (photoLimitNote) {
+                    photoLimitNote.classList.toggle('hidden', !isFull);
                 }
 
-                const invalidFile = files.find(function (file) {
-                    return !validTypes.includes(file.type) || file.size > maxSize;
-                });
-
-                if (invalidFile) {
-                    photoError.textContent = 'Gunakan JPG, PNG, atau WebP dengan ukuran maksimal 5 MB per foto.';
-                    photoError.classList.remove('hidden');
-                    photoInput.value = '';
-                    photoCount.textContent = '0 dari 5 foto';
-                    return;
-                }
-
-                photoCount.textContent = files.length + ' dari 5 foto';
-
-                files.forEach(function (file) {
+                files.forEach(function (file, index) {
                     const wrapper = document.createElement('div');
-                    wrapper.className = 'overflow-hidden rounded-xl bg-slate-100';
+                    wrapper.className = 'group relative overflow-hidden rounded-xl border border-slate-200 bg-slate-100';
 
                     const image = document.createElement('img');
                     image.className = 'h-40 w-full object-cover';
-                    image.alt = 'Pratinjau foto perjalanan';
+                    image.alt = 'Pratinjau foto perjalanan ' + (index + 1);
                     image.src = URL.createObjectURL(file);
 
                     image.addEventListener('load', function () {
                         URL.revokeObjectURL(image.src);
                     });
 
+                    const removeBtn = document.createElement('button');
+                    removeBtn.type = 'button';
+                    removeBtn.setAttribute('aria-label', 'Hapus foto ' + (index + 1));
+                    removeBtn.title = 'Hapus foto';
+                    removeBtn.className = 'absolute right-2 top-2 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-slate-900/75 text-base font-bold leading-none text-white shadow-sm transition hover:bg-red-600';
+                    removeBtn.innerHTML = '&times;';
+                    removeBtn.addEventListener('click', function () {
+                        const nextTransfer = new DataTransfer();
+                        Array.from(selectedPhotos.files).forEach(function (item, idx) {
+                            if (idx !== index) {
+                                nextTransfer.items.add(item);
+                            }
+                        });
+                        selectedPhotos = nextTransfer;
+                        photoError.classList.add('hidden');
+                        syncPhotoInput();
+                        renderPhotoPreview();
+                    });
+
                     wrapper.appendChild(image);
+                    wrapper.appendChild(removeBtn);
                     photoPreview.appendChild(wrapper);
                 });
+            }
+
+            if (photoDropzone) {
+                photoDropzone.addEventListener('click', function (event) {
+                    if (selectedPhotos.files.length >= maxPhotos) {
+                        event.preventDefault();
+                    }
+                });
+            }
+
+            photoInput.addEventListener('change', function () {
+                const incoming = Array.from(photoInput.files || []);
+                photoError.classList.add('hidden');
+                photoError.textContent = '';
+
+                if (incoming.length === 0) {
+                    syncPhotoInput();
+                    return;
+                }
+
+                let hasInvalid = false;
+                let hasExceeded = false;
+
+                incoming.forEach(function (file) {
+                    const isValidType = validPhotoTypes.includes(file.type) || validPhotoExt.test(file.name);
+                    if (!isValidType || file.size > maxPhotoSize) {
+                        hasInvalid = true;
+                        return;
+                    }
+
+                    if (selectedPhotos.files.length >= maxPhotos) {
+                        hasExceeded = true;
+                        return;
+                    }
+
+                    selectedPhotos.items.add(file);
+                });
+
+                if (hasInvalid) {
+                    photoError.textContent = 'Gunakan JPG, PNG, atau WebP dengan ukuran maksimal 5 MB per foto.';
+                    photoError.classList.remove('hidden');
+                } else if (hasExceeded) {
+                    photoError.textContent = 'Maksimal ' + maxPhotos + ' foto. Foto melebihi batas tidak ditambahkan.';
+                    photoError.classList.remove('hidden');
+                }
+
+                syncPhotoInput();
+                renderPhotoPreview();
             });
 
             form.addEventListener('submit', function (event) {
@@ -343,7 +413,10 @@
                     overallLabel.textContent = 'Silakan pilih rating terlebih dahulu.';
                     overallLabel.classList.add('bg-red-100', 'text-red-700');
                     overallLabel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    return;
                 }
+
+                syncPhotoInput();
             });
         });
     </script>

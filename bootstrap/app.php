@@ -18,9 +18,11 @@ return Application::configure(basePath: dirname(__DIR__))
         );
 
         $middleware->redirectGuestsTo(
-            fn (Request $request) => $request->is('admin*')
-                ? route('admin.login')
-                : localized_route('login')
+            fn (Request $request) => match (true) {
+                $request->is('admin*') => route('admin.login'),
+                $request->is('en', 'en/*') => route('en.login'),
+                default => route('login'),
+            }
         );
 
         $middleware->web(append: [

@@ -285,10 +285,10 @@ class ProfileController extends Controller
                 'max:2048',
             ],
         ], [
-            'identity_number.digits' => 'Nomor NIK harus terdiri dari 16 digit angka.',
-            'profile_photo.image' => 'File foto profil harus berupa gambar yang valid.',
-            'profile_photo.mimes' => 'Format foto profil harus JPG, JPEG, PNG, atau WEBP.',
-            'profile_photo.max' => 'Ukuran foto profil maksimal 2 MB.',
+            'identity_number.digits' => __('customer.profile.messages.identity_digits'),
+            'profile_photo.image' => __('customer.profile.messages.photo_image'),
+            'profile_photo.mimes' => __('customer.profile.messages.photo_mimes'),
+            'profile_photo.max' => __('customer.profile.messages.photo_max'),
         ]);
 
         if ($validator->fails()) {
@@ -325,7 +325,7 @@ class ProfileController extends Controller
                     ])
                 )
                 ->withErrors([
-                    'whatsapp' => 'Nomor WhatsApp Indonesia tidak valid.',
+                    'whatsapp' => __('customer.profile.messages.whatsapp_invalid'),
                 ])
                 ->with('activeTab', 'profile');
         }
@@ -345,7 +345,7 @@ class ProfileController extends Controller
                     ])
                 )
                 ->withErrors([
-                    'whatsapp' => 'Nomor WhatsApp sudah digunakan akun lain.',
+                    'whatsapp' => __('customer.profile.messages.whatsapp_taken'),
                 ])
                 ->with('activeTab', 'profile');
         }
@@ -388,7 +388,7 @@ class ProfileController extends Controller
             ->to(localized_route('profile.index') . '?tab=profile')
             ->with(
                 'success',
-                'Informasi profil berhasil diperbarui.'
+                __('customer.profile.messages.updated')
             );
     }
 
@@ -424,7 +424,7 @@ class ProfileController extends Controller
             ->to(localized_route('profile.index') . '?tab=security')
             ->with(
                 'success',
-                'Password berhasil diperbarui.'
+                __('customer.profile.messages.password_updated')
             );
     }
 
@@ -445,7 +445,7 @@ class ProfileController extends Controller
         if ($enabled && ! filled($user->whatsapp)) {
             return back()
                 ->withErrors([
-                    'notification' => 'Tambahkan nomor WhatsApp terlebih dahulu.',
+                    'notification' => __('customer.profile.messages.whatsapp_missing_notif'),
                 ])
                 ->with('activeTab', 'notifications');
         }
@@ -458,7 +458,7 @@ class ProfileController extends Controller
             ->to(localized_route('profile.index') . '?tab=notifications')
             ->with(
                 'success',
-                'Preferensi notifikasi berhasil diperbarui.'
+                __('customer.profile.messages.notifications_updated')
             );
     }
 }

@@ -97,6 +97,8 @@ class AuthController extends Controller
      */
     public function register(Request $request): RedirectResponse
     {
+        $isEnglish = $this->prefersEnglish($request);
+
         $validated = $request->validate([
             'name' => [
                 'required',
@@ -112,7 +114,8 @@ class AuthController extends Controller
             'email' => [
                 'required',
                 'string',
-                'email:rfc',
+                'email:rfc,dns',
+                'regex:/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/',
                 'max:255',
             ],
             'password' => [
@@ -124,25 +127,31 @@ class AuthController extends Controller
                 'accepted',
             ],
         ], [
-            'name.required' => 'Nama lengkap wajib diisi.',
-            'name.max' => 'Nama lengkap maksimal 100 karakter.',
+            'name.required' => $isEnglish ? 'Full name is required.' : 'Nama lengkap wajib diisi.',
+            'name.max' => $isEnglish ? 'Full name may not be greater than 100 characters.' : 'Nama lengkap maksimal 100 karakter.',
 
-            'whatsapp.required' => 'Nomor WhatsApp wajib diisi.',
-            'whatsapp.max' => 'Nomor WhatsApp maksimal 20 karakter.',
-            'whatsapp.regex' => 'Format nomor WhatsApp tidak valid.',
+            'whatsapp.required' => $isEnglish ? 'WhatsApp number is required.' : 'Nomor WhatsApp wajib diisi.',
+            'whatsapp.max' => $isEnglish ? 'WhatsApp number may not be greater than 20 characters.' : 'Nomor WhatsApp maksimal 20 karakter.',
+            'whatsapp.regex' => $isEnglish ? 'WhatsApp number format is invalid.' : 'Format nomor WhatsApp tidak valid.',
 
-            'email.required' => 'Email wajib diisi.',
-            'email.email' => 'Masukkan alamat email yang valid.',
-            'email.max' => 'Email maksimal 255 karakter.',
+            'email.required' => $isEnglish ? 'Email address is required.' : 'Email wajib diisi.',
+            'email.email' => $isEnglish
+                ? 'Invalid email format. Please use a complete active email address, e.g. name@gmail.com.'
+                : 'Format email tidak valid. Gunakan alamat email yang lengkap dan aktif, misalnya nama@gmail.com.',
+            'email.regex' => $isEnglish
+                ? 'Invalid email format. Please use a complete active email address, e.g. name@gmail.com.'
+                : 'Format email tidak valid. Gunakan alamat email yang lengkap dan aktif, misalnya nama@gmail.com.',
+            'email.max' => $isEnglish ? 'Email address may not be greater than 255 characters.' : 'Email maksimal 255 karakter.',
 
-            'password.required' => 'Kata sandi wajib diisi.',
-            'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',
-            'password.min' => 'Kata sandi minimal 8 karakter.',
-            'password.letters' => 'Kata sandi harus memiliki huruf.',
-            'password.numbers' => 'Kata sandi harus memiliki angka.',
+            'password.required' => $isEnglish ? 'Password is required.' : 'Kata sandi wajib diisi.',
+            'password.confirmed' => $isEnglish ? 'Password confirmation does not match.' : 'Konfirmasi kata sandi tidak cocok.',
+            'password.min' => $isEnglish ? 'Password must be at least 8 characters.' : 'Kata sandi minimal 8 karakter.',
+            'password.letters' => $isEnglish ? 'Password must contain letters.' : 'Kata sandi harus memiliki huruf.',
+            'password.numbers' => $isEnglish ? 'Password must contain numbers.' : 'Kata sandi harus memiliki angka.',
 
-            'terms.accepted' =>
-                'Kamu harus menyetujui syarat dan ketentuan.',
+            'terms.accepted' => $isEnglish
+                ? 'You must agree to the terms and conditions.'
+                : 'Kamu harus menyetujui syarat dan ketentuan.',
         ]);
 
         $whatsapp = $this->normalizeWhatsApp(
@@ -164,9 +173,9 @@ class AuthController extends Controller
                     'password_confirmation',
                 ]))
                 ->withErrors([
-                    'whatsapp' =>
-                        'Masukkan nomor WhatsApp Indonesia yang valid, '
-                        . 'misalnya 081234567890 atau +6281234567890.',
+                    'whatsapp' => $isEnglish
+                        ? 'Please enter a valid Indonesian WhatsApp number, e.g. 081234567890 or +6281234567890.'
+                        : 'Masukkan nomor WhatsApp Indonesia yang valid, misalnya 081234567890 atau +6281234567890.',
                 ]);
         }
 
@@ -188,7 +197,7 @@ class AuthController extends Controller
                         'password_confirmation',
                     ]))
                     ->withErrors([
-                        'email' => 'Email sudah terdaftar.',
+                        'email' => $isEnglish ? 'Email is already registered.' : 'Email sudah terdaftar.',
                     ]);
             }
         }
@@ -214,7 +223,7 @@ class AuthController extends Controller
                         'password_confirmation',
                     ]))
                     ->withErrors([
-                        'whatsapp' => 'Nomor WhatsApp sudah terdaftar.',
+                        'whatsapp' => $isEnglish ? 'WhatsApp number is already registered.' : 'Nomor WhatsApp sudah terdaftar.',
                     ]);
             }
         }
@@ -247,6 +256,8 @@ class AuthController extends Controller
      */
     public function login(Request $request): RedirectResponse
     {
+        $isEnglish = $this->prefersEnglish($request);
+
         $validated = $request->validate([
             'login' => [
                 'required',
@@ -258,12 +269,15 @@ class AuthController extends Controller
                 'string',
             ],
         ], [
-            'login.required' =>
-                'Email atau nomor WhatsApp wajib diisi.',
-            'login.max' =>
-                'Email atau nomor WhatsApp terlalu panjang.',
-            'password.required' =>
-                'Kata sandi wajib diisi.',
+            'login.required' => $isEnglish
+                ? 'Email or WhatsApp number is required.'
+                : 'Email atau nomor WhatsApp wajib diisi.',
+            'login.max' => $isEnglish
+                ? 'Email or WhatsApp number is too long.'
+                : 'Email atau nomor WhatsApp terlalu panjang.',
+            'password.required' => $isEnglish
+                ? 'Password is required.'
+                : 'Kata sandi wajib diisi.',
         ]);
 
         $loginValue = trim($validated['login']);
@@ -292,9 +306,9 @@ class AuthController extends Controller
             return back()
                 ->withInput($request->only('login'))
                 ->withErrors([
-                    'login' =>
-                        "Terlalu banyak percobaan. "
-                        . "Coba lagi dalam {$seconds} detik.",
+                    'login' => $isEnglish
+                        ? "Too many login attempts. Please try again in {$seconds} seconds."
+                        : "Terlalu banyak percobaan. Coba lagi dalam {$seconds} detik.",
                 ]);
         }
 
@@ -357,9 +371,9 @@ class AuthController extends Controller
             return back()
                 ->withInput($request->only('login'))
                 ->withErrors([
-                    'login' =>
-                        'Email/nomor WhatsApp atau kata sandi '
-                        . 'tidak sesuai.',
+                    'login' => $isEnglish
+                        ? 'Email/WhatsApp number or password is incorrect.'
+                        : 'Email/nomor WhatsApp atau kata sandi tidak sesuai.',
                 ]);
         }
 

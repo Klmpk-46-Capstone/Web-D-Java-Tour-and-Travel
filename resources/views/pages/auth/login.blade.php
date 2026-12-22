@@ -58,7 +58,7 @@
 
     {{-- Form Login --}}
     <form
-        action="{{ route('login.store') }}"
+        action="{{ localized_route('login.store') }}"
         method="POST"
         class="space-y-5"
     >
@@ -208,7 +208,7 @@
         {{ $isEnglish ? 'Don’t have an account?' : 'Belum punya akun?' }}
 
         <a
-            href="{{ route('register') }}"
+            href="{{ localized_route('register') }}"
             class="font-bold text-teal-700 transition hover:text-teal-900"
         >
             {{ $isEnglish ? 'Create an Account' : 'Daftar Sekarang' }}

@@ -19,7 +19,7 @@
             for="catalog-sort"
             class="whitespace-nowrap text-xs font-bold uppercase tracking-wider text-slate-400"
         >
-            Urutkan
+            {{ __('customer.catalog.sort') }}
         </label>
 
         <select

@@ -19,11 +19,17 @@
     $isCancelled = in_array($bookingStatus, ['cancelled', 'canceled'], true);
     $isRefundRequested = $bookingStatus === 'refund_requested';
 
+    $hasTravelEnded = $booking->hasTravelEnded();
+    $travelEndDate = $booking->travel_end_date;
+    $reviewLockedMessage = $travelEndDate
+        ? 'Reviews can only be submitted after your trip ends on ' . $travelEndDate->translatedFormat('d M Y') . '.'
+        : 'Reviews can only be submitted after your trip is completed.';
+
     $isTripCompleted = in_array(
         $bookingStatus,
         ['completed', 'finished'],
         true
-    );
+    ) && $hasTravelEnded;
     $isCompleted = $isTripCompleted;
     $isConfirmed = in_array($bookingStatus, ['confirmed', 'completed', 'finished'], true);
     $hasReviewed = (bool) $booking->review;
@@ -288,7 +294,7 @@
                         <span class="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-emerald-50 px-3.5 py-2 text-sm font-semibold text-emerald-700">
                             Review Submitted
                         </span>
-                    @else
+                    @elseif ($hasTravelEnded)
                         <a
                             href="{{ localized_route('customer.bookings.rating.create', [
                                 'bookingCode' => $booking->booking_code
@@ -297,6 +303,15 @@
                         >
                             ★ Review
                         </a>
+                    @else
+                        <button
+                            type="button"
+                            disabled
+                            title="{{ $reviewLockedMessage }}"
+                            class="inline-flex h-10 cursor-not-allowed items-center justify-center gap-2 rounded-lg bg-slate-200 px-3.5 py-2 text-sm font-semibold text-slate-500"
+                        >
+                            ★ Review
+                        </button>
                     @endif
                 @endif
 
