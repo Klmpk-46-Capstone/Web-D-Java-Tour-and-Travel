@@ -13,7 +13,7 @@
     data-overlay="{{ $isHomeOverlay ? 'true' : 'false' }}"
     class="{{ $isHomeOverlay ? 'fixed inset-x-0 top-0 z-50 bg-transparent' : 'sticky top-0 z-50 bg-indigo-50' }} py-2 transition-all duration-300 md:py-3"
 >
-    <div class="container mx-auto px-4">
+    <div class="mx-auto w-full max-w-6xl px-4 sm:px-6">
         <nav
             class="relative flex min-h-14 items-center justify-between gap-2 rounded-3xl border border-slate-200 bg-white px-3 py-2 shadow-sm transition-all duration-300 md:min-h-16 md:gap-3 md:rounded-full md:px-5"
             aria-label="{{ $isEnglish ? 'Main navigation' : 'Navigasi utama' }}"
@@ -378,7 +378,7 @@
 
                     <div
                         id="notifMenuMobile"
-                        class="absolute right-0 top-full z-50 mt-2 hidden w-80 sm:w-96 max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl text-left"
+                        class="fixed inset-x-3 top-20 z-50 hidden overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl text-left sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-96"
                     >
                         {{-- Mobile Header --}}
                         <div class="flex items-center justify-between gap-2 border-b border-slate-200 bg-white px-4 py-3">
@@ -420,7 +420,7 @@
                                         <div class="flex items-center justify-between gap-1">
                                             <span class="text-xs font-bold text-slate-900 truncate">{{ $cn['title'] }}</span>
                                             @if (!empty($cn['booking_code']))
-                                                <span class="text-[9px] font-mono font-semibold text-slate-700 bg-white px-1 rounded border border-slate-200">#{{ $cn['booking_code'] }}</span>
+                                                <span class="shrink-0 whitespace-nowrap text-[9px] font-mono font-semibold text-slate-700 bg-white px-1.5 py-0.5 rounded border border-slate-200">#{{ $cn['booking_code'] }}</span>
                                             @endif
                                         </div>
                                         <p class="text-[11px] text-slate-600 line-clamp-2 mt-0.5 leading-snug">{{ $cn['message'] }}</p>

@@ -408,6 +408,7 @@ Route::middleware(['auth', 'admin', 'setlocale:id'])->prefix('admin')->name('adm
     // 6. Manifes Penumpang
     Route::get('/manifest', [AdminManifestController::class, 'index'])->name('manifest.index');
     Route::get('/manifest/export', [AdminManifestController::class, 'export'])->name('manifest.export');
+    Route::get('/manifest/print-driver', [AdminManifestController::class, 'printDriver'])->name('manifest.print-driver');
     Route::post('/manifest/passengers', [AdminManifestController::class, 'storePassenger'])->name('manifest.passengers.store');
     Route::get('/manifest/passengers/{booking}/{index?}', [AdminManifestController::class, 'showPassenger'])->name('manifest.passengers.show');
     Route::put('/manifest/passengers/{booking}/{index?}', [AdminManifestController::class, 'updatePassenger'])->name('manifest.passengers.update');

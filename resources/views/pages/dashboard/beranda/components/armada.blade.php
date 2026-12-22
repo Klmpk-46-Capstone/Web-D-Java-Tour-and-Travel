@@ -10,17 +10,6 @@
                 <span class="mb-1.5 block text-xs font-extrabold uppercase tracking-wider text-teal-700">{{ $isSearchResult ? 'HASIL PENCARIAN' : 'STANDAR KENYAMANAN' }}</span>
                 <h2 class="m-0 text-3xl leading-tight tracking-tight md:text-4xl">{{ $isSearchResult ? 'Armada yang Cocok' : 'Armada Terpilih' }}</h2>
             </div>
-            <div class="max-w-md">
-                <p class="mb-3 mt-0 text-sm leading-relaxed text-slate-500 md:mb-2">
-                    {{ $isSearchResult
-                        ? 'Kendaraan yang sesuai dengan kata kunci dan kapasitas penumpang pilihan Anda.'
-                        : 'Pilih kendaraan sesuai kebutuhan perjalanan, kapasitas penumpang, dan rute yang dituju.' }}
-                </p>
-                <a class="inline-flex items-center gap-2 text-xs font-bold text-teal-700 no-underline transition hover:text-teal-800" href="{{ route('armada') }}">
-                    Lihat semua armada
-                    <span aria-hidden="true">&rarr;</span>
-                </a>
-            </div>
         </div>
 
         <div class="grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-6 xl:grid-cols-3">

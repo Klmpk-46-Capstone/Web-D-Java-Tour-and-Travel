@@ -35,13 +35,6 @@
                                         >
                                         <div class="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent"></div>
 
-                                        {{-- Badge Top --}}
-                                        <div class="absolute top-3 left-3 flex items-center gap-2">
-                                            <span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-teal-600 text-white shadow-sm">
-                                                {{ $pkg->badge ?? 'FEATURED TRIP' }}
-                                            </span>
-                                        </div>
-
                                         {{-- Rating Top Right --}}
                                         <div class="absolute top-3 right-3 bg-white/90 backdrop-blur-xs px-2.5 py-1 rounded-full text-xs font-bold text-slate-900 flex items-center gap-1 shadow-xs">
                                             <span class="text-amber-500">★</span>

@@ -160,10 +160,12 @@
 
                             <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/10 to-transparent"></div>
 
-                            <div class="absolute left-3 top-3">
-                                <x-ui.badge variant="solid">
-                                    {{ $vehicle->badge ?: 'ARMADA PILIHAN' }}
-                                </x-ui.badge>
+                            <div class="absolute right-3 top-3 flex items-center gap-1 rounded-full bg-white/90 px-3 py-1 text-xs font-bold text-slate-900 shadow-sm backdrop-blur-sm">
+                                <span class="text-amber-500" aria-hidden="true">★</span>
+                                <span>{{ number_format((float) $vehicle->rating, 2) }}</span>
+                                <span class="font-normal text-slate-500">
+                                    ({{ (int) $vehicle->total_reviews }})
+                                </span>
                             </div>
 
                             <div class="absolute bottom-3 left-3 right-3 text-white">

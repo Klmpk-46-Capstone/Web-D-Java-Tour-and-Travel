@@ -792,6 +792,19 @@ class PembayaranController extends Controller
                 ));
         }
 
+        if ($stage === 'pelunasan' && ! $booking->canPayPelunasan()) {
+            $openDate = $booking->pelunasan_opens_at?->translatedFormat('d M Y') ?? '-';
+
+            return redirect()
+                ->to(localized_route('customer.bookings.detail', [
+                    'bookingCode' => $booking->booking_code,
+                ]))
+                ->with('error', $this->message(
+                    "Pembayaran pelunasan baru dapat dilakukan mulai H-3 keberangkatan ({$openDate}).",
+                    "Balance payment will open starting 3 days before departure ({$openDate})."
+                ));
+        }
+
         return null;
     }
 

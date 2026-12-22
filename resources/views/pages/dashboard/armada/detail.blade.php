@@ -114,12 +114,6 @@
             {{-- Judul unit --}}
             <section class="mb-5 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
                 <div class="max-w-4xl">
-                    @if ($vehicle->badge)
-                        <x-ui.badge variant="brand" size="md" class="mb-3 uppercase tracking-wide">
-                            {{ $vehicle->badge }}
-                        </x-ui.badge>
-                    @endif
-
                     <h1 class="text-3xl font-extrabold leading-tight tracking-tight text-slate-900 sm:text-4xl lg:text-5xl">
                         {{ $vehicle->name }}
                     </h1>

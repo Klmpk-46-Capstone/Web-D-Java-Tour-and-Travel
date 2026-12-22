@@ -108,12 +108,6 @@
         {{-- Package heading --}}
         <section class="mb-5 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
             <div class="max-w-4xl">
-                @if ($package->badge)
-                    <x-ui.badge variant="brand" size="md" class="mb-3 uppercase tracking-wide">
-                        {{ $package->badge }}
-                    </x-ui.badge>
-                @endif
-
                 <h1 class="text-3xl font-extrabold leading-tight tracking-tight text-slate-900 sm:text-4xl lg:text-5xl">
                     {{ $package->name }}
                 </h1>
@@ -125,16 +119,16 @@
 
             <div class="flex flex-wrap gap-2 text-sm">
                 <span
-                    class="inline-flex items-center gap-2 rounded-lg bg-blue-100 px-3 py-2 font-semibold text-blue-900">
+                    class="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-3 py-2 font-bold text-white">
                     {{ $package->duration ?: 'Durasi mengikuti paket' }}
                 </span>
                 <span
-                    class="inline-flex items-center gap-2 rounded-lg bg-blue-100 px-3 py-2 font-semibold text-blue-900">
+                    class="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 font-bold text-slate-800">
                     {{ $package->category }}
                 </span>
                 <span
-                    class="inline-flex items-center gap-2 rounded-lg bg-amber-100 px-3 py-2 font-semibold text-amber-900">
-                    <span aria-hidden="true">★</span>
+                    class="inline-flex items-center gap-2 rounded-lg bg-teal-700 px-3 py-2 font-bold text-white">
+                    <span class="text-amber-300" aria-hidden="true">★</span>
                     {{ number_format($averageRating, 1) }}
                     ({{ $reviews->count() }} ulasan)
                 </span>

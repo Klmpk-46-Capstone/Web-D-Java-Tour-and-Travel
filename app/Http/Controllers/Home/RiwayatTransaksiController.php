@@ -248,12 +248,8 @@ class RiwayatTransaksiController extends Controller
         $balancePaidAt = $latestBalanceTransaction?->paid_at
             ?? $latestBalanceTransaction?->created_at;
 
-        // H+7 dihitung hanya jika pelunasan sudah dilakukan.
-        $refundDeadline = $balancePaidAt
-            ? \Illuminate\Support\Carbon::parse($balancePaidAt)
-                ->addDays(7)
-                ->endOfDay()
-            : null;
+        // Batas refund mengikuti akhir perjalanan (hilang saat H+1 perjalanan berakhir).
+        $refundDeadline = null;
 
         // Status yang mengunci pengajuan refund.
         $refundLockedStatuses = [
@@ -269,16 +265,14 @@ class RiwayatTransaksiController extends Controller
             true
         );
 
-        // Refund dapat diajukan setelah DP berhasil.
-        // Jika pelunasan sudah dilakukan, batas H+7 berlaku.
+        // Refund dapat diajukan setelah DP berhasil hingga sebelum H+1 perjalanan berakhir.
+        $hasTravelEnded = $booking->hasTravelEnded();
+
         $canRequestRefund = $dpPaid
             && !$isCancelled
             && !$isRefundRequested
             && !$hasActiveOrApprovedRefund
-            && (
-                $refundDeadline === null
-                || now()->lte($refundDeadline)
-            );
+            && !$hasTravelEnded;
 
         return view(
             $this->dashboardView('riwayat_transaksi.detail'),

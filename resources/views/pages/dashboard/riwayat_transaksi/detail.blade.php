@@ -311,11 +311,11 @@
 
                                         @if (! in_array($booking->booking_status, ['cancelled', 'canceled', 'refunded'], true))
                                             @if ($booking->isPrivateScheduleApproved())
-                                                <span class="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-800">
+                                                <span class="rounded-full bg-emerald-600 px-3 py-1 text-xs font-bold text-white">
                                                     Jadwal Di-ACC Admin
                                                 </span>
                                             @else
-                                                <span class="rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-bold text-amber-800">
+                                                <span class="rounded-full bg-amber-600 px-3 py-1 text-xs font-bold text-white">
                                                     Menunggu ACC / Diskusi Jadwal
                                                 </span>
                                             @endif
@@ -412,24 +412,24 @@
 
                         @if ($booking->isPrivateTrip() && ! in_array($booking->booking_status, ['cancelled', 'canceled', 'refunded'], true))
                             @php $isScheduleAcc = $booking->isPrivateScheduleApproved(); @endphp
-                            <div class="mt-4 rounded-xl border p-4 {{ $isScheduleAcc ? 'border-emerald-200 bg-emerald-50/70' : 'border-amber-200 bg-amber-50/80' }}">
+                            <div class="mt-4 rounded-xl p-4 text-white {{ $isScheduleAcc ? 'bg-teal-700' : 'bg-amber-600' }}">
                                 <div class="flex flex-wrap items-center justify-between gap-2">
-                                    <p class="text-sm font-bold {{ $isScheduleAcc ? 'text-emerald-900' : 'text-amber-900' }}">
+                                    <p class="text-sm font-bold text-white">
                                         {{ $isScheduleAcc ? 'Jadwal Private Trip Di-ACC Admin' : 'Menunggu ACC Admin / Perlu Diskusi Jadwal' }}
                                     </p>
                                     @if ($booking->private_schedule_reviewed_at)
-                                        <span class="text-xs font-medium text-slate-500">
+                                        <span class="text-xs font-medium text-white/90">
                                             Diperbarui {{ $booking->private_schedule_reviewed_at->translatedFormat('d M Y, H:i') }} WIB
                                         </span>
                                     @endif
                                 </div>
-                                <p class="mt-1 text-sm {{ $isScheduleAcc ? 'text-emerald-800' : 'text-amber-800' }}">
+                                <p class="mt-1 text-sm text-white/95">
                                     {{ $isScheduleAcc
                                         ? 'Jadwal keberangkatan dan kepulangan Private Trip Anda telah disetujui oleh tim operasional.'
                                         : 'Tim kami sedang meninjau atau mendiskusikan kecocokan jadwal trip Anda. Pesanan Anda tetap aktif dan aman.' }}
                                 </p>
                                 @if (filled($booking->private_schedule_notes))
-                                    <div class="mt-2.5 rounded-lg bg-white/80 px-3 py-2 text-sm text-slate-800 border {{ $isScheduleAcc ? 'border-emerald-200/80' : 'border-amber-200/80' }}">
+                                    <div class="mt-2.5 rounded-lg bg-white px-3 py-2 text-sm text-slate-800">
                                         <span class="font-semibold">Catatan Admin:</span> {{ e($booking->private_schedule_notes) }}
                                     </div>
                                 @endif
@@ -457,17 +457,17 @@
                                 </p>
                             </div>
 
-                            <div class="rounded-xl border border-amber-200 bg-amber-50 p-4">
-                                <p class="text-sm font-medium text-amber-900">Uang Muka DP (30%)</p>
-                                <p class="mt-2 text-xl font-extrabold text-amber-900">
+                            <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                                <p class="text-sm font-medium text-slate-600">Uang Muka DP (30%)</p>
+                                <p class="mt-2 text-xl font-extrabold text-slate-900">
                                     Rp {{ number_format($dpAmount, 0, ',', '.') }}
                                 </p>
-                                <p class="mt-2 text-sm font-medium text-amber-800">
+                                <p class="mt-2 text-sm font-bold {{ $dpPaid ? 'text-emerald-700' : 'text-amber-700' }}">
                                     {{ $dpPaid ? 'Status: Sudah Dibayar' : 'Status: Belum Dibayar' }}
                                 </p>
                             </div>
 
-                            <div class="rounded-xl border border-slate-200 bg-blue-50 p-4">
+                            <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
                                 <p class="text-sm font-medium text-slate-600">Sisa Pelunasan</p>
                                 <p class="mt-2 text-xl font-extrabold text-slate-900">
                                     Rp {{ number_format($remainingAmount, 0, ',', '.') }}
@@ -491,7 +491,7 @@
                                     </p>
                                 </div>
 
-                                <span class="inline-flex w-fit items-center rounded-full bg-teal-100 px-3 py-1 text-sm font-semibold text-teal-800">
+                                <span class="inline-flex w-fit items-center rounded-md px-3 py-1 text-xs font-bold text-white {{ $isPaid ? 'bg-emerald-600' : ($dpPaid ? 'bg-teal-700' : 'bg-amber-600') }}">
                                     {{ $isPaid ? 'Pembayaran Lunas' : ($dpPaid ? 'Menunggu Pelunasan' : 'Menunggu DP') }}
                                 </span>
                             </div>
@@ -583,11 +583,17 @@
                                 </div>
                             </div>
 
-                            <a href="{{ route('pembayaran.mulai', ['bookingCode' => $booking->booking_code]) }}"
-                               class="mt-4 inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-teal-700 px-5 py-3 text-base font-bold text-white transition hover:bg-teal-800 focus:outline-none focus:ring-2 focus:ring-teal-600 focus:ring-offset-2">
-                                Bayar {{ $dpPaid ? 'Pelunasan' : 'DP' }} Sekarang
-                                (Rp {{ number_format($billAmount, 0, ',', '.') }})
-                            </a>
+                            @if ($dpPaid && ! $booking->canPayPelunasan())
+                                <div class="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-center text-xs sm:text-sm font-semibold text-slate-700">
+                                    Tombol pelunasan akan muncul mulai H-3 keberangkatan ({{ $booking->pelunasan_opens_at?->translatedFormat('d M Y') }}).
+                                </div>
+                            @else
+                                <a href="{{ route('pembayaran.mulai', ['bookingCode' => $booking->booking_code]) }}"
+                                   class="mt-4 inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-teal-700 px-5 py-3 text-base font-bold text-white transition hover:bg-teal-800 focus:outline-none focus:ring-2 focus:ring-teal-600 focus:ring-offset-2">
+                                    Bayar {{ $dpPaid ? 'Pelunasan' : 'DP' }} Sekarang
+                                    (Rp {{ number_format($billAmount, 0, ',', '.') }})
+                                </a>
+                            @endif
 
                             <p class="mt-3 text-center text-sm text-slate-500">
                                 Nominal dan status pembayaran ditentukan oleh server.
@@ -753,32 +759,19 @@
                             >
                                 Ajukan Refund
                             </a>
-
-                            @if ($refundDeadline)
-                                <p class="mt-2 text-center text-xs text-slate-500">
-                                    Pengajuan refund tersedia sampai
-                                    {{ $refundDeadline->translatedFormat('d F Y') }}.
-                                </p>
-                            @endif
-
                         @elseif (
                             $dpPaid
-                            && $refundDeadline
-                            && now()->gt($refundDeadline)
+                            && $booking->hasTravelEnded()
                             && !$isCancelled
                             && !in_array($refundStatus, ['pending', 'processing', 'approved', 'refunded'], true)
                         )
-                            <div class="mt-4 rounded-lg border border-rose-200 bg-rose-50 p-4">
-                                <p class="text-sm font-semibold text-rose-900">
+                            <div class="mt-4 rounded-lg border border-slate-200 bg-slate-50 p-4">
+                                <p class="text-sm font-semibold text-slate-900">
                                     Pengajuan Refund Ditutup
                                 </p>
 
-                                <p class="mt-2 text-sm leading-6 text-rose-800">
-                                    Tidak bisa melakukan refund karena sudah melewati batas maksimum
-                                    pengajuan refund. Pengajuan refund tersedia sampai
-                                    <strong>
-                                        {{ $refundDeadline->translatedFormat('d F Y') }}.
-                                    </strong>
+                                <p class="mt-1.5 text-sm leading-6 text-slate-600">
+                                    Pengajuan refund sudah tidak tersedia karena perjalanan telah berakhir (H+1).
                                 </p>
                             </div>
                         @endif

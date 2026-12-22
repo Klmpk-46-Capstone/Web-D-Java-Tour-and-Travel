@@ -26,7 +26,7 @@ class RefundController extends Controller
     public function index(
         Request $request,
         string $bookingCode
-    ): View {
+    ): View|RedirectResponse {
         $booking = $this->findCustomerBooking($request, $bookingCode);
 
         $booking->load([
@@ -36,6 +36,16 @@ class RefundController extends Controller
             'transactions',
             'refund',
         ]);
+
+        if ($booking->hasTravelEnded() && ! $booking->refund) {
+            return redirect()
+                ->to(localized_route('customer.bookings.detail', [
+                    'bookingCode' => $booking->booking_code,
+                ]))
+                ->with('error', app()->getLocale() === 'en'
+                    ? 'Refund requests are closed because the trip has ended (D+1).'
+                    : 'Pengajuan refund sudah ditutup karena perjalanan telah berakhir (H+1).');
+        }
 
         $refundData = $this->refundService->calculate($booking);
 
@@ -148,18 +158,11 @@ class RefundController extends Controller
                 );
             }
 
-            // H+7 hanya berlaku apabila pelunasan sudah berhasil.
-            if ($balancePaidAt) {
-                $refundDeadline = \Illuminate\Support\Carbon::parse($balancePaidAt)
-                    ->addDays(7)
-                    ->endOfDay();
-
-                if (now()->gt($refundDeadline)) {
-                    abort(
-                        422,
-                        'Masa pengajuan refund telah berakhir karena sudah melewati H+7 setelah pelunasan.'
-                    );
-                }
+            if ($lockedBooking->hasTravelEnded()) {
+                abort(
+                    422,
+                    'Pengajuan refund sudah ditutup karena perjalanan telah berakhir (H+1).'
+                );
             }
 
             $reasonLabels = [

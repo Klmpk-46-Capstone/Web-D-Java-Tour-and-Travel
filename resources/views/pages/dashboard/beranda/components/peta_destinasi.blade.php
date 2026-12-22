@@ -89,7 +89,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
 
 <section id="peta-destinasi" class="py-6 md:py-8 bg-transparent" style="font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;">
-    <div class="w-full px-3 sm:px-6 lg:px-8">
+    <div class="container mx-auto px-4">
         {{-- Full-Width Clean Map Card Container --}}
         <div class="w-full bg-white rounded-2xl sm:rounded-3xl border border-slate-200/80 shadow-sm overflow-hidden transition-all">
 

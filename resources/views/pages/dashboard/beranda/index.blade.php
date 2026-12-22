@@ -67,11 +67,6 @@
                             Keunggulan Layanan
                         </h2>
                     </div>
-
-                    <p class="m-0 max-w-md text-sm leading-relaxed text-slate-500 md:text-base">
-                        Komitmen kami untuk memberikan pengalaman perjalanan terbaik,
-                        aman, dan nyaman di setiap rute Jawa Timur.
-                    </p>
                 </div>
 
                 {{-- Service Information --}}

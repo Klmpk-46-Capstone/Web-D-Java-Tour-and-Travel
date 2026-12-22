@@ -289,6 +289,37 @@ class Booking extends Model
         return Carbon::today('Asia/Jakarta')->gt($endDate);
     }
 
+    /**
+     * Tanggal pembukaan pembayaran pelunasan (H-3 keberangkatan WIB).
+     */
+    public function getPelunasanOpensAtAttribute(): ?Carbon
+    {
+        $depDate = $this->travel_departure_date;
+
+        if (! $depDate) {
+            return null;
+        }
+
+        return Carbon::parse($depDate)
+            ->setTimezone('Asia/Jakarta')
+            ->startOfDay()
+            ->subDays(3);
+    }
+
+    /**
+     * Pelunasan hanya dibuka mulai H-3 sebelum tanggal keberangkatan / sewa.
+     */
+    public function canPayPelunasan(): bool
+    {
+        $opensAt = $this->pelunasan_opens_at;
+
+        if (! $opensAt) {
+            return true;
+        }
+
+        return Carbon::today('Asia/Jakarta')->gte($opensAt);
+    }
+
     public function refund(): HasOne
     {
         return $this->hasOne(Refund::class)->latestOfMany();
