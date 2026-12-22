@@ -10,17 +10,6 @@
                 <span class="mb-1.5 block text-xs font-extrabold uppercase tracking-wider text-teal-700">{{ $isSearchResult ? 'SEARCH RESULTS' : 'COMFORT STANDARD' }}</span>
                 <h2 class="m-0 text-3xl leading-tight tracking-tight md:text-4xl">{{ $isSearchResult ? 'Matching Vehicles' : 'Featured Vehicles' }}</h2>
             </div>
-            <div class="max-w-md">
-                <p class="mb-3 mt-0 text-sm leading-relaxed text-slate-500 md:mb-2">
-                    {{ $isSearchResult
-                        ? 'Vehicles that match your keyword and preferred passenger capacity.'
-                        : 'Choose a vehicle based on your travel needs, passenger capacity, and destination.' }}
-                </p>
-                <a class="inline-flex items-center gap-2 text-xs font-bold text-teal-700 no-underline transition hover:text-teal-800" href="{{ localized_route('armada') }}">
-                    View all vehicles
-                    <span aria-hidden="true">&rarr;</span>
-                </a>
-            </div>
         </div>
 
         <div class="grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-6 xl:grid-cols-3">

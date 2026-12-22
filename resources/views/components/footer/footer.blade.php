@@ -25,9 +25,9 @@
                 </p>
 
                 <div class="flex flex-wrap gap-3.5">
-                    <span class="text-xs font-bold text-teal-700">✓ {{ $isEnglish ? 'Clear information' : 'Informasi jelas' }}</span>
-                    <span class="text-xs font-bold text-teal-700">✓ {{ $isEnglish ? 'Travel consultation' : 'Konsultasi perjalanan' }}</span>
-                    <span class="text-xs font-bold text-teal-700">✓ {{ $isEnglish ? 'Vehicle options' : 'Pilihan armada' }}</span>
+                    <span class="text-xs font-bold text-teal-700">{{ $isEnglish ? 'Clear information' : 'Informasi jelas' }}</span>
+                    <span class="text-xs font-bold text-teal-700">{{ $isEnglish ? 'Travel consultation' : 'Konsultasi perjalanan' }}</span>
+                    <span class="text-xs font-bold text-teal-700">{{ $isEnglish ? 'Vehicle options' : 'Pilihan armada' }}</span>
                 </div>
             </div>
 

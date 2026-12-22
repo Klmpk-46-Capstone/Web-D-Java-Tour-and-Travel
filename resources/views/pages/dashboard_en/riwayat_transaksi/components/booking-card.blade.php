@@ -69,10 +69,10 @@
     };
 
     $statusClass = match (true) {
-        $isRefundFinalized, $isCancelled, $isRefundRequested => 'bg-rose-100 text-rose-800',
-        $isCompleted, $isPaid => 'bg-blue-100 text-blue-800',
-        $paymentStatus === 'partial' || $isConfirmed => 'bg-teal-100 text-teal-800',
-        default => 'bg-orange-100 text-orange-900',
+        $isRefundFinalized, $isCancelled, $isRefundRequested => 'bg-rose-600 text-white',
+        $isCompleted, $isPaid => 'bg-emerald-600 text-white',
+        $paymentStatus === 'partial' || $isConfirmed => 'bg-teal-700 text-white',
+        default => 'bg-amber-600 text-white',
     };
 
     $downPayment = (int) round($totalPrice * 0.30);
@@ -170,18 +170,18 @@
                     </span>
 
                     @if ($package)
-                        <span class="rounded-full px-2.5 py-1 text-xs font-bold {{ $booking->isPrivateTrip() ? 'bg-teal-700 text-white' : 'bg-slate-100 text-slate-700' }}">
+                        <span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-700">
                             {{ $booking->trip_type_label }}
                         </span>
                     @endif
 
                     @if ($booking->isPrivateTrip() && ! in_array($booking->booking_status, ['cancelled', 'canceled', 'refunded'], true))
                         @if ($booking->isPrivateScheduleApproved())
-                            <span class="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-800">
+                            <span class="inline-flex items-center rounded-full bg-emerald-600 px-2.5 py-1 text-xs font-bold text-white">
                                 Schedule Approved by Admin
                             </span>
                         @else
-                            <span class="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-800">
+                            <span class="inline-flex items-center rounded-full bg-amber-600 px-2.5 py-1 text-xs font-bold text-white">
                                 Awaiting Schedule Approval / Discussion
                             </span>
                         @endif
@@ -252,7 +252,7 @@
                         </a>
                     @endif
 
-                @elseif ($isWaitingPelunasan)
+                @elseif ($isWaitingPelunasan && $booking->canPayPelunasan())
                     <a
                         href="{{ localized_route('pembayaran.mulai', [
                             'bookingCode' => $booking->booking_code,
@@ -262,6 +262,10 @@
                     >
                         Pay Balance
                     </a>
+                @elseif ($isWaitingPelunasan)
+                    <span class="text-right text-[11px] font-medium text-slate-500">
+                        Balance opens H-3 ({{ $booking->pelunasan_opens_at?->translatedFormat('d M Y') }})
+                    </span>
 
                 @elseif ($isConfirmed && !$isCompleted)
                     @if ($booking->customer_phone)

@@ -133,12 +133,6 @@
 
                                 <div class="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent"></div>
 
-                                <div class="absolute left-3 top-3">
-                                    <x-ui.badge variant="solid">
-                                        {{ $pkg->badge ?: 'OPEN TRIP' }}
-                                    </x-ui.badge>
-                                </div>
-
                                 <div class="absolute right-3 top-3 flex items-center gap-1 rounded-full bg-white/90 px-3 py-1 text-xs font-bold text-slate-900 shadow-sm backdrop-blur-sm">
                                     <span class="text-amber-500" aria-hidden="true">★</span>
                                     <span>{{ number_format((float) $pkg->rating, 2) }}</span>

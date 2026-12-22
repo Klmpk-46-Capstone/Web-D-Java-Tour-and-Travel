@@ -147,6 +147,38 @@ class Vehicle extends Model
             ->where('is_hidden', false);
     }
 
+    public function getRatingAttribute(): float
+    {
+        if ($this->relationLoaded('reviews')) {
+            return $this->reviews->isNotEmpty()
+                ? round((float) $this->reviews->avg('rating'), 2)
+                : 5.0;
+        }
+
+        if (array_key_exists('reviews_avg_rating', $this->attributes)) {
+            $avg = $this->attributes['reviews_avg_rating'];
+
+            return $avg !== null ? round((float) $avg, 2) : 5.0;
+        }
+
+        $avg = $this->reviews()->avg('rating');
+
+        return $avg !== null ? round((float) $avg, 2) : 5.0;
+    }
+
+    public function getTotalReviewsAttribute(): int
+    {
+        if ($this->relationLoaded('reviews')) {
+            return $this->reviews->count();
+        }
+
+        if (array_key_exists('reviews_count', $this->attributes)) {
+            return (int) ($this->attributes['reviews_count'] ?? 0);
+        }
+
+        return (int) $this->reviews()->count();
+    }
+
     /**
      * Format nominal rupiah sesuai bahasa aktif.
      */

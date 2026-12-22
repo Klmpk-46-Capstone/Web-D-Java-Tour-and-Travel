@@ -580,6 +580,93 @@ class AdminManifestController extends Controller
         );
     }
 
+    /**
+     * Cetak lembar jalan / manifest peserta perjalanan untuk sopir & tour leader.
+     */
+    public function printDriver(Request $request): View|RedirectResponse
+    {
+        $category = (string) $request->query('category', 'sharing');
+        if (! array_key_exists($category, self::CATEGORIES)) {
+            $category = 'sharing';
+        }
+
+        if ($category === 'sharing') {
+            $trips = Trip::with(['package', 'vehicle', 'vehicleUnit'])
+                ->where('status', '!=', 'cancelled')
+                ->orderBy('departure_date')
+                ->get();
+
+            $trip = $this->resolveTrip($request, $trips);
+            if (! $trip) {
+                return redirect()->route('admin.manifest.index')
+                    ->with('error', 'Pilih jadwal trip terlebih dahulu untuk mencetak lembar sopir.');
+            }
+
+            $all = $this->manifestQuery($trip)->get();
+            $passengers = $this->expandPassengers($all)->values();
+
+            $vehicleName = $trip->vehicle?->name ?? '-';
+            $plateNumber = $trip->vehicleUnit?->plate_number;
+            $depDate = $trip->departure_date->translatedFormat('d F Y');
+            $retDate = $trip->return_date && $trip->return_date->ne($trip->departure_date)
+                ? ' – ' . $trip->return_date->translatedFormat('d F Y')
+                : '';
+
+            $sheet = [
+                'nama_perjalanan' => $trip->package?->name ?? $trip->batch_name,
+                'paket_destinasi' => $trip->package?->name
+                    ? $trip->package->name . ($trip->batch_name ? ' (' . $trip->batch_name . ')' : '')
+                    : $trip->batch_name,
+                'titik_kumpul' => $trip->meeting_point ?: '-',
+                'armada_nopol' => $plateNumber ? "{$vehicleName} / {$plateNumber}" : $vehicleName,
+                'tanggal_keberangkatan' => $depDate . $retDate,
+                'kode_trip_booking' => 'TRIP-' . $trip->departure_date->format('Ymd') . '-' . str_pad($trip->id, 2, '0', STR_PAD_LEFT),
+                'jam_kumpul' => $trip->departure_time ? substr((string) $trip->departure_time, 0, 5) . ' WIB' : '-',
+                'driver_tour_leader' => $trip->driver_name ?: '-',
+                'back_url' => route('admin.manifest.index', ['trip_id' => $trip->id]),
+            ];
+        } else {
+            $bookingId = $request->integer('booking_id');
+            $booking = $bookingId
+                ? $this->categoryBookings($category)
+                    ->with(['package', 'vehicle', 'vehicleUnit', 'user'])
+                    ->find($bookingId)
+                : null;
+
+            if (! $booking) {
+                return redirect()->route('admin.manifest.index', ['category' => $category])
+                    ->with('error', 'Pilih order terlebih dahulu untuk mencetak lembar sopir.');
+            }
+
+            $passengers = $this->expandPassengers(collect([$booking]))->values();
+            $unit = $booking->assigned_vehicle_unit;
+            $vehicleName = $booking->vehicle?->name ?? $booking->selected_armada ?? '-';
+            $plateNumber = $unit?->plate_number;
+            $depDate = $booking->travel_departure_date?->translatedFormat('d F Y') ?? '-';
+            $retDate = $booking->travel_return_date && $booking->travel_departure_date && $booking->travel_return_date->ne($booking->travel_departure_date)
+                ? ' – ' . $booking->travel_return_date->translatedFormat('d F Y')
+                : '';
+
+            $sheet = [
+                'nama_perjalanan' => $category === 'private'
+                    ? ($booking->package?->name ?? 'Private Trip')
+                    : ('Sewa Armada — ' . $vehicleName),
+                'paket_destinasi' => $category === 'private'
+                    ? (($booking->package?->name ?? '-') . ' (Private Trip)')
+                    : ($vehicleName . ($booking->duration ? " ({$booking->duration} Hari)" : '')),
+                'titik_kumpul' => $booking->pickup_location ?: '-',
+                'armada_nopol' => $plateNumber ? "{$vehicleName} / {$plateNumber}" : $vehicleName,
+                'tanggal_keberangkatan' => $depDate . $retDate,
+                'kode_trip_booking' => $booking->booking_code,
+                'jam_kumpul' => $booking->pickup_details ?: '-',
+                'driver_tour_leader' => $booking->driver_name ?: '-',
+                'back_url' => route('admin.manifest.index', ['category' => $category, 'booking_id' => $booking->id]),
+            ];
+        }
+
+        return view('admin.manifest.print-driver', compact('sheet', 'passengers', 'category'));
+    }
+
     // ------------------------------------------------------------------
 
     private function manifestQuery(Trip $trip)

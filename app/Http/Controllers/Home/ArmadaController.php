@@ -42,6 +42,8 @@ class ArmadaController extends Controller
         $availableVehicleIds = $this->fleet->availableVehicleIds($availabilityDate);
 
         $query = Vehicle::query()
+            ->withAvg('reviews', 'rating')
+            ->withCount('reviews')
             ->where('is_active', true)
             ->whereIn('id', $availableVehicleIds)
             ->when($q !== '', function ($query) use ($q) {

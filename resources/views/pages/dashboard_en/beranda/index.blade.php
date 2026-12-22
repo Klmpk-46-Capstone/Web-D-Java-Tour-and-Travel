@@ -67,11 +67,6 @@
                             Our Service Advantages
                         </h2>
                     </div>
-
-                    <p class="m-0 max-w-md text-sm leading-relaxed text-slate-500 md:text-base">
-                        We are committed to delivering an exceptional travel experience,
-                        with safety and comfort on every journey across East Java.
-                    </p>
                 </div>
 
                 {{-- Service Information --}}
