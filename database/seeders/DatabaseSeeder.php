@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
 
 class DatabaseSeeder extends Seeder
 {
@@ -15,13 +16,22 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // User::factory(10)->create();
+        $password = env('ADMIN_SEED_PASSWORD') ?: 'password123';
 
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
+        $admin = User::updateOrCreate(
+            ['email' => 'bambang@djavatour.com'],
+            [
+                'name' => 'Bambang Setiawan',
+                'whatsapp' => '081234567890',
+                'password' => Hash::make($password),
+                'role' => 'super_admin',
+            ]
+        );
 
-        $this->call(VehicleSeeder::class);
+        if ($admin->email_verified_at === null) {
+            $admin->forceFill([
+                'email_verified_at' => now(),
+            ])->save();
+        }
     }
 }
