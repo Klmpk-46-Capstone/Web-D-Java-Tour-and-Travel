@@ -92,6 +92,7 @@ class RefundService
 
         // Tanggal keberangkatan.
         $departureDate = $booking->trip?->departure_date
+            ?? $booking->private_departure_date
             ?? $booking->rental_date;
 
         // Data dasar apabila tanggal keberangkatan belum tersedia.

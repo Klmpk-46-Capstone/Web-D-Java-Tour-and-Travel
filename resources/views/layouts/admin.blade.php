@@ -25,6 +25,13 @@
             ->implode('');
         $pendingRefunds = \App\Models\Refund::where('status', 'pending')->count();
 
+        // Permintaan ACC jadwal Private Trip dari pelanggan (tampil di manifes penumpang)
+        $pendingAcc = \App\Models\Booking::where('trip_type', 'private')
+            ->where(fn ($q) => $q->whereNull('private_schedule_status')
+                ->orWhere('private_schedule_status', '!=', \App\Models\Booking::PRIVATE_SCHEDULE_APPROVED))
+            ->whereNotIn('booking_status', ['cancelled', 'canceled', 'expired', 'refunded'])
+            ->count();
+
         // Notifikasi H-1: trip paket & sewa armada besok
         $tomorrowDate = \Carbon\Carbon::tomorrow()->toDateString();
         $adminH1Trips = \App\Models\Trip::with('package')
@@ -40,7 +47,7 @@
         $adminH1Count = $adminH1Trips->count() + $adminH1Rentals->count();
 
         // Total notifikasi admin (refund pending + h1 trips & rentals)
-        $totalAdminNotifs = $pendingRefunds + $adminH1Count;
+        $totalAdminNotifs = $pendingRefunds + $adminH1Count + $pendingAcc;
     @endphp
 
     {{-- TOPBAR BRAND & HEADER --}}
@@ -91,7 +98,6 @@
         <div class="flex items-center gap-3">
             {{-- Real-Time System Clock (WIB) --}}
             <div class="hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200/80 text-xs font-bold text-slate-700 shadow-2xs">
-                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
                 <span id="admin-live-date">{{ now()->timezone('Asia/Jakarta')->translatedFormat('d M Y') }}</span>
                 <span class="text-slate-300">•</span>
                 <span id="admin-live-time" class="font-mono text-teal-800 font-extrabold">{{ now()->timezone('Asia/Jakarta')->format('H:i:s') }}</span>
@@ -144,6 +150,11 @@
                                 @if ($adminH1Count > 0)
                                     <span class="inline-flex items-center gap-1 font-bold text-white bg-amber-600 px-2 py-0.5 rounded-md text-[10px] whitespace-nowrap">
                                         {{ $adminH1Count }} Trip H-1
+                                    </span>
+                                @endif
+                                @if ($pendingAcc > 0)
+                                    <span class="inline-flex items-center gap-1 font-bold text-white bg-sky-600 px-2 py-0.5 rounded-md text-[10px] whitespace-nowrap">
+                                        {{ $pendingAcc }} ACC
                                     </span>
                                 @endif
                                 @if ($pendingRefunds > 0)
@@ -238,6 +249,23 @@
                                     @endforeach
                                 </div>
                             </div>
+                        @endif
+
+                        {{-- Permintaan ACC Private Trip --}}
+                        @if ($pendingAcc > 0)
+                            <a href="{{ route('admin.manifest.index', ['category' => 'private']) }}" class="flex items-start gap-3 px-4 py-3.5 bg-white hover:bg-slate-50 transition-colors duration-150 no-underline group">
+                                <div class="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-slate-200 bg-white text-sky-600 mt-0.5">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M5 12l4 4L19 6"/></svg>
+                                </div>
+                                <div class="min-w-0 flex-1">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <h5 class="text-xs font-bold text-slate-900 group-hover:text-teal-700">{{ $pendingAcc }} Permintaan ACC Private Trip</h5>
+                                        <span class="shrink-0 text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-sky-600 text-white">Action</span>
+                                    </div>
+                                    <p class="text-xs text-slate-600 mt-1 leading-relaxed break-words">Pelanggan menunggu persetujuan jadwal Private Trip. Buka manifes untuk meninjau dan ACC.</p>
+                                    <div class="mt-2 text-xs font-bold text-teal-700">Buka Manifes Penumpang →</div>
+                                </div>
+                            </a>
                         @endif
 
                         {{-- Pending Refunds --}}
@@ -410,9 +438,6 @@
                                 <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
                                 <span>Rekomendasi Utama</span>
                             </div>
-                            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-teal-100 text-teal-800">
-                                Featured
-                            </span>
                         </a>
 
                         {{-- Jadwal & Detail Trip --}}
@@ -424,7 +449,6 @@
                                 <svg class="w-4 h-4 {{ request()->routeIs('admin.trips.*') ? 'text-teal-700' : 'text-slate-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
                                 <span>Jadwal &amp; Detail Trip</span>
                             </div>
-                            <span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase bg-teal-100 text-teal-800">Trip</span>
                         </a>
 
                         {{-- Manifes Penumpang (admin_ops & super_admin) --}}
@@ -436,7 +460,6 @@
                                 <svg class="w-4 h-4 {{ request()->routeIs('admin.manifest.*') ? 'text-teal-700' : 'text-slate-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
                                 <span>Manifes Penumpang</span>
                             </div>
-                            <span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase bg-sky-100 text-sky-800">Ops</span>
                         </a>
                     </nav>
                 </div>
@@ -465,7 +488,6 @@
                                 <svg class="w-4 h-4 {{ request()->routeIs('admin.reports.*') || request()->routeIs('admin.transactions.*') ? 'text-teal-700' : 'text-slate-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
                                 <span>Laporan Transaksi &amp; Keuangan</span>
                             </div>
-                            <span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase bg-teal-100 text-teal-800">Finance</span>
                         </a>
 
                         {{-- Refund & Pembatalan --}}
@@ -498,13 +520,6 @@
 
             {{-- BOTTOM STATUS & CONTROLS --}}
             <div class="p-3.5 border-t border-slate-200/80 space-y-3 bg-slate-50/50">
-                <div class="flex items-center gap-2 px-2 py-1.5 rounded-lg bg-white border border-slate-200/60 shadow-xs">
-                    <span class="relative flex h-2.5 w-2.5">
-                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                        <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
-                    </span>
-                    <span class="text-[11px] font-semibold text-slate-600">Server Operational: Jkt-01</span>
-                </div>
 
                 <div class="flex items-center justify-between px-2 text-xs">
                     <a href="https://laravel.com/docs" target="_blank" class="flex items-center gap-1.5 text-slate-500 hover:text-slate-800 transition">

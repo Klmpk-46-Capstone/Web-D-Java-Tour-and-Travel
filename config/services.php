@@ -49,7 +49,7 @@ return [
     ],
 
     'djava' => [
-        'whatsapp' => env('DJAVA_WHATSAPP'),
+        'whatsapp' => env('DJAVA_WHATSAPP') ?: '6285285985376',
     ],
 
 ];

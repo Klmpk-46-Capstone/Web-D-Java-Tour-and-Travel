@@ -11,7 +11,6 @@
     $liveMode = ($mode ?? 'swap') === 'reload' ? 'reload' : 'swap';
 @endphp
 <div id="liveStatus" class="no-print pointer-events-none fixed bottom-4 right-4 z-40 flex items-center gap-2 rounded-full border border-slate-200 bg-white/95 px-3 py-1.5 text-[11px] font-bold text-slate-500 shadow-sm backdrop-blur-xs" role="status" aria-live="off">
-    <span id="liveDot" class="h-2 w-2 rounded-full bg-emerald-500"></span>
     <span>Live · <span id="liveTime">{{ now()->format('H:i:s') }}</span> WIB</span>
 </div>
 <script>
