@@ -249,8 +249,12 @@ class AdminManifestController extends Controller
                     'pickup_details' => $booking->pickup_details,
                     'payment_status' => $booking->payment_status,
                     'booking_status' => $booking->booking_status,
-                    'is_checked_in' => (bool) $booking->is_checked_in,
-                    'checked_in_at' => $booking->checked_in_at,
+                    'is_checked_in' => $booking->trip_id
+                        ? ! empty($pt['checked_in_at'])
+                        : (bool) $booking->is_checked_in,
+                    'checked_in_at' => $booking->trip_id
+                        ? (! empty($pt['checked_in_at']) ? \Illuminate\Support\Carbon::parse($pt['checked_in_at']) : null)
+                        : $booking->checked_in_at,
                     'notes' => $pt['notes'] ?? $booking->notes,
                 ]);
             }
@@ -261,7 +265,10 @@ class AdminManifestController extends Controller
 
     public function checkIn(Request $request, Booking $booking): RedirectResponse
     {
-        $request->validate(['action' => ['nullable', 'in:in,out']]);
+        $request->validate([
+            'action' => ['nullable', 'in:in,out'],
+            'passenger_index' => ['nullable', 'integer', 'min:0'],
+        ]);
 
         $back = fn () => redirect()->route('admin.manifest.index', array_filter([
             'category' => $request->input('category'),
@@ -273,6 +280,40 @@ class AdminManifestController extends Controller
         ]));
 
         $action = $request->input('action', $booking->is_checked_in ? 'out' : 'in');
+
+        // Sharing trip: check-in per orang (tanpa grup / PJ), disimpan di data peserta.
+        if ($booking->trip_id && $request->filled('passenger_index')) {
+            if ($action === 'in' && (! $booking->can_check_in)) {
+                return $back()->with('error', "Check-in ditolak: {$booking->customer_name} belum membayar DP/lunas atau booking belum terkonfirmasi.");
+            }
+
+            $pax = max(1, (int) $booking->pax);
+            $idx = max(0, min($pax - 1, (int) $request->input('passenger_index')));
+            $participants = $booking->participants_list;
+            for ($i = 0; $i < $pax; $i++) {
+                $participants[$i] = $participants[$i] ?? [
+                    'name' => $i === 0 ? $booking->customer_name : "{$booking->customer_name} (Peserta " . ($i + 1) . ")",
+                    'phone' => $i === 0 ? $booking->customer_phone : null,
+                    'email' => $i === 0 ? $booking->customer_email : null,
+                    'is_lead' => ($i === 0),
+                ];
+            }
+            $name = $participants[$idx]['name'] ?? $booking->customer_name;
+            if ($action === 'out') {
+                unset($participants[$idx]['checked_in_at']);
+            } else {
+                $participants[$idx]['checked_in_at'] = now()->toDateTimeString();
+            }
+            ksort($participants);
+            $all = collect(range(0, $pax - 1))->every(fn ($i) => ! empty($participants[$i]['checked_in_at']));
+            $booking->forceFill([
+                'participants' => array_values($participants),
+                'checked_in_at' => $all ? now() : null,
+                'checked_in_by' => $all ? $request->user()->id : null,
+            ])->save();
+
+            return $back()->with('success', $action === 'out' ? "Check-in {$name} dibatalkan." : "{$name} berhasil check-in.");
+        }
 
         if ($action === 'out') {
             $booking->forceFill(['checked_in_at' => null, 'checked_in_by' => null])->save();

@@ -562,9 +562,15 @@
                                             Detail
                                         </a>
 
+                                        @if ($category === 'armada')
+                                            {{-- Sewa Armada: tanpa check-in --}}
+                                        @elseif ($category === 'private' && ! $p->is_lead)
+                                            <span class="whitespace-nowrap text-[10px] font-bold text-slate-400" title="Check-in mengikuti PJ / pemesan">Ikut PJ</span>
+                                        @else
                                         <form action="{{ route('admin.manifest.check-in', $p->booking) }}" method="POST" class="shrink-0">
                                             @csrf
                                             <input type="hidden" name="action" value="{{ $p->is_checked_in ? 'out' : 'in' }}">
+                                            @if ($isSharing)<input type="hidden" name="passenger_index" value="{{ $p->passenger_index }}">@endif
                                             @unless ($isSharing)<input type="hidden" name="category" value="{{ $category }}">@endunless
                                             @if ($period !== 'all')<input type="hidden" name="period" value="{{ $period }}">@endif
                                             @if ($filter !== 'all')<input type="hidden" name="filter" value="{{ $filter }}">@endif
@@ -579,6 +585,7 @@
                                                 <button type="button" disabled title="Penumpang belum membayar / booking belum terkonfirmasi" class="whitespace-nowrap rounded-lg bg-slate-100 px-3 py-1.5 text-[11px] font-bold text-slate-400 cursor-not-allowed">Check-in</button>
                                             @endif
                                         </form>
+                                        @endif
                                         @if ($wa)
                                             <a href="https://wa.me/{{ $wa }}" target="_blank" rel="noopener" title="Chat WhatsApp" class="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-600 transition hover:bg-emerald-100">
                                                 <svg class="h-4 w-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12.031 2c-5.516 0-9.969 4.453-9.969 9.969 0 1.766.469 3.484 1.344 5l-1.406 5.156 5.281-1.391c1.484.813 3.141 1.234 4.75 1.234 5.516 0 9.969-4.453 9.969-9.969s-4.453-9.969-9.969-9.969zm5.813 14.125c-.25.703-1.453 1.344-2 1.422-.531.078-1.203.109-1.938-.125-.453-.141-1.031-.328-1.766-.656-3.094-1.344-5.109-4.469-5.266-4.672-.156-.203-1.25-1.672-1.25-3.188 0-1.516.797-2.266 1.078-2.578.281-.313.609-.391.813-.391.203 0 .406.016.578.016.188 0 .438-.078.688.516.25.609.859 2.094.938 2.25.078.156.125.344.016.547-.109.203-.156.344-.313.531-.156.188-.328.422-.469.563-.156.156-.313.328-.141.641.172.313.781 1.297 1.672 2.094 1.156 1.031 2.125 1.344 2.438 1.5.313.156.484.125.672-.078.188-.203.781-.906.984-1.219.203-.313.422-.266.703-.156.281.109 1.797.844 2.109 1 .313.156.516.234.594.359.078.125.078.734-.172 1.438z"/></svg>
