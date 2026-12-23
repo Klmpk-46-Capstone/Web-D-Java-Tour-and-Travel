@@ -24,9 +24,9 @@
     @include('components.navbar.navbar')
 
     {{-- Main Content --}}
-    <main class="flex flex-1 items-center justify-center px-4 py-8 sm:px-6 sm:py-10">
+    <main class="flex flex-1 items-center justify-center px-3 py-5 sm:px-6 sm:py-8 lg:py-10">
 
-        <div class="w-full max-w-md rounded-3xl border border-slate-200 bg-white px-6 py-8 shadow-lg sm:px-9 sm:py-10 lg:px-10 lg:py-10">
+        <div class="w-full max-w-md rounded-2xl border border-slate-200 bg-white px-5 py-6 shadow-lg sm:rounded-3xl sm:px-8 sm:py-9">
 
             {{-- Notifikasi Berhasil --}}
             @if (session('success'))

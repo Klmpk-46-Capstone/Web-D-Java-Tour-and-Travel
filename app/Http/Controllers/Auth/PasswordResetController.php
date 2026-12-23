@@ -8,10 +8,12 @@ use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password as PasswordRule;
 use Illuminate\View\View;
+use Throwable;
 
 class PasswordResetController extends Controller
 {
@@ -24,13 +26,12 @@ class PasswordResetController extends Controller
     }
 
     /**
-     * Mengirimkan tautan reset password ke email.
+     * Mengirimkan tautan reset password ke email secara aman.
      */
     public function sendResetLink(Request $request): RedirectResponse
     {
         $isEnglish = app()->getLocale() === 'en';
 
-        // Validasi format email.
         $validated = $request->validate([
             'email' => [
                 'required',
@@ -52,16 +53,13 @@ class PasswordResetController extends Controller
                 : 'Alamat email terlalu panjang.',
         ]);
 
-        // Normalisasi email.
-        $email = Str::lower(trim($validated['email']));
+        $normalizedEmail = Str::lower(trim($validated['email']));
 
-        // Periksa apakah email sudah terdaftar.
-        $userExists = User::query()
-            ->whereRaw('LOWER(email) = ?', [$email])
-            ->exists();
+        $user = User::query()
+            ->whereRaw('LOWER(email) = ?', [$normalizedEmail])
+            ->first();
 
-        // Jika email belum terdaftar, tampilkan pesan.
-        if (! $userExists) {
+        if (! $user) {
             return back()
                 ->withInput($request->only('email'))
                 ->withErrors([
@@ -71,22 +69,44 @@ class PasswordResetController extends Controller
                 ]);
         }
 
-        // Kirim tautan reset password melalui email.
-        $status = Password::sendResetLink([
-            'email' => $email,
-        ]);
+        if ($user->is_blacklisted) {
+            return back()
+                ->withInput($request->only('email'))
+                ->withErrors([
+                    'email' => $isEnglish
+                        ? 'This account is suspended. Please contact our Customer Service.'
+                        : 'Akun ini sedang dinonaktifkan. Silakan hubungi layanan pelanggan kami.',
+                ]);
+        }
 
-        // Jika email berhasil dikirim.
+        try {
+            $status = Password::sendResetLink([
+                'email' => $user->email,
+            ]);
+        } catch (Throwable $e) {
+            Log::error('Gagal mengirim email reset password.', [
+                'user_id' => $user->id,
+                'error' => $e->getMessage(),
+            ]);
+
+            return back()
+                ->withInput($request->only('email'))
+                ->withErrors([
+                    'email' => $isEnglish
+                        ? 'Failed to send the reset email right now. Please try again in a moment.'
+                        : 'Gagal mengirim email reset password saat ini. Silakan coba beberapa saat lagi.',
+                ]);
+        }
+
         if ($status === Password::RESET_LINK_SENT) {
             return back()->with(
                 'status',
                 $isEnglish
-                    ? 'Password reset link has been sent to your email. Please check your inbox.'
-                    : 'Tautan reset password berhasil dikirim ke email Anda. Silakan periksa kotak masuk email.'
+                    ? 'Password reset link has been sent to your email. Please check your inbox or spam folder.'
+                    : 'Tautan reset password berhasil dikirim ke email Anda. Silakan periksa kotak masuk atau folder spam.'
             );
         }
 
-        // Jika terlalu sering meminta reset password.
         if ($status === Password::RESET_THROTTLED) {
             return back()
                 ->withInput($request->only('email'))
@@ -97,7 +117,6 @@ class PasswordResetController extends Controller
                 ]);
         }
 
-        // Jika terjadi kegagalan lainnya.
         return back()
             ->withInput($request->only('email'))
             ->withErrors([
@@ -112,9 +131,24 @@ class PasswordResetController extends Controller
      */
     public function edit(Request $request, string $token): View
     {
+        $rawEmail = (string) $request->query('email', '');
+        $normalizedEmail = Str::lower(trim($rawEmail));
+
+        $isTokenValid = true;
+        if ($normalizedEmail !== '') {
+            $user = User::query()
+                ->whereRaw('LOWER(email) = ?', [$normalizedEmail])
+                ->first();
+
+            $isTokenValid = $user !== null
+                && ! $user->is_blacklisted
+                && Password::tokenExists($user, $token);
+        }
+
         return view('pages.auth.reset_password', [
             'token' => $token,
-            'email' => $request->query('email'),
+            'email' => $rawEmail,
+            'isTokenValid' => $isTokenValid,
         ]);
     }
 
@@ -130,14 +164,12 @@ class PasswordResetController extends Controller
                 'required',
                 'string',
             ],
-
             'email' => [
                 'required',
                 'string',
                 'email:rfc',
                 'max:255',
             ],
-
             'password' => [
                 'required',
                 'confirmed',
@@ -173,27 +205,38 @@ class PasswordResetController extends Controller
                 : 'Kata sandi harus mengandung angka.',
         ]);
 
-        // Memproses reset password.
+        $normalizedEmail = Str::lower(trim($validated['email']));
+        $user = User::query()
+            ->whereRaw('LOWER(email) = ?', [$normalizedEmail])
+            ->first();
+
+        if (! $user || $user->is_blacklisted) {
+            return back()
+                ->withInput($request->only('email'))
+                ->withErrors([
+                    'email' => $isEnglish
+                        ? 'The password reset link is invalid or has expired.'
+                        : 'Tautan reset kata sandi tidak valid atau sudah kedaluwarsa.',
+                ]);
+        }
+
         $status = Password::reset(
             [
-                'email' => Str::lower(trim($validated['email'])),
+                'email' => $user->email,
                 'password' => $validated['password'],
-                'password_confirmation' => $request->input(
-                    'password_confirmation'
-                ),
+                'password_confirmation' => $request->input('password_confirmation'),
                 'token' => $validated['token'],
             ],
-            function ($user, string $password): void {
-                $user->forceFill([
+            function (User $resetUser, string $password): void {
+                $resetUser->forceFill([
                     'password' => Hash::make($password),
                     'remember_token' => Str::random(60),
                 ])->save();
 
-                event(new PasswordReset($user));
+                event(new PasswordReset($resetUser));
             }
         );
 
-        // Jika password berhasil diperbarui.
         if ($status === Password::PASSWORD_RESET) {
             return redirect()
                 ->to(localized_route('login'))
@@ -205,7 +248,6 @@ class PasswordResetController extends Controller
                 );
         }
 
-        // Jika token tidak valid atau kedaluwarsa.
         return back()
             ->withInput($request->only('email'))
             ->withErrors([
