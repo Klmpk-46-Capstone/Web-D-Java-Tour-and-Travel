@@ -22,9 +22,10 @@ class GoogleAuthController extends Controller
     {
         /** @var \Laravel\Socialite\Two\AbstractProvider $driver */
         $driver = Socialite::driver('google');
+        session(['google_mode' => 'login']);
 
         return $driver
-            ->redirectUrl(localized_route('google.callback'))
+            ->redirectUrl($this->redirectUri())
             ->redirect();
     }
 
@@ -35,9 +36,10 @@ class GoogleAuthController extends Controller
     {
         /** @var \Laravel\Socialite\Two\AbstractProvider $driver */
         $driver = Socialite::driver('google');
+        session(['google_mode' => 'register']);
 
         return $driver
-            ->redirectUrl(localized_route('google.register.callback'))
+            ->redirectUrl($this->redirectUri())
             ->redirect();
     }
 
@@ -46,7 +48,7 @@ class GoogleAuthController extends Controller
      */
     public function callback(): RedirectResponse
     {
-        return $this->authenticate(false);
+        return $this->authenticate(session()->pull('google_mode') === 'register');
     }
 
     /**
@@ -57,6 +59,12 @@ class GoogleAuthController extends Controller
         return $this->authenticate(true);
     }
 
+    /** Satu redirect URI tetap (tanpa prefix bahasa) agar cocok dengan Google Console. */
+    private function redirectUri(): string
+    {
+        return config('services.google.redirect') ?: route('google.callback');
+    }
+
     /**
      * Memproses autentikasi Google.
      */
@@ -65,15 +73,11 @@ class GoogleAuthController extends Controller
         $destination = $isRegister ? 'register' : 'login';
 
         try {
-            $callbackRoute = $isRegister
-                ? 'google.register.callback'
-                : 'google.callback';
-
             /** @var \Laravel\Socialite\Two\AbstractProvider $driver */
             $driver = Socialite::driver('google');
 
             $googleUser = $driver
-                ->redirectUrl(localized_route($callbackRoute))
+                ->redirectUrl($this->redirectUri())
                 ->user();
 
             $email = Str::lower(trim((string) $googleUser->getEmail()));

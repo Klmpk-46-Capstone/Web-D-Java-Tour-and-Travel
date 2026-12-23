@@ -30,7 +30,7 @@
                 'xlsxUrl' => route('admin.reports.ledger.export', $q(['format' => 'xlsx'])),
                 'csvUrl' => route('admin.reports.ledger.export', $q(['format' => 'csv'])),
             ])
-            <button type="button" onclick="window.print()" class="inline-flex items-center rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-bold text-slate-700 shadow-2xs transition hover:bg-slate-50 cursor-pointer no-print">Cetak</button>
+            <a href="{{ route('admin.reports.ledger.print', $q()) }}" target="_blank" rel="noopener" class="inline-flex items-center rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-bold text-slate-700 shadow-2xs transition hover:bg-slate-50 cursor-pointer no-print">Cetak</a>
         </div>
     </div>
 

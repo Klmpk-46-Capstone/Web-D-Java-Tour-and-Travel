@@ -369,6 +369,11 @@ class AdminReportController extends Controller
         return view('admin.reports.ledger', $ctx + ['paged' => $paged]);
     }
 
+    public function ledgerPrint(Request $request): View
+    {
+        return view('admin.reports.ledger-print', $this->ledgerContext($request));
+    }
+
     public function ledgerExport(Request $request): Response
     {
         $ctx = $this->ledgerContext($request);

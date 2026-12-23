@@ -268,7 +268,8 @@ class PembayaranController extends Controller
         }
 
         if ($isQrPlaceholder) {
-            $qrString = null;
+            // Mode Development Xendit hanya memberi QR dummy; tampilkan QR uji agar alur bisa dicoba.
+            $qrString = 'DJAVA-TEST-QRIS|' . ($result['reference_id'] ?? $booking->booking_code) . '|' . $amount;
         }
 
         $expiresAt = data_get($result, 'channel_properties.expires_at');
@@ -535,10 +536,11 @@ class PembayaranController extends Controller
             return $blockedRedirect;
         }
 
-        if (strtoupper((string) $transaction->payment_channel) !== 'QRIS') {
+        $simChannel = strtoupper((string) $transaction->payment_channel);
+        if ($simChannel !== 'QRIS' && !str_ends_with($simChannel, '_VIRTUAL_ACCOUNT')) {
             return back()->with('error', $this->message(
-                'Simulasi melalui fitur ini hanya tersedia untuk transaksi QRIS.',
-                'Simulation through this feature is only available for QRIS transactions.'
+                'Simulasi hanya tersedia untuk QRIS dan Virtual Account.',
+                'Simulation is only available for QRIS and Virtual Account.'
             ));
         }
 

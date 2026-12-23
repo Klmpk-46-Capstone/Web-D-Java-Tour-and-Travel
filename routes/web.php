@@ -271,6 +271,13 @@ $bookingPaymentRoutes = function () {
         ->where('bookingCode', '[A-Za-z0-9_-]+')
         ->name('pembayaran.cek-status');
 
+    Route::post('/pembayaran/{bookingCode}/simulasi', [
+        PembayaranController::class,
+        'simulasikanPembayaran',
+    ])
+        ->where('bookingCode', '[A-Za-z0-9_-]+')
+        ->name('pembayaran.simulasi');
+
     Route::get('/pembayaran/{bookingCode}/cek-status-otomatis', [
         PembayaranController::class,
         'cekStatusOtomatis',
@@ -430,6 +437,7 @@ Route::middleware(['auth', 'admin', 'setlocale:id'])->prefix('admin')->name('adm
     Route::get('/transactions', [AdminReportController::class, 'index'])->name('transactions.index');
     Route::get('/reports/export-csv', [AdminReportController::class, 'exportCsv'])->name('reports.export-csv');
     Route::get('/reports/ledger', [AdminReportController::class, 'ledger'])->name('reports.ledger');
+    Route::get('/reports/ledger/print', [AdminReportController::class, 'ledgerPrint'])->name('reports.ledger.print');
     Route::get('/reports/ledger/export', [AdminReportController::class, 'ledgerExport'])->name('reports.ledger.export');
     Route::post('/reports/reconcile', [AdminReportController::class, 'reconcile'])->name('reports.reconcile');
     Route::get('/reports/detail/{transaction}', [AdminReportController::class, 'show'])->name('reports.show');

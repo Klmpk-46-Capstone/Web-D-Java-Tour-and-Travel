@@ -37,15 +37,6 @@
                     <h3 class="break-words font-bold text-slate-900">
                         {{ $review->customer_name }}
                     </h3>
-
-                    @if ($review->identity_verified)
-                        <span class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-emerald-700">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
-                                <path d="m5 12 4 4L19 6"/>
-                            </svg>
-                            {{ $isEnglish ? 'Verified' : 'Terverifikasi' }}
-                        </span>
-                    @endif
                 </div>
 
                 <p class="mt-1 text-xs text-slate-500">

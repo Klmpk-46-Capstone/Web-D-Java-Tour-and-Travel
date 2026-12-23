@@ -352,6 +352,19 @@
                                 </div>
                             </div>
 
+                            @if (data_get($paymentInstruction, 'test_mode') && !$isPaid)
+                                <form method="POST" action="{{ route('pembayaran.simulasi', $booking->booking_code) }}" class="mt-4">
+                                    @csrf
+                                    <input type="hidden" name="transaction_id" value="{{ $transaction->id }}">
+                                    <p class="mb-2 text-[11px] text-amber-700">
+                                        {{ $isEnglish ? 'Test mode: QR is a dummy. Use the button to simulate payment.' : 'Mode uji: QR hanya tiruan. Gunakan tombol untuk mensimulasikan pembayaran.' }}
+                                    </p>
+                                    <button type="submit" class="w-full rounded-xl bg-amber-500 px-4 py-2.5 text-sm font-bold text-white hover:bg-amber-600">
+                                        {{ $isEnglish ? 'Simulate Payment (Test)' : 'Simulasikan Pembayaran (Uji)' }}
+                                    </button>
+                                </form>
+                            @endif
+
                             <p class="mt-3 mb-0 text-[11px] text-slate-500">
                                 {{ $isEnglish
                                     ? 'Verify the merchant name and exact amount before confirming.'
