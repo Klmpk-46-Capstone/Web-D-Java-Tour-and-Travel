@@ -17,7 +17,7 @@
                 Jadwal Armada
             </h1>
             <p class="text-xs text-slate-500 mt-0.5">
-                Pantau, edit tanggal &amp; jam, atau hapus jadwal penggunaan unit armada dari Trip Paket Wisata maupun Booking Sewa Armada.
+                Pantau, edit tanggal &amp; jam, atau hapus jadwal penggunaan unit armada dari Sharing Trip, Private Trip, maupun Sewa Armada.
             </p>
         </div>
 
@@ -42,7 +42,8 @@
 
             <select name="type" class="w-full sm:w-auto bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-700 focus:bg-white focus:outline-none focus:border-teal-600">
                 <option value="all" {{ $sourceType === 'all' ? 'selected' : '' }}>Semua Sumber Jadwal</option>
-                <option value="trip" {{ $sourceType === 'trip' ? 'selected' : '' }}>Paket Wisata</option>
+                <option value="trip" {{ $sourceType === 'trip' ? 'selected' : '' }}>Sharing Trip</option>
+                <option value="private" {{ $sourceType === 'private' ? 'selected' : '' }}>Private Trip</option>
                 <option value="booking" {{ $sourceType === 'booking' ? 'selected' : '' }}>Sewa Armada</option>
             </select>
 
@@ -74,7 +75,7 @@
         @if ($schedules->isEmpty())
             <div class="py-12 px-4 text-center">
                 <p class="text-sm font-bold text-slate-900">Belum ada jadwal armada yang sesuai filter</p>
-                <p class="text-xs text-slate-500 mt-1">Jadwal penggunaan armada dari trip paket wisata dan booking sewa armada akan muncul di sini.</p>
+                <p class="text-xs text-slate-500 mt-1">Jadwal penggunaan armada dari sharing trip, private trip, dan sewa armada akan muncul di sini.</p>
             </div>
         @else
             <div class="overflow-x-auto">
