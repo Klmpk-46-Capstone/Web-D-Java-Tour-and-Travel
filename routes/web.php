@@ -389,6 +389,9 @@ Route::middleware(['auth', 'admin', 'setlocale:id'])->prefix('admin')->name('adm
     Route::get('/jadwal-armada/trip/{trip}', [AdminFleetScheduleController::class, 'showTrip'])
         ->whereNumber('trip')
         ->name('fleet-schedules.show-trip');
+    Route::get('/jadwal-armada/booking/{booking}', [AdminFleetScheduleController::class, 'showBooking'])
+        ->whereNumber('booking')
+        ->name('fleet-schedules.show-booking');
     Route::put('/jadwal-armada/{type}/{id}', [AdminFleetScheduleController::class, 'update'])
         ->whereIn('type', ['trip', 'booking'])
         ->whereNumber('id')

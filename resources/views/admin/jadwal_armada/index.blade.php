@@ -103,7 +103,7 @@
                                     {{ $item['vehicle_name'] }}
                                 </td>
                                 <td class="py-3 px-4 whitespace-nowrap">
-                                    <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold {{ $item['type'] === 'trip' ? 'bg-teal-700 text-white' : 'bg-slate-800 text-white' }}">
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold {{ ['Sharing Trip' => 'bg-teal-700', 'Private Trip' => 'bg-sky-700'][$item['type_label']] ?? 'bg-slate-800' }} text-white">
                                         {{ $item['type_label'] }}
                                     </span>
                                 </td>
@@ -298,7 +298,10 @@
         function syncEndDateBounds(adjustValue = false) {
             const todayWib = startDateInput?.dataset.today || '';
             const startVal = startDateInput?.value || '';
-            const minEnd = (startVal && (!todayWib || startVal > todayWib)) ? startVal : todayWib;
+            // Tanggal mulai lama yang sudah lewat boleh dipertahankan, tetapi tidak boleh dipindah ke tanggal lampau lain.
+            const keepsPastStart = startVal !== '' && startVal === startDateInput.dataset.original && startVal < todayWib;
+            startDateInput.min = keepsPastStart ? startVal : todayWib;
+            const minEnd = keepsPastStart ? startVal : (startVal && (!todayWib || startVal > todayWib)) ? startVal : todayWib;
             if (endDateInput && minEnd) {
                 endDateInput.min = minEnd;
                 if (adjustValue && !endDateInput.disabled && endDateInput.value && endDateInput.value < minEnd) {
@@ -313,6 +316,7 @@
             form.action = btn.dataset.action;
             subtitle.textContent = `${btn.dataset.plate} · ${btn.dataset.title}`;
             startDateInput.value = btn.dataset.startDate || '';
+            startDateInput.dataset.original = startDateInput.value;
             timeInput.value = btn.dataset.time || '';
             if (driverInput) {
                 driverInput.value = btn.dataset.driver || '';
