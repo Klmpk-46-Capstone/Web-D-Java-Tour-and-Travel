@@ -160,7 +160,7 @@
                         <div>
                             <label for="p_vehicle_unit" class="{{ $labelCls }}">Plat Unit <span class="font-normal text-slate-400">(opsional)</span></label>
                             <select id="p_vehicle_unit" name="vehicle_unit_id" class="{{ $inputCls }}">
-                                <option value="">Belum ditentukan</option>
+                                <option value="">Otomatis pilih unit bebas</option>
                                 @foreach ($vehicleUnits as $unit)
                                     <option
                                         value="{{ $unit->id }}"
@@ -170,7 +170,7 @@
                                 @endforeach
                             </select>
                             <p class="mt-1 text-[10px] text-slate-400">
-                                Biarkan kosong jika unit belum ditentukan. Admin dapat memilih armada dan plat kapan saja.
+                                Kosongkan agar sistem memilih unit bebas secara otomatis. Pilih plat hanya jika ingin override.
                             </p>
                             @error('vehicle_unit_id')
                                 <p class="mt-1 text-[11px] font-semibold text-rose-600">{{ $message }}</p>

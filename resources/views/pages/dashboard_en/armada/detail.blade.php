@@ -153,13 +153,6 @@
                                     Vehicle photo is not available yet.
                                 </div>
                             @endif
-
-                            <div class="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-slate-950/50 to-transparent"></div>
-
-                            <div class="absolute bottom-4 left-4 right-4 flex flex-wrap items-center gap-2">
-                                <x-ui.badge variant="dark">{{ $vehicle->category_label }}</x-ui.badge>
-                                <x-ui.badge variant="solid">{{ $vehicle->seats }} seats</x-ui.badge>
-                            </div>
                         </div>
                     </x-ui.card>
 
@@ -181,39 +174,39 @@
                     </x-ui.card>
 
                     {{-- Termasuk dan tidak termasuk --}}
-                    <x-ui.card tone="muted" padding="lg">
+                    <x-ui.card padding="lg" class="border border-slate-200 bg-slate-50">
                         <x-ui.section-heading
                             title="Included & Not Included"
                             description="Standard service details. Final terms are confirmed at booking."
                         />
 
                         <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
-                            <div class="rounded-2xl border border-slate-100 bg-white p-4">
+                            <div class="rounded-2xl border border-slate-200 bg-white p-4">
                                 <h3 class="mb-3 flex items-center gap-2 text-sm font-extrabold text-slate-900">
-                                    <span class="grid h-6 w-6 place-items-center rounded-full bg-emerald-100 text-xs font-black text-emerald-700" aria-hidden="true">✓</span>
+                                    <span class="grid h-6 w-6 place-items-center rounded-md bg-teal-700 text-xs font-black text-white" aria-hidden="true">✓</span>
                                     Included
                                 </h3>
 
-                                <ul class="m-0 list-none space-y-2 p-0 text-sm text-slate-600">
+                                <ul class="m-0 list-none space-y-2 p-0 text-sm text-slate-700">
                                     @foreach ($includes as $item)
                                         <li class="flex items-start gap-2">
-                                            <span class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500" aria-hidden="true"></span>
+                                            <span class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-teal-700" aria-hidden="true"></span>
                                             <span>{{ $item }}</span>
                                         </li>
                                     @endforeach
                                 </ul>
                             </div>
 
-                            <div class="rounded-2xl border border-slate-100 bg-white p-4">
+                            <div class="rounded-2xl border border-slate-200 bg-white p-4">
                                 <h3 class="mb-3 flex items-center gap-2 text-sm font-extrabold text-slate-900">
-                                    <span class="grid h-6 w-6 place-items-center rounded-full bg-rose-100 text-xs font-black text-rose-700" aria-hidden="true">×</span>
+                                    <span class="grid h-6 w-6 place-items-center rounded-md bg-slate-800 text-xs font-black text-white" aria-hidden="true">×</span>
                                     Not Included
                                 </h3>
 
-                                <ul class="m-0 list-none space-y-2 p-0 text-sm text-slate-600">
+                                <ul class="m-0 list-none space-y-2 p-0 text-sm text-slate-700">
                                     @foreach ($excludes as $item)
                                         <li class="flex items-start gap-2">
-                                            <span class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-rose-400" aria-hidden="true"></span>
+                                            <span class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-slate-500" aria-hidden="true"></span>
                                             <span>{{ $item }}</span>
                                         </li>
                                     @endforeach
@@ -518,9 +511,9 @@
                         </div>
                     </section>
 
-                    <x-ui.card tone="muted" padding="md" class="min-w-0">
+                    <x-ui.card padding="md" class="min-w-0 border border-slate-200 bg-slate-50">
                         <p class="text-sm font-extrabold text-slate-900">Need help choosing a unit?</p>
-                        <p class="mt-1 text-xs leading-relaxed text-slate-600">
+                        <p class="mt-1 text-xs leading-relaxed text-slate-700">
                             Our team can help adjust capacity, route, and rental duration.
                         </p>
 
@@ -528,7 +521,7 @@
                             href="{{ $csWhatsappUrl }}"
                             variant="outline"
                             size="sm"
-                            class="mt-3 w-full"
+                            class="mt-3 w-full border-slate-300 bg-white text-slate-900 hover:bg-slate-100"
                             target="_blank"
                             rel="noopener noreferrer"
                         >

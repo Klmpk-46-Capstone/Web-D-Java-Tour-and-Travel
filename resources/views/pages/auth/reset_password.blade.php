@@ -256,29 +256,36 @@
 
 @push('scripts')
     <script>
-        document.querySelectorAll('[data-toggle-password]').forEach((button) => {
-            button.addEventListener('click', () => {
-                const input = document.getElementById(button.dataset.togglePassword);
-                if (!input) {
-                    return;
-                }
+        (function () {
+            const toggleButtons = Array.from(document.querySelectorAll('[data-toggle-password]'));
+            const passwordInputs = toggleButtons
+                .map((btn) => document.getElementById(btn.dataset.togglePassword))
+                .filter(Boolean);
 
-                const showPassword = input.type === 'password';
-                input.type = showPassword ? 'text' : 'password';
+            toggleButtons.forEach((button) => {
+                button.addEventListener('click', () => {
+                    const showPassword = passwordInputs.some((input) => input.type === 'password');
 
-                const eyeOpen = button.querySelector('[data-eye-open]');
-                const eyeClosed = button.querySelector('[data-eye-closed]');
-                if (eyeOpen && eyeClosed) {
-                    eyeOpen.classList.toggle('hidden', showPassword);
-                    eyeClosed.classList.toggle('hidden', !showPassword);
-                }
+                    passwordInputs.forEach((input) => {
+                        input.type = showPassword ? 'text' : 'password';
+                    });
 
-                button.setAttribute(
-                    'aria-label',
-                    showPassword ? button.dataset.hidePassword : button.dataset.showPassword
-                );
-                button.setAttribute('aria-pressed', String(showPassword));
+                    toggleButtons.forEach((btn) => {
+                        const eyeOpen = btn.querySelector('[data-eye-open]');
+                        const eyeClosed = btn.querySelector('[data-eye-closed]');
+                        if (eyeOpen && eyeClosed) {
+                            eyeOpen.classList.toggle('hidden', showPassword);
+                            eyeClosed.classList.toggle('hidden', !showPassword);
+                        }
+
+                        btn.setAttribute(
+                            'aria-label',
+                            showPassword ? btn.dataset.hidePassword : btn.dataset.showPassword
+                        );
+                        btn.setAttribute('aria-pressed', String(showPassword));
+                    });
+                });
             });
-        });
+        })();
     </script>
 @endpush

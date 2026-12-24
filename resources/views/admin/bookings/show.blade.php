@@ -49,7 +49,19 @@
             <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-2 text-xs font-bold tracking-wider text-slate-400 uppercase mb-2">
                 <a href="{{ route('admin.dashboard') }}" class="hover:text-teal-700 no-underline transition">Operasional Pusat</a>
                 <span aria-hidden="true">/</span>
-                <a href="{{ route('admin.bookings.index') }}" class="hover:text-teal-700 no-underline transition">Reservasi Masuk</a>
+                @if ($booking->trip_id || $booking->vehicle_unit_id)
+                    <a href="{{ route('admin.fleet-schedules.index') }}" class="hover:text-teal-700 no-underline transition">Jadwal Armada</a>
+                    @if ($plateNumber !== '-')
+                        <span aria-hidden="true">/</span>
+                        @if ($booking->trip_id)
+                            <a href="{{ route('admin.fleet-schedules.show-trip', $booking->trip_id) }}" class="hover:text-teal-700 no-underline transition">{{ $plateNumber }}</a>
+                        @else
+                            <a href="{{ route('admin.fleet-schedules.show-booking', $booking) }}" class="hover:text-teal-700 no-underline transition">{{ $plateNumber }}</a>
+                        @endif
+                    @endif
+                @else
+                    <a href="{{ route('admin.bookings.index') }}" class="hover:text-teal-700 no-underline transition">Reservasi Masuk</a>
+                @endif
                 <span aria-hidden="true">/</span>
                 <span class="font-mono text-teal-700">#{{ $booking->booking_code }}</span>
             </nav>
@@ -114,7 +126,7 @@
 
                             <div class="flex flex-wrap items-center gap-1.5">
                                 @if ($booking->package_id)
-                                    <span class="rounded-md px-2.5 py-1 text-xs font-bold {{ $booking->isPrivateTrip() ? 'bg-teal-700 text-white' : 'bg-teal-50 text-teal-800 border border-teal-200' }}">
+                                    <span class="rounded-md px-2.5 py-1 text-xs font-bold {{ $booking->isPrivateTrip() ? 'bg-sky-700 text-white' : 'bg-teal-700 text-white' }}">
                                         {{ $booking->trip_type_label }}
                                     </span>
                                     @if ($booking->isPrivateTrip())
