@@ -128,7 +128,9 @@ class AdminFleetScheduleController extends Controller
                 $timeValue = '';
                 if (! $isPrivate && $booking->pickup_details) {
                     try {
-                        $timeValue = Carbon::parse($booking->pickup_details)->format('H:i');
+                        // Data lama memakai titik ("19.00"), yang terbaca 00:00 bila tidak diubah ke titik dua.
+                        $pickupTime = preg_replace('/^\s*(\d{1,2})\.(\d{2})\s*$/', '$1:$2', $booking->pickup_details);
+                        $timeValue = Carbon::parse($pickupTime)->format('H:i');
                     } catch (\Throwable $e) {
                         $timeValue = (string) $booking->pickup_details;
                     }
@@ -161,7 +163,7 @@ class AdminFleetScheduleController extends Controller
                     'subtitle' => $booking->customer_name . ' · ' . $duration . ' hari' . ($isPrivate ? ' · ' . $booking->pax . ' pax' : ''),
                     'status_label' => $end->lt($today) ? 'Selesai' : ($start->lte($today) && $end->gte($today) ? 'Berlangsung' : 'Terjadwal'),
                     'status_class' => $end->lt($today) ? 'bg-slate-600 text-white' : ($start->lte($today) && $end->gte($today) ? 'bg-amber-600 text-white' : 'bg-teal-700 text-white'),
-                    'url' => route('admin.bookings.show', $booking),
+                    'url' => route('admin.fleet-schedules.show-booking', $booking),
                 ]);
             }
         }
@@ -191,13 +193,27 @@ class AdminFleetScheduleController extends Controller
         return view('admin.jadwal_armada.show_trip', compact('trip'));
     }
 
+    /**
+     * Detail jadwal unit untuk private trip dan sewa armada (sharing trip memakai showTrip).
+     */
+    public function showBooking(Booking $booking): View
+    {
+        abort_unless($booking->rental_date || $booking->private_departure_date, 404);
+
+        $booking->load(['package', 'vehicle', 'vehicleUnit.vehicle', 'transactions']);
+
+        return view('admin.jadwal_armada.show_booking', compact('booking'));
+    }
+
     public function update(Request $request, string $type, int $id): RedirectResponse
     {
         if ($type === 'trip') {
             $trip = Trip::with('vehicleUnit')->findOrFail($id);
+            $currentStart = Carbon::parse($trip->departure_date)->startOfDay();
+            $currentEnd = Carbon::parse($trip->return_date ?? $trip->departure_date)->startOfDay();
 
             $validated = $request->validate([
-                'start_date' => ['required', 'date', 'after_or_equal:today'],
+                'start_date' => $this->startDateRules($request, $currentStart),
                 'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
                 'time' => ['nullable', 'string', 'max:20'],
                 'driver_name' => ['nullable', 'string', 'max:120'],
@@ -209,7 +225,9 @@ class AdminFleetScheduleController extends Controller
             $start = Carbon::parse($validated['start_date'])->startOfDay();
             $end = Carbon::parse($validated['end_date'] ?? $validated['start_date'])->startOfDay();
 
-            if ($trip->vehicleUnit && ! $this->fleet->isUnitAvailable($trip->vehicleUnit, $start, $end, $trip)) {
+            $rangeChanged = ! $start->equalTo($currentStart) || ! $end->equalTo($currentEnd);
+
+            if ($rangeChanged && $trip->vehicleUnit && ! $this->fleet->isUnitAvailable($trip->vehicleUnit, $start, $end, $trip)) {
                 return back()->withErrors([
                     'start_date' => "Plat {$trip->vehicleUnit->plate_number} sudah terpakai pada rentang tanggal tersebut.",
                 ]);
@@ -227,9 +245,13 @@ class AdminFleetScheduleController extends Controller
 
         $booking = Booking::with('vehicleUnit')->findOrFail($id);
         $isPrivate = ! $booking->rental_date && $booking->private_departure_date !== null;
+        $currentStart = Carbon::parse($booking->rental_date ?? $booking->private_departure_date)->startOfDay();
+        $currentEnd = $isPrivate && $booking->private_return_date
+            ? Carbon::parse($booking->private_return_date)->startOfDay()
+            : $currentStart->copy()->addDays(max(1, (int) ($booking->duration ?? 1)) - 1);
 
         $validated = $request->validate([
-            'start_date' => ['required', 'date', 'after_or_equal:today'],
+            'start_date' => $this->startDateRules($request, $currentStart),
             'duration' => ['required', 'integer', 'min:1', 'max:30'],
             'time' => [$isPrivate ? 'nullable' : 'required', 'string', 'max:20'],
             'driver_name' => ['nullable', 'string', 'max:120'],
@@ -242,7 +264,9 @@ class AdminFleetScheduleController extends Controller
         $duration = (int) $validated['duration'];
         $end = $start->copy()->addDays($duration - 1);
 
-        if ($booking->vehicleUnit && ! $this->fleet->isUnitAvailable($booking->vehicleUnit, $start, $end, null, $booking)) {
+        $rangeChanged = ! $start->equalTo($currentStart) || ! $end->equalTo($currentEnd);
+
+        if ($rangeChanged && $booking->vehicleUnit && ! $this->fleet->isUnitAvailable($booking->vehicleUnit, $start, $end, null, $booking)) {
             return back()->withErrors([
                 'start_date' => "Plat {$booking->vehicleUnit->plate_number} sudah terpakai pada rentang tanggal tersebut.",
             ]);
@@ -269,6 +293,23 @@ class AdminFleetScheduleController extends Controller
         ]);
 
         return back()->with('success', 'Jadwal dan driver sewa armada berhasil diperbarui.');
+    }
+
+    /**
+     * Tanggal mulai baru tidak boleh lampau, tetapi tanggal lama yang tidak diubah tetap
+     * diterima supaya supir bisa diisi pada jadwal yang sudah berjalan atau selesai.
+     *
+     * @return array<int, string>
+     */
+    private function startDateRules(Request $request, Carbon $currentStart): array
+    {
+        $rules = ['required', 'date'];
+
+        if ($request->input('start_date') !== $currentStart->toDateString()) {
+            $rules[] = 'after_or_equal:today';
+        }
+
+        return $rules;
     }
 
     public function destroy(string $type, int $id): RedirectResponse
