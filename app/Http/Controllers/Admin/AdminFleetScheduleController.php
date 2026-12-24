@@ -246,9 +246,7 @@ class AdminFleetScheduleController extends Controller
         $booking = Booking::with('vehicleUnit')->findOrFail($id);
         $isPrivate = ! $booking->rental_date && $booking->private_departure_date !== null;
         $currentStart = Carbon::parse($booking->rental_date ?? $booking->private_departure_date)->startOfDay();
-        $currentEnd = $isPrivate && $booking->private_return_date
-            ? Carbon::parse($booking->private_return_date)->startOfDay()
-            : $currentStart->copy()->addDays(max(1, (int) ($booking->duration ?? 1)) - 1);
+        $currentEnd = $this->bookingEnd($booking);
 
         $validated = $request->validate([
             'start_date' => $this->startDateRules($request, $currentStart),
@@ -312,16 +310,43 @@ class AdminFleetScheduleController extends Controller
         return $rules;
     }
 
+    private function bookingEnd(Booking $booking): Carbon
+    {
+        if (! $booking->rental_date && $booking->private_return_date) {
+            return Carbon::parse($booking->private_return_date)->startOfDay();
+        }
+
+        return Carbon::parse($booking->rental_date ?? $booking->private_departure_date)
+            ->startOfDay()
+            ->addDays(max(1, (int) ($booking->duration ?? 1)) - 1);
+    }
+
+    /**
+     * Hanya jadwal yang sudah selesai yang boleh dihapus, supaya unit yang masih
+     * terjadwal atau sedang dipakai tidak terlepas dari perjalanannya.
+     */
     public function destroy(string $type, int $id): RedirectResponse
     {
+        $notFinished = ['schedule' => 'Jadwal armada hanya bisa dihapus jika statusnya sudah Selesai.'];
+
         if ($type === 'trip') {
             $trip = Trip::findOrFail($id);
+
+            if (! Carbon::parse($trip->return_date ?? $trip->departure_date)->startOfDay()->lt(Carbon::today())) {
+                return back()->withErrors($notFinished);
+            }
+
             $trip->update(['vehicle_unit_id' => null]);
 
             return back()->with('success', 'Jadwal unit armada pada trip berhasil dihapus dan unit kembali tersedia.');
         }
 
         $booking = Booking::findOrFail($id);
+
+        if (! $this->bookingEnd($booking)->lt(Carbon::today())) {
+            return back()->withErrors($notFinished);
+        }
+
         $booking->update(['vehicle_unit_id' => null]);
 
         return back()->with('success', 'Jadwal unit armada pada booking berhasil dihapus dan unit kembali tersedia.');

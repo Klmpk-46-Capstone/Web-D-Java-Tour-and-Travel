@@ -188,7 +188,7 @@ class AdminFleetScheduleTest extends TestCase
         $this->actingAs($this->admin)
             ->get($url)
             ->assertOk()
-            ->assertSee('JADWAL ARMADA')
+            ->assertSee('Jadwal Armada')
             ->assertSee('B 7001 JDW')
             ->assertSee('Tambah Driver');
 
@@ -203,5 +203,61 @@ class AdminFleetScheduleTest extends TestCase
             ->assertOk()
             ->assertDontSee('Tambah Driver')
             ->assertDontSee('name="driver_name"', false);
+    }
+
+    public function test_only_finished_schedules_can_be_deleted(): void
+    {
+        $today = Carbon::today();
+        $private = fn (Carbon $start, Carbon $end) => $this->booking([
+            'package_id' => $this->package->id,
+            'trip_type' => 'private',
+            'private_departure_date' => $start->toDateString(),
+            'private_return_date' => $end->toDateString(),
+        ]);
+        $trip = fn (Carbon $start, Carbon $end) => Trip::create([
+            'package_id' => $this->package->id,
+            'batch_name' => 'Batch Hapus',
+            'departure_date' => $start->toDateString(),
+            'return_date' => $end->toDateString(),
+            'quota' => 7,
+            'booked_seats' => 0,
+            'status' => 'available',
+            'vehicle_id' => $this->unit->vehicle_id,
+            'vehicle_unit_id' => $this->unit->id,
+        ]);
+        $delete = fn ($model) => $this->actingAs($this->admin)
+            ->from(route('admin.fleet-schedules.index'))
+            ->delete(route('admin.fleet-schedules.destroy', [
+                'type' => $model instanceof Trip ? 'trip' : 'booking',
+                'id' => $model->id,
+            ]));
+
+        $yesterday = $today->copy()->subDay();
+        $tomorrow = $today->copy()->addDay();
+
+        // Sewa berdurasi 2 hari yang mulai kemarin masih berlangsung sampai hari ini.
+        $active = [
+            $this->rental($yesterday),
+            $this->rental($tomorrow),
+            $private($yesterday, $today),
+            $private($tomorrow, $tomorrow),
+            $trip($yesterday, $today),
+            $trip($tomorrow, $tomorrow),
+        ];
+
+        foreach ($active as $schedule) {
+            $delete($schedule)->assertSessionHasErrors('schedule');
+            $this->assertSame($this->unit->id, $schedule->refresh()->vehicle_unit_id);
+        }
+
+        $this->get(route('admin.fleet-schedules.index'))
+            ->assertOk()
+            ->assertDontSee('name="_method" value="DELETE"', false);
+
+        $past = $today->copy()->subDays(3);
+        foreach ([$this->rental($past), $private($past, $yesterday), $trip($past, $yesterday)] as $schedule) {
+            $delete($schedule)->assertSessionHasNoErrors();
+            $this->assertNull($schedule->refresh()->vehicle_unit_id);
+        }
     }
 }
