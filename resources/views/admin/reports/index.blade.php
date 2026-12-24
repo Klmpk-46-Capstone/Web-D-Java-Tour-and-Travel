@@ -409,7 +409,7 @@
                     </span>
                 </div>
                 <p class="text-xs text-slate-500 mb-4">
-                    Komposisi pendapatan Paket Wisata Terpadu vs Rental Armada Lepas Kunci/Driver
+                    Komposisi pendapatan Paket Wisata Terpadu vs Sewa Armada dengan Supir
                 </p>
 
                 {{-- Multi-color bar --}}

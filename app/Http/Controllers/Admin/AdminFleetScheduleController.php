@@ -65,7 +65,7 @@ class AdminFleetScheduleController extends Controller
                 $schedules->push([
                     'id' => $trip->id,
                     'type' => 'trip',
-                    'type_label' => 'Paket Wisata',
+                    'type_label' => 'Sharing Trip',
                     'plate_number' => $trip->vehicleUnit?->plate_number ?? '-',
                     'vehicle_name' => $trip->vehicleUnit?->vehicle?->name ?? $trip->vehicle?->name ?? '-',
                     'service_name' => $trip->package?->name ?? $trip->batch_name ?? ('Trip #' . $trip->id),
@@ -92,13 +92,16 @@ class AdminFleetScheduleController extends Controller
             }
         }
 
-        if (in_array($sourceType, ['all', 'booking'], true)) {
+        // Filter sumber: trip = sharing trip, private = private trip, booking = sewa armada.
+        if (in_array($sourceType, ['all', 'private', 'booking'], true)) {
             $bookings = Booking::query()
                 ->with(['package', 'vehicle', 'vehicleUnit.vehicle'])
                 ->whereNotNull('vehicle_unit_id')
                 ->where(function ($q) {
                     $q->whereNotNull('rental_date')->orWhereNotNull('private_departure_date');
                 })
+                ->when($sourceType === 'booking', fn ($q) => $q->whereNotNull('rental_date'))
+                ->when($sourceType === 'private', fn ($q) => $q->whereNull('rental_date'))
                 ->whereIn('booking_status', ['pending', 'confirmed', 'completed'])
                 ->when($vehicleId, function ($q) use ($vehicleId) {
                     $q->whereHas('vehicleUnit', fn ($uq) => $uq->where('vehicle_id', $vehicleId));
