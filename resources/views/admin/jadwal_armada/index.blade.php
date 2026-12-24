@@ -17,7 +17,7 @@
                 Jadwal Armada
             </h1>
             <p class="text-xs text-slate-500 mt-0.5">
-                Pantau, edit tanggal &amp; jam, atau hapus jadwal penggunaan unit armada dari Sharing Trip, Private Trip, maupun Sewa Armada.
+                Pantau, edit tanggal &amp; jam, atau hapus jadwal penggunaan unit armada dari Sharing Trip, Private Trip, maupun Sewa Armada. Jadwal hanya bisa dihapus setelah selesai.
             </p>
         </div>
 
@@ -161,21 +161,32 @@
                                             Edit
                                         </button>
 
-                                        <form
-                                            action="{{ route('admin.fleet-schedules.destroy', ['type' => $item['type'], 'id' => $item['id']]) }}"
-                                            method="POST"
-                                            onsubmit="return confirm('Hapus jadwal penggunaan unit armada {{ $item['plate_number'] }} ini? Unit akan dilepas dan kembali tersedia.');"
-                                            class="inline"
-                                        >
-                                            @csrf
-                                            @method('DELETE')
+                                        @if ($item['status_label'] === 'Selesai')
+                                            <form
+                                                action="{{ route('admin.fleet-schedules.destroy', ['type' => $item['type'], 'id' => $item['id']]) }}"
+                                                method="POST"
+                                                onsubmit="return confirm('Hapus jadwal penggunaan unit armada {{ $item['plate_number'] }} ini? Unit akan dilepas dan kembali tersedia.');"
+                                                class="inline"
+                                            >
+                                                @csrf
+                                                @method('DELETE')
+                                                <button
+                                                    type="submit"
+                                                    class="inline-flex items-center px-2.5 py-1.5 rounded-lg border border-rose-200 bg-white text-rose-600 font-bold hover:bg-rose-600 hover:text-white transition cursor-pointer"
+                                                >
+                                                    Hapus
+                                                </button>
+                                            </form>
+                                        @else
                                             <button
-                                                type="submit"
-                                                class="inline-flex items-center px-2.5 py-1.5 rounded-lg border border-rose-200 bg-white text-rose-600 font-bold hover:bg-rose-600 hover:text-white transition cursor-pointer"
+                                                type="button"
+                                                disabled
+                                                title="Jadwal hanya bisa dihapus jika statusnya sudah Selesai"
+                                                class="inline-flex items-center px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-400 font-bold cursor-not-allowed"
                                             >
                                                 Hapus
                                             </button>
-                                        </form>
+                                        @endif
 
                                         <a href="{{ $item['url'] }}" class="inline-flex items-center font-bold text-teal-700 hover:text-teal-800 no-underline ml-1">
                                             Lihat →
