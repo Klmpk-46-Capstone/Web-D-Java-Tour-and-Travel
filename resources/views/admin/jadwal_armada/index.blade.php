@@ -125,13 +125,17 @@
                                         <div class="mt-0.5 text-[11px] font-semibold text-teal-700">
                                             Supir: {{ $item['raw_driver_name'] }}
                                         </div>
-                                    @else
+                                    @elseif ($item['type_label'] === 'Sewa Armada')
                                         <button
                                             type="button"
                                             class="quick-driver-btn mt-1 inline-flex items-center rounded-md border border-teal-200 bg-teal-50 px-2 py-0.5 text-[10px] font-bold text-teal-700 hover:bg-teal-100 transition cursor-pointer"
                                         >
                                             + Tambah Driver
                                         </button>
+                                    @else
+                                        <div class="mt-0.5 text-[11px] text-slate-400">
+                                            Supir: Belum ditentukan
+                                        </div>
                                     @endif
                                 </td>
                                 <td class="py-3 px-4 text-center whitespace-nowrap">

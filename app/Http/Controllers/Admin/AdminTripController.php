@@ -470,6 +470,28 @@ class AdminTripController extends Controller
                 } else {
                     $unit = $candidate;
                 }
+            } else {
+                if ($booking->vehicle_unit_id && (int) $booking->vehicle_id === (int) $vehicle->id) {
+                    $currentUnit = $booking->vehicleUnit;
+                    if (
+                        $currentUnit
+                        && $currentUnit->status === VehicleUnit::STATUS_ACTIVE
+                        && $this->fleet->isUnitAvailable($currentUnit, $from, $to, null, $booking)
+                    ) {
+                        $unit = $currentUnit;
+                    }
+                }
+
+                if (! $unit) {
+                    $unit = $this->fleet->allocate($vehicle, $from, $to, null, $booking);
+
+                    if (! $unit) {
+                        $total = $this->fleet->countTotal($vehicle);
+                        $errors['vehicle_id'] = $total === 0
+                            ? 'Belum ada unit terdaftar untuk tipe ini.'
+                            : "Semua unit {$vehicle->name} sudah terpakai pada rentang tanggal tersebut.";
+                    }
+                }
             }
         } elseif (! $vehicle && ! empty($requestedUnitId)) {
             $errors['vehicle_unit_id'] = 'Pilih Armada Terjadwal terlebih dahulu sebelum menentukan Plat Unit.';

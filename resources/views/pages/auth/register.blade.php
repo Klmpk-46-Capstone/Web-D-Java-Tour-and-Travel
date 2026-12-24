@@ -157,16 +157,38 @@
                 {{ $isEnglish ? 'Password' : 'Kata Sandi' }}
             </label>
 
-            <input
-                id="password"
-                name="password"
-                type="password"
-                placeholder="{{ $isEnglish ? 'At least 8 characters' : 'Minimal 8 karakter' }}"
-                autocomplete="new-password"
-                required
-                minlength="8"
-                class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3.5 text-base text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-teal-600 focus:ring-2 focus:ring-teal-100"
-            >
+            <div class="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 transition focus-within:border-teal-600 focus-within:ring-2 focus-within:ring-teal-100">
+                <input
+                    id="password"
+                    name="password"
+                    type="password"
+                    placeholder="{{ $isEnglish ? 'At least 8 characters' : 'Minimal 8 karakter' }}"
+                    autocomplete="new-password"
+                    required
+                    minlength="8"
+                    class="min-w-0 w-full border-0 bg-transparent py-3.5 text-base text-slate-900 outline-none placeholder:text-slate-400 focus:ring-0"
+                >
+
+                <button
+                    type="button"
+                    data-toggle-password="password"
+                    data-show-password="{{ $isEnglish ? 'Show password' : 'Tampilkan kata sandi' }}"
+                    data-hide-password="{{ $isEnglish ? 'Hide password' : 'Sembunyikan kata sandi' }}"
+                    aria-label="{{ $isEnglish ? 'Show password' : 'Tampilkan kata sandi' }}"
+                    aria-pressed="false"
+                    class="shrink-0 rounded-lg p-1 text-slate-700 transition hover:bg-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-600 cursor-pointer"
+                >
+                    <svg data-eye-open class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                        <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/>
+                        <circle cx="12" cy="12" r="3"/>
+                    </svg>
+                    <svg data-eye-closed class="hidden h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                        <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-10-8-10-8a18.45 18.45 0 0 1 5.06-5.94"/>
+                        <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 10 8 10 8a18.5 18.5 0 0 1-2.16 3.19"/>
+                        <path d="m1 1 22 22"/>
+                    </svg>
+                </button>
+            </div>
 
             <p class="mt-2 text-xs text-slate-500">
                 {{ $isEnglish
@@ -190,16 +212,38 @@
                 {{ $isEnglish ? 'Confirm Password' : 'Konfirmasi Kata Sandi' }}
             </label>
 
-            <input
-                id="password_confirmation"
-                name="password_confirmation"
-                type="password"
-                placeholder="{{ $isEnglish ? 'Re-enter your password' : 'Ulangi kata sandi' }}"
-                autocomplete="new-password"
-                required
-                minlength="8"
-                class="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3.5 text-base text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-teal-600 focus:ring-2 focus:ring-teal-100"
-            >
+            <div class="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 transition focus-within:border-teal-600 focus-within:ring-2 focus-within:ring-teal-100">
+                <input
+                    id="password_confirmation"
+                    name="password_confirmation"
+                    type="password"
+                    placeholder="{{ $isEnglish ? 'Re-enter your password' : 'Ulangi kata sandi' }}"
+                    autocomplete="new-password"
+                    required
+                    minlength="8"
+                    class="min-w-0 w-full border-0 bg-transparent py-3.5 text-base text-slate-900 outline-none placeholder:text-slate-400 focus:ring-0"
+                >
+
+                <button
+                    type="button"
+                    data-toggle-password="password_confirmation"
+                    data-show-password="{{ $isEnglish ? 'Show password' : 'Tampilkan kata sandi' }}"
+                    data-hide-password="{{ $isEnglish ? 'Hide password' : 'Sembunyikan kata sandi' }}"
+                    aria-label="{{ $isEnglish ? 'Show password' : 'Tampilkan kata sandi' }}"
+                    aria-pressed="false"
+                    class="shrink-0 rounded-lg p-1 text-slate-700 transition hover:bg-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-600 cursor-pointer"
+                >
+                    <svg data-eye-open class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                        <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/>
+                        <circle cx="12" cy="12" r="3"/>
+                    </svg>
+                    <svg data-eye-closed class="hidden h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                        <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-10-8-10-8a18.45 18.45 0 0 1 5.06-5.94"/>
+                        <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 10 8 10 8a18.5 18.5 0 0 1-2.16 3.19"/>
+                        <path d="m1 1 22 22"/>
+                    </svg>
+                </button>
+            </div>
         </div>
 
         {{-- Persetujuan --}}
@@ -302,6 +346,38 @@
                     event.preventDefault();
                     emailInput.reportValidity();
                 }
+            });
+        })();
+
+        (function () {
+            const toggleButtons = Array.from(document.querySelectorAll('[data-toggle-password]'));
+            const passwordInputs = toggleButtons
+                .map((btn) => document.getElementById(btn.dataset.togglePassword))
+                .filter(Boolean);
+
+            toggleButtons.forEach((button) => {
+                button.addEventListener('click', () => {
+                    const showPassword = passwordInputs.some((input) => input.type === 'password');
+
+                    passwordInputs.forEach((input) => {
+                        input.type = showPassword ? 'text' : 'password';
+                    });
+
+                    toggleButtons.forEach((btn) => {
+                        const eyeOpen = btn.querySelector('[data-eye-open]');
+                        const eyeClosed = btn.querySelector('[data-eye-closed]');
+                        if (eyeOpen && eyeClosed) {
+                            eyeOpen.classList.toggle('hidden', showPassword);
+                            eyeClosed.classList.toggle('hidden', !showPassword);
+                        }
+
+                        btn.setAttribute(
+                            'aria-label',
+                            showPassword ? btn.dataset.hidePassword : btn.dataset.showPassword
+                        );
+                        btn.setAttribute('aria-pressed', String(showPassword));
+                    });
+                });
             });
         })();
     </script>

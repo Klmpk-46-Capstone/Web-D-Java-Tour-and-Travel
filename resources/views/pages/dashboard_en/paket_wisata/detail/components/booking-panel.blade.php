@@ -440,7 +440,7 @@
                 href="https://wa.me/{{ preg_replace('/\D/', '', config('services.whatsapp.number', '')) }}"
                 target="_blank"
                 rel="noopener noreferrer"
-                class="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-50 px-4 py-3 text-sm font-semibold text-slate-800 transition hover:bg-blue-100"
+                class="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-800 transition hover:bg-slate-50"
             >
                 Ask About Schedules via WhatsApp CS
             </a>
@@ -456,21 +456,22 @@
     </section>
 
     {{-- KARTU BANTUAN --}}
-    <section class="flex items-start gap-3 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-100">
-        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-50 text-lg text-teal-700">
-            ?
-        </div>
+    <x-ui.card padding="md" class="min-w-0 border border-slate-200 bg-white">
+        <p class="text-sm font-extrabold text-slate-900">Need a Custom Route?</p>
+        <p class="mt-1 text-xs leading-relaxed text-slate-700">
+            We accommodate hotel, duration, or pickup adjustments.
+        </p>
 
-        <div>
-            <p class="text-sm font-semibold text-slate-800">
-                Need a Custom Route?
-            </p>
-
-            <p class="mt-1 text-sm leading-relaxed text-slate-600">
-                We accommodate hotel, duration, or pickup adjustments.
-                Please contact our team.
-            </p>
-        </div>
-    </section>
+        <x-ui.button
+            href="https://wa.me/{{ preg_replace('/\D/', '', config('services.whatsapp.number', '')) }}"
+            variant="outline"
+            size="sm"
+            class="mt-3 w-full border-slate-300 bg-white text-slate-900 hover:bg-slate-100"
+            target="_blank"
+            rel="noopener noreferrer"
+        >
+            Contact Our Team
+        </x-ui.button>
+    </x-ui.card>
 
 </aside>
