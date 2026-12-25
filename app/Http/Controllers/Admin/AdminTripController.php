@@ -136,6 +136,25 @@ class AdminTripController extends Controller
             ->reject(fn (VehicleUnit $unit) => isset($usageByUnit[$unit->id]))
             ->values();
 
+        // Satu daftar log: unit On Duty lebih dulu, lalu Standby (3 kolom x 5 baris per halaman).
+        $fleetLog = $this->paginateCollection(
+            $onDuty->map(fn (VehicleUnit $unit, int $i) => ['unit' => $unit, 'on_duty' => true, 'number' => $i + 1])->toBase()
+                ->concat($standby->map(fn (VehicleUnit $unit, int $i) => ['unit' => $unit, 'on_duty' => false, 'number' => $i + 1])),
+            15,
+            'log_page',
+            'log-armada'
+        );
+
+        // Daftar gabungan Sharing + Private Trip bulan ini, urut tanggal berangkat.
+        $scheduledTrips = $this->paginateCollection(
+            $monthTrips->map(fn (Trip $t) => ['kind' => 'sharing', 'date' => $t->departure_date, 'item' => $t])->toBase()
+                ->concat($monthPrivateBookings->map(fn (Booking $b) => ['kind' => 'private', 'date' => $b->private_departure_date, 'item' => $b]))
+                ->sortBy(fn (array $entry) => $entry['date']?->timestamp ?? 0),
+            7,
+            'trip_page',
+            'trip-terjadwal'
+        );
+
         return view('admin.trips.index', [
             'month' => $month,
             'prevMonth' => $month->subMonth()->format('Y-m'),
@@ -157,6 +176,8 @@ class AdminTripController extends Controller
             'onDuty' => $onDuty,
             'standby' => $standby,
             'usageByUnit' => $usageByUnit,
+            'fleetLog' => $fleetLog,
+            'scheduledTrips' => $scheduledTrips,
             'statusLabels' => Trip::STATUS_LABELS,
             'privateScheduleLabels' => Booking::PRIVATE_SCHEDULE_STATUS_LABELS,
         ]);

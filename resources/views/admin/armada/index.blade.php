@@ -193,11 +193,7 @@
             </table>
         </div>
 
-        @if ($vehicles->hasPages())
-            <div class="p-4 border-t border-slate-100">
-                {{ $vehicles->links() }}
-            </div>
-        @endif
+        @include('admin.partials.pagination', ['paginator' => $vehicles, 'label' => 'armada'])
     </div>
 
 </div>

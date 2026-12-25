@@ -77,7 +77,7 @@ class AdminVehicleUnitController extends Controller
             )
             ->orderBy('vehicle_id')
             ->orderBy('plate_number')
-            ->paginate(20)
+            ->paginate(10)
             ->withQueryString();
 
         $usageByUnit = $this->fleet->usageForUnits(

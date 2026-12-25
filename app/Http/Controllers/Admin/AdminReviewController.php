@@ -21,7 +21,8 @@ class AdminReviewController extends Controller
             ->when($status === 'approved', fn($q) => $q->where('is_approved', true)->where('is_hidden', false))
             ->when($status === 'pending', fn($q) => $q->where('is_approved', false))
             ->latest('id')
-            ->paginate(12);
+            ->paginate(10)
+            ->withQueryString();
 
         $totalReviews = Review::count();
         $approvedCount = Review::where('is_approved', true)->where('is_hidden', false)->count();

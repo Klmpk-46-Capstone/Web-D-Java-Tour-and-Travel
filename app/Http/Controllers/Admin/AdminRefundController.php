@@ -20,7 +20,8 @@ class AdminRefundController extends Controller
         $refunds = Refund::with(['booking.package', 'booking.trip', 'reviewer'])
             ->when($status, fn($q) => $q->where('status', $status))
             ->latest('id')
-            ->paginate(10);
+            ->paginate(10)
+            ->withQueryString();
 
         $pendingCount = Refund::where('status', 'pending')->count();
         $approvedCount = Refund::where('status', 'approved')->count();

@@ -66,7 +66,7 @@
         </form>
 
         <div class="text-xs font-semibold text-slate-500 shrink-0">
-            Total: <strong class="text-slate-900">{{ $schedules->count() }}</strong> Jadwal
+            Total: <strong class="text-slate-900">{{ $schedules->total() }}</strong> Jadwal
         </div>
     </div>
 
@@ -198,6 +198,8 @@
                     </tbody>
                 </table>
             </div>
+
+            @include('admin.partials.pagination', ['paginator' => $schedules, 'label' => 'jadwal'])
         @endif
     </div>
 </div>
