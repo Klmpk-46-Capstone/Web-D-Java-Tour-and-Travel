@@ -549,6 +549,11 @@ class AdminTripController extends Controller
 
         $booking->update($updatePayload);
 
+        if ($validated['private_schedule_status'] === Booking::PRIVATE_SCHEDULE_APPROVED) {
+            app(\App\Services\WhatsAppNotificationService::class)
+                ->sendPrivateScheduleApproved($booking->fresh());
+        }
+
         $statusMessage = $validated['private_schedule_status'] === Booking::PRIVATE_SCHEDULE_APPROVED
             ? "Jadwal Private Trip {$booking->booking_code} telah di-ACC ({$depDate->translatedFormat('d M Y')} - {$retDate->translatedFormat('d M Y')})."
             : "Jadwal Private Trip {$booking->booking_code} ditandai Belum ACC / Perlu Diskusi Jadwal. Pesanan tetap aktif untuk koordinasi dengan customer.";

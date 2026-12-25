@@ -7,13 +7,14 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
-Artisan::command('notifications:send-h1', function () {
+Artisan::command('notifications:send-h1', function (\App\Services\WhatsAppNotificationService $wa) {
     $tomorrow = \Carbon\Carbon::tomorrow()->toDateString();
 
-    $bookings = \App\Models\Booking::with(['trip.package', 'trip.vehicleUnit', 'vehicle', 'vehicleUnit', 'user'])
+    $bookings = \App\Models\Booking::with(['trip.package', 'trip.vehicleUnit', 'package', 'vehicle', 'vehicleUnit', 'user'])
         ->where(function ($q) use ($tomorrow) {
-            $q->whereHas('trip', fn($t) => $t->whereDate('departure_date', $tomorrow))
-              ->orWhereDate('rental_date', $tomorrow);
+            $q->whereHas('trip', fn ($t) => $t->whereDate('departure_date', $tomorrow))
+                ->orWhereDate('private_departure_date', $tomorrow)
+                ->orWhereDate('rental_date', $tomorrow);
         })
         ->whereIn('booking_status', ['confirmed', 'completed'])
         ->whereIn('payment_status', ['partial', 'paid'])
@@ -30,10 +31,13 @@ Artisan::command('notifications:send-h1', function () {
 
     $tableData = [];
     foreach ($bookings as $b) {
-        $title = $b->trip?->package?->name ?? $b->vehicle?->name ?? 'Trip';
+        $title = $b->trip?->package?->name ?? $b->package?->name ?? $b->vehicle?->name ?? $b->selected_armada ?? 'Trip';
         $plate = $b->revealed_plate ?? 'Belum ditentukan';
         $phone = $b->customer_phone ?? ($b->user?->whatsapp ?? '-');
-        $waStatus = ($b->user?->whatsapp_notifications_enabled) ? 'WA Aktif' : 'WA Nonaktif';
+        $sent = $wa->sendDepartureReminderH1($b);
+        $waStatus = ($b->user?->whatsapp_notifications_enabled)
+            ? ($sent ? 'Terkirim WA' : 'WA Aktif (Log)')
+            : 'WA Nonaktif';
 
         $tableData[] = [
             $b->booking_code,

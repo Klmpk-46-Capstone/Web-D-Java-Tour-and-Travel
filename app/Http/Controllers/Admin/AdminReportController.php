@@ -19,6 +19,9 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AdminReportController extends Controller
 {
+    /** Status transaksi yang dihitung sebagai pembayaran masuk/berhasil. */
+    private const PAID_STATUSES = ['success', 'paid', 'settled', 'settlement', 'completed', 'capture'];
+
     public function index(Request $request): View
     {
         $search = trim((string) $request->query('q', ''));
@@ -55,7 +58,11 @@ class AdminReportController extends Controller
         }
 
         // Filter: Status
-        if ($status !== '' && $status !== 'all') {
+        if ($status === 'success') {
+            $query->whereIn('status', self::PAID_STATUSES);
+        } elseif ($status === 'refunded') {
+            $query->whereIn('status', ['refunded', 'expired', 'failed', 'cancelled', 'canceled']);
+        } elseif ($status !== '' && $status !== 'all') {
             $query->where('status', $status);
         }
 
@@ -96,20 +103,21 @@ class AdminReportController extends Controller
             ]);
         }
 
-        // Data transaksi untuk tabel dengan paginasi
+        // Data transaksi untuk cetak PDF (seluruh entri sesuai filter) & tabel berpaginasi
+        $printTransactions = (clone $query)->get();
         $transactions = $query->paginate(10)->withQueryString();
 
-        // 1. Metric: Omzet Bulan Ini (Semua transaksi berstatus success)
-        $totalRevenue = (int) Transaction::where('status', 'success')->sum('amount');
+        // 1. Metric: Omzet Bulan Ini (Semua transaksi berhasil/terbayar)
+        $totalRevenue = (int) Transaction::whereIn('status', self::PAID_STATUSES)->sum('amount');
 
         // 2. Metric: Total DP Diterima
-        $totalDp = (int) Transaction::where('status', 'success')
+        $totalDp = (int) Transaction::whereIn('status', self::PAID_STATUSES)
             ->where(function ($q) {
                 $q->where('payment_stage', 'dp')
                     ->orWhere('payment_method', 'like', '%DP%');
             })
             ->sum('amount');
-        $dpCount = Transaction::where('status', 'success')
+        $dpCount = Transaction::whereIn('status', self::PAID_STATUSES)
             ->where(function ($q) {
                 $q->where('payment_stage', 'dp')
                     ->orWhere('payment_method', 'like', '%DP%');
@@ -124,12 +132,16 @@ class AdminReportController extends Controller
         $refundCount = Refund::where('status', 'approved')->count();
 
         // Ringkasan Arus Kas Masuk: Komposisi Paket vs Rental Armada
-        $tourRevenue = (int) Transaction::where('status', 'success')
+        $tourRevenue = (int) Transaction::whereIn('status', self::PAID_STATUSES)
             ->whereHas('booking', fn ($q) => $q->whereNotNull('package_id'))
             ->sum('amount');
 
-        $rentalRevenue = (int) Transaction::where('status', 'success')
-            ->whereHas('booking', fn ($q) => $q->whereNotNull('vehicle_id')->orWhereNotNull('selected_armada'))
+        $rentalRevenue = (int) Transaction::whereIn('status', self::PAID_STATUSES)
+            ->whereHas('booking', fn ($q) => $q->whereNull('package_id')->where(function ($sq) {
+                $sq->whereNotNull('vehicle_id')
+                    ->orWhereNotNull('selected_armada')
+                    ->orWhereNotNull('rental_date');
+            }))
             ->sum('amount');
 
         $calcTotal = $tourRevenue + $rentalRevenue;
@@ -152,6 +164,7 @@ class AdminReportController extends Controller
 
         return view('admin.reports.index', compact(
             'transactions',
+            'printTransactions',
             'search',
             'status',
             'service',
@@ -213,7 +226,7 @@ class AdminReportController extends Controller
         $nowFormatted = Carbon::now()->format('d M Y, H:i') . ' WIB';
         session(['last_reconciled_at' => $nowFormatted]);
 
-        $success = Transaction::where('status', 'success');
+        $success = Transaction::whereIn('status', self::PAID_STATUSES);
         $count = (clone $success)->count();
         $sum = number_format((int) (clone $success)->sum('amount'), 0, ',', '.');
         $pending = Transaction::where('status', 'pending')->count();
@@ -233,7 +246,7 @@ class AdminReportController extends Controller
             'Lainnya' => ['QRIS, Kartu & Channel Lain', 'bg-teal-700', 'ETC'],
         ];
 
-        $rows = Transaction::where('status', 'success')->get(['amount', 'payment_method', 'payment_channel', 'paid_at']);
+        $rows = Transaction::whereIn('status', self::PAID_STATUSES)->get(['amount', 'payment_method', 'payment_channel', 'paid_at']);
 
         return collect($groups)->map(function (array $meta, string $key) use ($rows) {
             $matched = $rows->filter(function (Transaction $t) use ($key) {
@@ -277,7 +290,11 @@ class AdminReportController extends Controller
         }
 
         $status = $request->query('status');
-        if ($status && $status !== 'all') {
+        if ($status === 'success') {
+            $query->whereIn('status', self::PAID_STATUSES);
+        } elseif ($status === 'refunded') {
+            $query->whereIn('status', ['refunded', 'expired', 'failed', 'cancelled', 'canceled']);
+        } elseif ($status && $status !== 'all') {
             $query->where('status', $status);
         }
 
@@ -305,7 +322,9 @@ class AdminReportController extends Controller
         $transactions = $query->get();
 
         $rows = $transactions->map(fn (Transaction $t, int $i) => $this->exportRow($t, $i + 1))->all();
-        $success = (int) $transactions->where('status', 'success')->sum('amount');
+        $success = (int) $transactions
+            ->filter(fn (Transaction $t) => in_array(strtolower((string) $t->status), self::PAID_STATUSES, true))
+            ->sum('amount');
 
         return TableExport::download(
             $format,
@@ -412,7 +431,7 @@ class AdminReportController extends Controller
         $now = Carbon::now();
         $view = $request->query('view') === 'mingguan' ? 'mingguan' : 'bulanan';
 
-        $success = Transaction::with(['booking.package', 'booking.vehicle'])->where('status', 'success')->get()
+        $success = Transaction::with(['booking.package', 'booking.vehicle'])->whereIn('status', self::PAID_STATUSES)->get()
             ->each(fn (Transaction $t) => $t->setAttribute('effective_at', $t->paid_at ?? $t->created_at));
         $refunds = Refund::with('booking.package')->where('status', 'approved')->get()
             ->each(fn (Refund $r) => $r->setAttribute('effective_at', $r->reviewed_at ?? $r->created_at));

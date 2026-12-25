@@ -454,6 +454,10 @@ class ProfileController extends Controller
             'whatsapp_notifications_enabled' => $enabled,
         ])->save();
 
+        if ($enabled) {
+            app(\App\Services\WhatsAppNotificationService::class)->sendPreferenceEnabled($user);
+        }
+
         return redirect()
             ->to(localized_route('profile.index') . '?tab=notifications')
             ->with(
