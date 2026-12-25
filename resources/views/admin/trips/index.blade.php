@@ -161,7 +161,7 @@
     </div>
 
     {{-- KALENDER + DETAIL --}}
-    <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-stretch">
 
         {{-- KALENDER --}}
         <section class="xl:col-span-7 min-w-0 rounded-2xl border border-slate-200/90 bg-white p-3.5 sm:p-5 shadow-2xs" aria-label="Kalender jadwal trip">
@@ -275,28 +275,15 @@
         </section>
 
         {{-- PANEL DETAIL --}}
-        @php
-            $unifiedList = $monthTrips->map(fn ($t) => [
-                'kind' => 'sharing',
-                'date' => $t->departure_date,
-                'item' => $t,
-            ])->concat(
-                $monthPrivateBookings->map(fn ($pb) => [
-                    'kind' => 'private',
-                    'date' => $pb->private_departure_date,
-                    'item' => $pb,
-                ])
-            )->sortBy(fn ($entry) => $entry['date']?->timestamp ?? 0)->values();
-        @endphp
-        <section class="xl:col-span-5 rounded-2xl border border-slate-200/90 bg-white shadow-2xs" aria-label="Daftar trip terjadwal">
+        <section id="trip-terjadwal" style="scroll-margin-top: 5rem" class="flex flex-col xl:col-span-5 rounded-2xl border border-slate-200/90 bg-white shadow-2xs" aria-label="Daftar trip terjadwal">
             <div class="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
                 <div>
-                    <h2 class="text-sm font-extrabold text-slate-900">Trip Terjadwal ({{ $unifiedList->count() }})</h2>
+                    <h2 class="text-sm font-extrabold text-slate-900">Trip Terjadwal ({{ $scheduledTrips->total() }})</h2>
                     <p class="text-[11px] text-slate-400">Klik trip untuk membuka halaman detailnya.</p>
                 </div>
             </div>
-            <div class="p-3 sm:p-4 space-y-2 max-h-[640px] overflow-y-auto">
-                @forelse ($unifiedList as $entry)
+            <div class="flex-1 p-3 sm:p-4 space-y-2">
+                @forelse ($scheduledTrips as $entry)
                     @if ($entry['kind'] === 'sharing')
                         @php
                             $t = $entry['item'];
@@ -360,11 +347,13 @@
                     </div>
                 @endforelse
             </div>
+            @include('admin.partials.pagination', ['paginator' => $scheduledTrips, 'label' => 'trip'])
         </section>
     </div>
 
     {{-- LOG ARMADA --}}
-    <section class="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs" aria-label="Log armada aktif">
+    <section id="log-armada" style="scroll-margin-top: 5rem" class="rounded-2xl border border-slate-200/90 bg-white shadow-2xs" aria-label="Log armada aktif">
+        <div class="p-5">
         <div class="flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-3">
                 <span class="grid h-10 w-10 place-items-center rounded-xl bg-teal-50 text-teal-700">
@@ -382,38 +371,42 @@
         </div>
 
         <div class="mt-4 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
-            @foreach ($onDuty as $i => $unit)
-                @php
-                    $usage = $usageByUnit[$unit->id] ?? null;
-                    $usageLabel = $usage instanceof \App\Models\Trip
-                        ? ($usage->package?->name ?? $usage->batch_name)
-                        : ($usage instanceof \App\Models\Booking
-                            ? 'Booking ' . $usage->booking_code
-                            : 'Sedang bertugas');
-                @endphp
-                <div class="flex items-center gap-3 rounded-xl border border-slate-100 bg-slate-50/60 p-3">
-                    <span class="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-white text-xs font-black text-slate-700 ring-1 ring-slate-200">{{ str_pad($i + 1, 2, '0', STR_PAD_LEFT) }}</span>
-                    <div class="min-w-0 flex-1">
-                        <p class="truncate text-xs font-extrabold text-slate-900">{{ $unit->plate_number }} <span class="font-semibold text-slate-500">· {{ $unit->vehicle?->name }}</span></p>
-                        <p class="truncate text-[11px] text-slate-400">{{ $usageLabel }}</p>
+            @foreach ($fleetLog as $entry)
+                @php $unit = $entry['unit']; @endphp
+                @if ($entry['on_duty'])
+                    @php
+                        $usage = $usageByUnit[$unit->id] ?? null;
+                        $usageLabel = $usage instanceof \App\Models\Trip
+                            ? ($usage->package?->name ?? $usage->batch_name)
+                            : ($usage instanceof \App\Models\Booking
+                                ? 'Booking ' . $usage->booking_code
+                                : 'Sedang bertugas');
+                    @endphp
+                    <div class="flex items-center gap-3 rounded-xl border border-slate-100 bg-slate-50/60 p-3">
+                        <span class="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-white text-xs font-black text-slate-700 ring-1 ring-slate-200">{{ str_pad($entry['number'], 2, '0', STR_PAD_LEFT) }}</span>
+                        <div class="min-w-0 flex-1">
+                            <p class="truncate text-xs font-extrabold text-slate-900">{{ $unit->plate_number }} <span class="font-semibold text-slate-500">· {{ $unit->vehicle?->name }}</span></p>
+                            <p class="truncate text-[11px] text-slate-400">{{ $usageLabel }}</p>
+                        </div>
+                        <span class="rounded-full bg-teal-100 px-2 py-0.5 text-[9px] font-extrabold text-teal-800">On Duty</span>
                     </div>
-                    <span class="rounded-full bg-teal-100 px-2 py-0.5 text-[9px] font-extrabold text-teal-800">On Duty</span>
-                </div>
-            @endforeach
-            @foreach ($standby as $unit)
-                <div class="flex items-center gap-3 rounded-xl border border-slate-100 bg-white p-3">
-                    <span class="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-slate-50 text-xs font-black text-slate-400 ring-1 ring-slate-200">R{{ $loop->iteration }}</span>
-                    <div class="min-w-0 flex-1">
-                        <p class="truncate text-xs font-extrabold text-slate-900">{{ $unit->plate_number }} <span class="font-semibold text-slate-500">· {{ $unit->vehicle?->name }}</span></p>
-                        <p class="truncate text-[11px] text-slate-400">{{ $unit->vehicle?->seats ?? '-' }} kursi · siap ditugaskan</p>
+                @else
+                    <div class="flex items-center gap-3 rounded-xl border border-slate-100 bg-white p-3">
+                        <span class="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-slate-50 text-xs font-black text-slate-400 ring-1 ring-slate-200">R{{ $entry['number'] }}</span>
+                        <div class="min-w-0 flex-1">
+                            <p class="truncate text-xs font-extrabold text-slate-900">{{ $unit->plate_number }} <span class="font-semibold text-slate-500">· {{ $unit->vehicle?->name }}</span></p>
+                            <p class="truncate text-[11px] text-slate-400">{{ $unit->vehicle?->seats ?? '-' }} kursi · siap ditugaskan</p>
+                        </div>
+                        <span class="rounded-full bg-sky-100 px-2 py-0.5 text-[9px] font-extrabold text-sky-800">Standby</span>
                     </div>
-                    <span class="rounded-full bg-sky-100 px-2 py-0.5 text-[9px] font-extrabold text-sky-800">Standby</span>
-                </div>
+                @endif
             @endforeach
-            @if ($onDuty->isEmpty() && $standby->isEmpty())
+            @if ($fleetLog->isEmpty())
                 <div class="col-span-full rounded-xl border border-dashed border-slate-300 p-6 text-center text-xs text-slate-400">Belum ada data armada aktif.</div>
             @endif
         </div>
+        </div>
+        @include('admin.partials.pagination', ['paginator' => $fleetLog, 'label' => 'unit armada'])
     </section>
 </div>
 

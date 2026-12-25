@@ -45,7 +45,7 @@ class AdminCustomerController extends Controller
                   });
         }
 
-        $customers = $query->latest('id')->paginate(15)->withQueryString();
+        $customers = $query->latest('id')->paginate(10)->withQueryString();
 
         // Metrik statistik pelanggan
         $baseQuery = User::where('role', 'customer');

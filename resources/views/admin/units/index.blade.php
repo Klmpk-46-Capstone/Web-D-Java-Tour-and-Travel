@@ -224,11 +224,7 @@
             </table>
         </div>
 
-        @if ($units->hasPages())
-            <div class="border-t border-slate-100 px-4 py-3">
-                {{ $units->links() }}
-            </div>
-        @endif
+        @include('admin.partials.pagination', ['paginator' => $units, 'label' => 'unit'])
     </div>
 </div>
 @endsection

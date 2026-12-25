@@ -147,11 +147,7 @@
             </table>
         </div>
 
-        @if ($refunds->hasPages())
-            <div class="p-4 border-t border-slate-100">
-                {{ $refunds->links() }}
-            </div>
-        @endif
+        @include('admin.partials.pagination', ['paginator' => $refunds, 'label' => 'pengajuan refund'])
     </div>
 
 </div>

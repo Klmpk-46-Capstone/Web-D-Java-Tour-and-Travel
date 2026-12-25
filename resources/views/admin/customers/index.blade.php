@@ -253,11 +253,7 @@
             </table>
         </div>
 
-        @if ($customers->hasPages())
-            <div class="p-4 border-t border-slate-100">
-                {{ $customers->links() }}
-            </div>
-        @endif
+        @include('admin.partials.pagination', ['paginator' => $customers, 'label' => 'akun customer'])
     </div>
 
 </div>

@@ -134,11 +134,7 @@
             </table>
         </div>
 
-        @if ($reviews->hasPages())
-            <div class="p-4 border-t border-slate-100">
-                {{ $reviews->links() }}
-            </div>
-        @endif
+        @include('admin.partials.pagination', ['paginator' => $reviews, 'label' => 'ulasan'])
     </div>
 
 </div>

@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
+
 abstract class Controller
 {
     /**
@@ -14,6 +17,22 @@ abstract class Controller
             : 'pages.dashboard';
 
         return $folder . '.' . ltrim($view, '.');
+    }
+
+    /**
+     * Membagi koleksi yang sudah dimuat (gabungan beberapa sumber data) menjadi halaman-halaman.
+     * Filter di URL tetap terbawa; nomor halaman yang terlalu besar diarahkan ke halaman terakhir.
+     */
+    protected function paginateCollection(Collection $items, int $perPage, string $pageName = 'page', ?string $fragment = null): LengthAwarePaginator
+    {
+        $lastPage = max(1, (int) ceil($items->count() / $perPage));
+        $page = min(LengthAwarePaginator::resolveCurrentPage($pageName), $lastPage);
+
+        return (new LengthAwarePaginator($items->forPage($page, $perPage)->values(), $items->count(), $perPage, $page, [
+            'path' => LengthAwarePaginator::resolveCurrentPath(),
+            'pageName' => $pageName,
+            'fragment' => $fragment,
+        ]))->withQueryString();
     }
 
     /**

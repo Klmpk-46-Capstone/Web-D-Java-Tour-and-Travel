@@ -168,9 +168,16 @@ class AdminFleetScheduleController extends Controller
             }
         }
 
+        // Urutan: Berlangsung, lalu Terjadwal (terdekat dulu), lalu Selesai (terbaru dulu).
+        $statusOrder = ['Berlangsung' => 0, 'Terjadwal' => 1, 'Selesai' => 2];
         $schedules = $schedules
-            ->sortBy(fn ($item) => $item['start_date']->timestamp)
+            ->sortBy(fn ($item) => [
+                $statusOrder[$item['status_label']],
+                $item['status_label'] === 'Selesai' ? -$item['end_date']->timestamp : $item['start_date']->timestamp,
+            ])
             ->values();
+
+        $schedules = $this->paginateCollection($schedules, 10);
 
         return view('admin.jadwal_armada.index', compact(
             'schedules',
