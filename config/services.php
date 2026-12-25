@@ -18,7 +18,7 @@ return [
         'client_secret' => env('GOOGLE_CLIENT_SECRET'),
         'redirect' => env('GOOGLE_REDIRECT_URI'),
     ],
-    
+
     'xendit' => [
         'secret_key' => env('XENDIT_SECRET_KEY'),
         'callback_token' => env('XENDIT_CALLBACK_TOKEN'),
@@ -50,6 +50,14 @@ return [
 
     'djava' => [
         'whatsapp' => env('DJAVA_WHATSAPP') ?: '6285285985376',
+    ],
+
+    'whatsapp' => [
+        'enabled' => filter_var(env('WHATSAPP_NOTIFICATIONS_ENABLED', false), FILTER_VALIDATE_BOOLEAN),
+        'provider' => env('WHATSAPP_PROVIDER', 'fonnte'),
+        'api_url' => env('WHATSAPP_API_URL', 'https://api.fonnte.com/send'),
+        'token' => env('WHATSAPP_API_TOKEN'),
+        'timeout' => (int) env('WHATSAPP_TIMEOUT', 10),
     ],
 
 ];

@@ -81,6 +81,11 @@ class AdminRefundController extends Controller
             }
         });
 
+        if ($refund->booking) {
+            app(\App\Services\WhatsAppNotificationService::class)
+                ->sendRefundReviewed($refund->booking, $refund->fresh());
+        }
+
         if ($request->expectsJson() || $request->ajax()) {
             return response()->json([
                 'success' => true,
@@ -110,6 +115,11 @@ class AdminRefundController extends Controller
                 ]);
             }
         });
+
+        if ($refund->booking) {
+            app(\App\Services\WhatsAppNotificationService::class)
+                ->sendRefundReviewed($refund->booking, $refund->fresh());
+        }
 
         if ($request->expectsJson() || $request->ajax()) {
             return response()->json([

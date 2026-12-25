@@ -27,7 +27,9 @@ class PaymentStatusSynchronizer
         $isPaid = in_array($normalized, ['SUCCEEDED', 'PAID', 'SETTLED'], true);
         $isClosed = in_array($normalized, ['FAILED', 'EXPIRED', 'CANCELED', 'CANCELLED'], true);
 
-        DB::transaction(function () use ($booking, $transaction, $normalized, $isPaid, $isClosed) {
+        $paidStageForNotif = null;
+
+        DB::transaction(function () use ($booking, $transaction, $normalized, $isPaid, $isClosed, &$paidStageForNotif) {
             $lockedTransaction = Transaction::whereKey($transaction->id)
                 ->lockForUpdate()
                 ->firstOrFail();
@@ -77,6 +79,7 @@ class PaymentStatusSynchronizer
                 }
 
                 $lockedBooking->save();
+                $paidStageForNotif = (string) ($lockedTransaction->payment_stage ?: 'dp');
 
                 return;
             }
@@ -87,5 +90,13 @@ class PaymentStatusSynchronizer
                 ])->save();
             }
         });
+
+        if ($paidStageForNotif !== null) {
+            app(WhatsAppNotificationService::class)->sendPaymentConfirmed(
+                $booking->fresh() ?? $booking,
+                $paidStageForNotif,
+                (int) $transaction->amount
+            );
+        }
     }
 }

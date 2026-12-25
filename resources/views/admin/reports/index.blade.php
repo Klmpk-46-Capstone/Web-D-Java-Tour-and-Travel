@@ -28,12 +28,6 @@
     {{-- PAGE HEADER & ACTION BUTTONS --}}
     <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div>
-            <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-teal-50 text-teal-800 border border-teal-200/70 mb-2">
-                <span class="w-1.5 h-1.5 rounded-full bg-teal-600"></span>
-                <span>LEDGER KEUANGAN B2B</span>
-                <span class="text-teal-400">•</span>
-                <span class="text-teal-700">Periode Fiskal Q{{ now('Asia/Jakarta')->quarter }} - {{ now('Asia/Jakarta')->year }}</span>
-            </div>
             <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
                 Riwayat Transaksi &amp; Laporan Keuangan
             </h1>
@@ -298,6 +292,11 @@
                             </td>
 
                             {{-- Col 5: Rincian DP / Sisa --}}
+                            @php
+                                $stage = strtolower((string) ($tx->payment_stage ?? ''));
+                                $isDpStage = $stage === 'dp' || ($stage === '' && stripos((string) $tx->payment_method, 'DP') !== false);
+                                $isPelunasanStage = in_array($stage, ['pelunasan', 'final', 'settlement'], true);
+                            @endphp
                             <td class="py-4 px-4">
                                 @if($tx->status === 'refunded')
                                     <div class="text-rose-600 font-bold">
@@ -316,7 +315,7 @@
                                     </div>
                                 @elseif($tx->status === 'pending')
                                     <div class="text-amber-700 font-bold">
-                                        DP Ditagihkan: Rp {{ number_format($tx->amount, 0, ',', '.') }}
+                                        {{ $isPelunasanStage ? 'Pelunasan Ditagihkan' : ($isDpStage ? 'DP Ditagihkan' : 'Tagihan') }}: Rp {{ number_format($tx->amount, 0, ',', '.') }}
                                     </div>
                                     @php
                                         $expiresAt = $tx->created_at?->copy()->addSeconds((int) config('services.xendit.invoice_duration', 86400));
@@ -327,19 +326,36 @@
                                         @elseif ($expiresAt->isPast())
                                             Kedaluwarsa {{ $expiresAt->diffForHumans() }}
                                         @else
-                                            Kedaluwarsa dlm: {{ $expiresAt->diffInHours(now()) }}j {{ $expiresAt->diffInMinutes(now()) % 60 }}m
+                                            @php
+                                                $remainingMinutes = max(0, (int) floor(now()->diffInMinutes($expiresAt, false)));
+                                                $remainingHours = intdiv($remainingMinutes, 60);
+                                                $remainingMins = $remainingMinutes % 60;
+                                            @endphp
+                                            Kedaluwarsa dlm: {{ $remainingHours }}j {{ $remainingMins }}m
                                         @endif
                                     </div>
                                 @else
                                     <div class="text-slate-700">
-                                        <span class="font-bold">DP: Rp {{ number_format($tx->amount, 0, ',', '.') }}</span>
+                                        @if ($isPelunasanStage)
+                                            <span class="font-bold">Pelunasan: Rp {{ number_format($tx->amount, 0, ',', '.') }}</span>
+                                        @elseif ($isDpStage)
+                                            <span class="font-bold">DP: Rp {{ number_format($tx->amount, 0, ',', '.') }}</span>
+                                        @else
+                                            <span class="font-bold">Dibayar: Rp {{ number_format($tx->amount, 0, ',', '.') }}</span>
+                                        @endif
                                         <span class="text-[10px] font-extrabold text-teal-800 bg-teal-50 px-1.5 py-0.2 rounded ml-1">
                                             Lunas
                                         </span>
                                     </div>
                                     <div class="text-[11px] text-slate-400 mt-0.5">
-                                        @if($remainingVal > 0)
-                                            Pelunasan: Rp {{ number_format($remainingVal, 0, ',', '.') }}
+                                        @if ($isPelunasanStage)
+                                            @if ($dpVal > 0)
+                                                DP tercatat: Rp {{ number_format($dpVal, 0, ',', '.') }}
+                                            @else
+                                                Lunas Penuh (100%)
+                                            @endif
+                                        @elseif ($isDpStage && $remainingVal > 0)
+                                            Sisa Pelunasan: Rp {{ number_format($remainingVal, 0, ',', '.') }}
                                         @else
                                             Lunas Penuh (100%)
                                         @endif
@@ -641,7 +657,7 @@
 @media print {
     @page {
         size: A4 portrait;
-        margin: 14mm 15mm;
+        margin: 0;
     }
 
     * {
@@ -660,203 +676,197 @@
         width: 100% !important;
         overflow: visible !important;
     }
+
+    #print-report {
+        display: block !important;
+        padding: 12mm 14mm !important;
+        font-family: Arial, Helvetica, sans-serif !important;
+        color: #000000 !important;
+        background: #ffffff !important;
+    }
+
+    .report-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 9.5px;
+    }
+
+    .report-table th,
+    .report-table td {
+        border: 1px solid #000000;
+        padding: 4px 6px;
+        vertical-align: middle;
+        color: #000000;
+    }
+
+    .report-table th {
+        background-color: #f3f4f6 !important;
+        font-weight: 700;
+        text-transform: uppercase;
+    }
+
+    .report-table tr {
+        page-break-inside: avoid;
+    }
 }
 </style>
 
 {{-- TEMPLATE KHUSUS CETAK PDF --}}
-<section id="print-report" class="hidden print:block bg-white text-slate-900 text-xs leading-relaxed">
-    {{-- KOP LAPORAN ASIMETRIS --}}
-    <div class="flex items-start justify-between gap-6 border-b-2 border-slate-900 pb-4 mb-5">
-        <div class="flex items-center gap-3.5 border-l-4 border-teal-700 pl-3.5">
-            <img
-                src="{{ asset('images/logo.png') }}"
-                alt="Logo D'Java Tour &amp; Travel"
-                class="h-11 w-11 rounded-xl object-cover border border-slate-200"
-            >
-            <div>
-                <p class="m-0 text-[10px] font-extrabold uppercase tracking-widest text-teal-700">
-                    D'Java Tour &amp; Travel
-                </p>
-                <h1 class="m-0 text-xl font-extrabold tracking-tight text-slate-900">
-                    Laporan Transaksi &amp; Keuangan
-                </h1>
-                <p class="m-0 mt-0.5 text-[11px] text-slate-500">
-                    Rekapitulasi transaksi masuk, uang muka (DP), pelunasan, dan status pembayaran.
-                </p>
-            </div>
-        </div>
-
-        <div class="text-right text-[11px] shrink-0 space-y-0.5">
-            <p class="m-0 text-slate-500">
-                Tanggal Cetak: <strong class="text-slate-900">{{ now()->translatedFormat('d F Y, H:i') }} WIB</strong>
-            </p>
-            <p class="m-0 text-slate-500">
-                Periode Laporan: <strong class="text-slate-900">{{ now()->translatedFormat('F Y') }}</strong>
-            </p>
-            <p class="m-0 text-slate-500">
-                Dicetak Oleh: <strong class="text-slate-900">{{ auth()->user()?->name ?? 'Admin' }}</strong>
-            </p>
+<section id="print-report" class="hidden print:block bg-white text-black">
+    {{-- KOP LAPORAN --}}
+    <div style="border-bottom: 1.5px solid #9ca3af; padding-bottom: 8px; margin-bottom: 12px;">
+        <p style="margin: 0; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px;">
+            D&rsquo;JAVA TOUR &amp; TRAVEL
+        </p>
+        <h1 style="margin: 2px 0 0 0; font-size: 20px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.2px; line-height: 1.15;">
+            LAPORAN TRANSAKSI &amp; KEUANGAN
+        </h1>
+        <p style="margin: 3px 0 0 0; font-size: 10px; color: #1f2937;">
+            Rekapitulasi transaksi masuk, uang muka (DP), pelunasan, dan status pembayaran.
+        </p>
+        <div style="margin-top: 6px; text-align: right; font-size: 9.5px; line-height: 1.45; color: #111827;">
+            <div>Tanggal Cetak: {{ now()->translatedFormat('d F Y, H:i') }} WIB</div>
+            <div>Periode Laporan: {{ now()->translatedFormat('F Y') }}</div>
+            <div>Dicetak Oleh: {{ auth()->user()?->name ?? 'Admin' }}</div>
         </div>
     </div>
 
-    {{-- RINGKASAN EKSEKUTIF ASIMETRIS --}}
-    <div class="grid grid-cols-12 gap-4 mb-6">
-        <div class="col-span-5 rounded-xl border border-slate-200 border-l-4 border-l-teal-700 bg-slate-50 p-4">
-            <p class="m-0 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
-                Omzet Bulan Ini
-            </p>
-            <p class="mt-1 mb-0 text-2xl font-black tracking-tight text-slate-900 tabular-nums">
-                Rp {{ number_format($totalRevenue, 0, ',', '.') }}
-            </p>
-            <div class="mt-3 pt-2.5 border-t border-slate-200 space-y-1 text-[11px]">
-                <div class="flex items-center justify-between">
-                    <span class="text-slate-600">Paket Wisata ({{ $tourPercent }}%)</span>
-                    <span class="font-bold text-slate-900 tabular-nums">Rp {{ number_format($tourRevenue, 0, ',', '.') }}</span>
-                </div>
-                <div class="flex items-center justify-between">
-                    <span class="text-slate-600">Sewa Armada ({{ $rentalPercent }}%)</span>
-                    <span class="font-bold text-slate-900 tabular-nums">Rp {{ number_format($rentalRevenue, 0, ',', '.') }}</span>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-span-7 rounded-xl border border-slate-200 bg-white overflow-hidden">
-            <table class="w-full border-collapse text-[11px]">
-                <thead>
-                    <tr class="bg-slate-100 border-b border-slate-200 text-[10px] font-extrabold uppercase tracking-wider text-slate-600">
-                        <th class="py-2 px-3.5 text-left">Ringkasan Arus Transaksi</th>
-                        <th class="py-2 px-3.5 text-center">Jumlah</th>
-                        <th class="py-2 px-3.5 text-right">Nominal</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-200">
-                    <tr>
-                        <td class="py-2.5 px-3.5 font-semibold text-slate-800">Total DP Diterima</td>
-                        <td class="py-2.5 px-3.5 text-center text-slate-600 tabular-nums">{{ $dpCount }} transaksi</td>
-                        <td class="py-2.5 px-3.5 text-right font-bold text-slate-900 tabular-nums">Rp {{ number_format($totalDp, 0, ',', '.') }}</td>
-                    </tr>
-                    <tr>
-                        <td class="py-2.5 px-3.5 font-semibold text-slate-800">Pelunasan Gateway</td>
-                        <td class="py-2.5 px-3.5 text-center text-slate-600">Terverifikasi</td>
-                        <td class="py-2.5 px-3.5 text-right font-bold text-teal-800 tabular-nums">Rp {{ number_format($totalPelunasan, 0, ',', '.') }}</td>
-                    </tr>
-                    <tr>
-                        <td class="py-2.5 px-3.5 font-semibold text-slate-800">Refund / Pembatalan</td>
-                        <td class="py-2.5 px-3.5 text-center text-rose-700 tabular-nums">{{ $refundCount }} transaksi</td>
-                        <td class="py-2.5 px-3.5 text-right font-bold text-rose-700 tabular-nums">Rp {{ number_format($refundAmount, 0, ',', '.') }}</td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-    </div>
-
-    {{-- TABEL JURNAL TRANSAKSI --}}
-    <div class="mb-2 flex items-center justify-between">
-        <h2 class="m-0 text-xs font-extrabold uppercase tracking-wider text-slate-800">
-            Rincian Jurnal Transaksi
+    {{-- RINGKASAN TRANSAKSI --}}
+    <div style="margin-bottom: 14px;">
+        <h2 style="margin: 0 0 6px 0; font-size: 11px; font-weight: 800; text-transform: uppercase;">
+            RINGKASAN TRANSAKSI
         </h2>
-        <span class="text-[11px] text-slate-500">
-            Menampilkan {{ $transactions->count() }} dari {{ $transactions->total() }} transaksi
-        </span>
-    </div>
-
-    <div class="rounded-xl border border-slate-300 overflow-hidden">
-        <table class="w-full table-fixed border-collapse text-[10.5px]">
+        <table class="report-table">
             <thead>
-                <tr class="bg-slate-900 text-white text-[9.5px] font-bold uppercase tracking-wider">
-                    <th class="py-2.5 px-2.5 w-8 text-center">No</th>
-                    <th class="py-2.5 px-2.5 w-36 text-left">Kode &amp; Tanggal</th>
-                    <th class="py-2.5 px-2.5 w-28 text-left">Pemesan</th>
-                    <th class="py-2.5 px-2.5 text-left">Layanan / Armada</th>
-                    <th class="py-2.5 px-2.5 w-24 text-left">Metode</th>
-                    <th class="py-2.5 px-2.5 w-28 text-right">Nominal</th>
-                    <th class="py-2.5 px-2.5 w-20 text-center">Status</th>
+                <tr>
+                    <th style="text-align: left; width: 24%;">OMZET BULAN INI</th>
+                    <th style="text-align: left; width: 34%;">RINGKASAN ARUS TRANSAKSI</th>
+                    <th style="text-align: left; width: 22%;">JUMLAH / NOMINAL</th>
+                    <th style="text-align: left; width: 20%;">TOTAL OMZET</th>
                 </tr>
             </thead>
-            <tbody class="divide-y divide-slate-200">
-                @forelse ($transactions as $idx => $tx)
-                    @php
-                        $booking = $tx->booking;
-                        $statusRaw = strtolower((string) $tx->status);
-                        $statusLabel = match ($statusRaw) {
-                            'success', 'paid', 'settled', 'settlement', 'completed' => 'Lunas',
-                            'refunded' => 'Refund',
-                            'expired', 'failed', 'cancelled' => 'Batal',
-                            default => 'Pending',
-                        };
-                        $statusClass = match ($statusRaw) {
-                            'success', 'paid', 'settled', 'settlement', 'completed' => 'text-emerald-800 bg-emerald-50 border-emerald-200',
-                            'refunded', 'expired', 'failed', 'cancelled' => 'text-rose-800 bg-rose-50 border-rose-200',
-                            default => 'text-amber-800 bg-amber-50 border-amber-200',
-                        };
-                    @endphp
-                    <tr class="break-inside-avoid {{ $idx % 2 === 1 ? 'bg-slate-50/70' : 'bg-white' }}">
-                        <td class="py-2 px-2.5 text-center font-bold text-slate-500 tabular-nums">
-                            {{ ($transactions->firstItem() ?? 1) + $idx }}
-                        </td>
-                        <td class="py-2 px-2.5 align-top">
-                            <div class="font-mono font-bold text-slate-900 break-all leading-tight">
-                                {{ $tx->transaction_code }}
-                            </div>
-                            <div class="text-[9.5px] text-slate-500 mt-0.5">
-                                {{ $tx->created_at ? $tx->created_at->translatedFormat('d M Y, H:i') : '-' }}
-                            </div>
-                        </td>
-                        <td class="py-2 px-2.5 align-top">
-                            <div class="font-bold text-slate-900 truncate">
-                                {{ $booking?->customer_name ?: 'Pelanggan Umum' }}
-                            </div>
-                            <div class="text-[9.5px] font-mono text-slate-500">
-                                {{ $booking?->customer_phone ?: '-' }}
-                            </div>
-                        </td>
-                        <td class="py-2 px-2.5 align-top">
-                            <div class="font-bold text-slate-900 leading-tight">
-                                {{ $tx->service_name }}
-                            </div>
-                            <div class="text-[9.5px] text-slate-500 mt-0.5">
-                                {{ $tx->service_detail }}
-                            </div>
-                        </td>
-                        <td class="py-2 px-2.5 align-top font-semibold text-slate-700">
-                            {{ $tx->payment_method ?: 'Gateway' }}
-                        </td>
-                        <td class="py-2 px-2.5 align-top text-right font-extrabold text-slate-900 tabular-nums">
-                            Rp {{ number_format((int) $tx->amount, 0, ',', '.') }}
-                        </td>
-                        <td class="py-2 px-2.5 align-top text-center">
-                            <span class="inline-block rounded border px-1.5 py-0.5 text-[9px] font-bold uppercase {{ $statusClass }}">
-                                {{ $statusLabel }}
-                            </span>
-                        </td>
-                    </tr>
-                @empty
-                    <tr>
-                        <td colspan="7" class="py-8 text-center text-slate-500">
-                            Tidak ada data transaksi pada filter yang dipilih.
-                        </td>
-                    </tr>
-                @endforelse
+            <tbody>
+                <tr>
+                    <td style="vertical-align: top; line-height: 1.45;">
+                        <div>Paket Wisata: Rp {{ number_format($tourRevenue, 0, ',', '.') }}</div>
+                        <div>Sewa Armada: Rp {{ number_format($rentalRevenue, 0, ',', '.') }}</div>
+                    </td>
+                    <td style="vertical-align: top; line-height: 1.45;">
+                        <div>Total DP diterima: {{ $dpCount }} transaksi</div>
+                        <div>Pelunasan Gateway: Terverifikasi</div>
+                        <div>Refund / Pembatalan: {{ $refundCount }} transaksi</div>
+                    </td>
+                    <td style="vertical-align: top; line-height: 1.45;">
+                        <div>Rp {{ number_format($totalDp, 0, ',', '.') }}</div>
+                        <div>Rp {{ number_format($totalPelunasan, 0, ',', '.') }}</div>
+                        <div>Rp {{ number_format($refundAmount, 0, ',', '.') }}</div>
+                    </td>
+                    <td style="vertical-align: middle;">
+                        Rp {{ number_format($totalRevenue, 0, ',', '.') }}
+                    </td>
+                </tr>
             </tbody>
         </table>
     </div>
 
-    {{-- FOOTER PENGESAHAN --}}
-    <div class="mt-6 pt-4 border-t border-slate-200 flex items-end justify-between gap-6 break-inside-avoid">
-        <div class="text-[10px] text-slate-500 max-w-sm">
-            <p class="m-0 font-bold text-slate-700">Catatan Dokumen</p>
-            <p class="m-0 mt-0.5">
-                Dokumen ini dihasilkan langsung dari sistem operasional D'Java Tour &amp; Travel sebagai arsip laporan keuangan internal.
-            </p>
+    {{-- RINCIAN JURNAL TRANSAKSI --}}
+    <div style="margin-bottom: 10px;">
+        <div style="margin: 0 0 6px 0; display: flex; align-items: baseline; gap: 14px;">
+            <h2 style="margin: 0; font-size: 11px; font-weight: 800; text-transform: uppercase;">
+                RINCIAN JURNAL TRANSAKSI
+            </h2>
+            <span style="font-size: 10px; color: #111827;">
+                Menampilkan {{ $printTransactions->count() }} transaksi sesuai filter
+            </span>
         </div>
 
-        <div class="text-center text-[10.5px] min-w-44">
-            <p class="m-0 text-slate-500">Penanggung Jawab Operasional,</p>
-            <div class="h-12"></div>
-            <p class="m-0 font-extrabold text-slate-900 border-t border-slate-400 pt-1">
-                {{ auth()->user()?->name ?? 'Admin Operasional' }}
-            </p>
+        <table class="report-table">
+            <thead>
+                <tr>
+                    <th style="width: 26px; text-align: center;">NO</th>
+                    <th style="width: 132px; text-align: center;">KODE &amp; TANGGAL</th>
+                    <th style="width: 96px; text-align: center;">PEMESAN</th>
+                    <th style="text-align: center;">LAYANAN / ARMADA</th>
+                    <th style="width: 64px; text-align: center;">METODE</th>
+                    <th style="width: 74px; text-align: center;">NOMINAL</th>
+                    <th style="width: 54px; text-align: center;">STATUS</th>
+                </tr>
+            </thead>
+            <tbody>
+                @php
+                    $printTotalPaid = (int) $printTransactions
+                        ->filter(fn ($t) => in_array(strtolower((string) $t->status), ['success', 'paid', 'settled', 'settlement', 'completed', 'capture'], true))
+                        ->sum('amount');
+                @endphp
+                @forelse ($printTransactions as $idx => $tx)
+                    @php
+                        $booking = $tx->booking;
+                        $statusRaw = strtolower((string) $tx->status);
+                        $statusLabel = match ($statusRaw) {
+                            'success', 'paid', 'settled', 'settlement', 'completed', 'capture' => 'LUNAS',
+                            'refunded' => 'REFUND',
+                            'expired', 'failed', 'cancelled', 'canceled' => 'BATAL',
+                            default => 'PENDING',
+                        };
+                    @endphp
+                    <tr>
+                        <td style="text-align: center;">{{ $idx + 1 }}</td>
+                        <td style="word-break: break-word; line-height: 1.3;">
+                            <div>{{ $tx->transaction_code }}</div>
+                            <div>{{ $tx->created_at ? $tx->created_at->translatedFormat('d M Y, H:i') : '-' }}</div>
+                        </td>
+                        <td style="line-height: 1.3;">
+                            <div>{{ $booking?->customer_name ?: 'Pelanggan Umum' }}</div>
+                            <div>{{ $booking?->customer_phone ?: '-' }}</div>
+                        </td>
+                        <td style="line-height: 1.3;">
+                            <div>{{ $tx->service_name }}</div>
+                            <div>{{ $tx->service_detail }}</div>
+                        </td>
+                        <td style="text-align: center;">
+                            {{ $tx->payment_method ?: 'Gateway' }}
+                        </td>
+                        <td style="font-weight: 700; white-space: nowrap;">
+                            Rp {{ number_format((int) $tx->amount, 0, ',', '.') }}
+                        </td>
+                        <td style="text-align: center; font-weight: 700;">
+                            {{ $statusLabel }}
+                        </td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="7" style="padding: 16px; text-align: center;">
+                            Tidak ada data transaksi pada filter yang dipilih.
+                        </td>
+                    </tr>
+                @endforelse
+                <tr>
+                    <td colspan="4" style="text-align: center; font-weight: 700;">Total</td>
+                    <td colspan="3" style="text-align: center; font-weight: 700;">
+                        Rp {{ number_format($printTotalPaid, 0, ',', '.') }}
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    {{-- CATATAN & TANDA TANGAN --}}
+    <div style="margin-top: 14px; display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; page-break-inside: avoid;">
+        <div style="font-size: 9.5px; line-height: 1.45; max-width: 320px; padding-top: 14px;">
+            <div style="font-weight: 700; text-transform: uppercase;">CATATAN DOKUMEN</div>
+            <div>Dokumen ini dihasilkan langsung dari sistem operasional D&rsquo;Java Tour &amp; Travel sebagai arsip laporan keuangan internal.</div>
         </div>
+
+        <div style="text-align: center; font-size: 10px; min-width: 190px; margin-right: 24px;">
+            <div style="font-weight: 700;">Penanggung Jawab Operasional,</div>
+            <div style="height: 54px;"></div>
+            <div style="font-weight: 700;">({{ auth()->user()?->name ?? 'Admin Operasional' }})</div>
+        </div>
+    </div>
+
+    {{-- FOOTER DOKUMEN --}}
+    <div style="margin-top: 40px; text-align: center; font-size: 9px; font-weight: 600; letter-spacing: 0.2px;">
+        D&rsquo;JAVA TOUR &amp; TRAVEL | LAPORAN TRANSAKSI &amp; KEUANGAN
     </div>
 </section>
 @push('scripts')
