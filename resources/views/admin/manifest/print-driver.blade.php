@@ -8,8 +8,32 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <style>
         .doc-sheet {
+            position: relative;
             font-family: "Times New Roman", Times, Georgia, serif;
             color: #000000;
+        }
+        .doc-watermark {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+        .doc-watermark img {
+            width: 340px;
+            max-width: 65%;
+            height: auto;
+            opacity: 0.08;
+            user-select: none;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+        .doc-content {
+            position: relative;
+            z-index: 1;
         }
         .doc-meta-table {
             width: 100%;
@@ -45,7 +69,7 @@
         .doc-table th {
             font-weight: 700;
             text-align: center;
-            background-color: #ffffff;
+            background-color: transparent;
         }
         .doc-checkbox {
             display: inline-block;
@@ -89,6 +113,10 @@
                 max-width: 100% !important;
                 width: 100% !important;
             }
+            .doc-watermark {
+                position: fixed !important;
+                inset: 0 !important;
+            }
             .doc-table tr {
                 page-break-inside: avoid;
             }
@@ -112,6 +140,10 @@
 
     {{-- Lembar Surat Jalan / Manifest --}}
     <main class="doc-sheet max-w-[210mm] mx-auto bg-white rounded-xl border border-slate-200 px-10 py-9 shadow-sm">
+        <div class="doc-watermark" aria-hidden="true">
+            <img src="{{ asset('images/logo.png') }}" alt="">
+        </div>
+        <div class="doc-content">
 
         {{-- Kop Judul --}}
         <header class="text-center mb-5">
@@ -253,6 +285,7 @@ Rombongan ({{ $paxCount }} Pax):
         <footer class="mt-8 text-center text-[11px]">
             D'JavaTour
         </footer>
+        </div>
 
     </main>
 
