@@ -105,7 +105,7 @@ return [
         'security_title' => 'Security & Password',
         'security_subtitle' => 'Manage your password and keep your D\'Java Tour & Travel account protected.',
         'security_protected_title' => 'Account Protected',
-        'security_protected_desc' => 'Passwords are securely stored using Laravel hashing.',
+        'security_protected_desc' => 'Your password is stored securely using one-way encryption.',
         'google_account_title' => 'Connected via Google',
         'google_account_desc' => 'You signed in using Google OAuth. No local password has been set yet.',
         'current_password' => 'Current Password',

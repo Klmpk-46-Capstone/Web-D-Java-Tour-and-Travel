@@ -51,7 +51,7 @@
 
         <div class="min-w-0 flex-1">
             @if ($booking->hasTravelEnded())
-                <span class="inline-flex rounded-full bg-sky-100 px-3 py-1 text-xs font-semibold text-sky-800">
+                <span class="inline-flex rounded-md bg-teal-700 px-3 py-1 text-xs font-bold text-white">
                     Trip Selesai
                 </span>
             @endif
@@ -60,7 +60,7 @@
                 {{ $bookingTitle }}
             </h2>
 
-            <div class="mt-3 grid gap-3 rounded-xl bg-blue-50 p-4 text-sm sm:grid-cols-3">
+            <div class="mt-3 grid gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm sm:grid-cols-3">
                 <div>
                     <p class="text-slate-500">No. Invoice</p>
                     <p class="mt-1 break-all font-semibold text-slate-800">

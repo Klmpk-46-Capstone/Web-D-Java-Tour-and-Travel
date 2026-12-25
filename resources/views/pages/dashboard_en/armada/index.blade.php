@@ -55,11 +55,6 @@
                     <h1 class="text-3xl font-extrabold tracking-tight text-slate-900 md:text-4xl">
                         Vehicle Options
                     </h1>
-
-                    <p class="mt-2 text-sm text-slate-500">
-                        Well-maintained vehicles with regular service standards, friendly drivers,
-                        and complete travel protection for East Java routes.
-                    </p>
                 </div>
 
                 {{-- FILTER KATEGORI CEPAT --}}

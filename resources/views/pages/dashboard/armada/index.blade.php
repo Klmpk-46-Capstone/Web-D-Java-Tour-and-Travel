@@ -55,11 +55,6 @@
                     <h1 class="text-3xl font-extrabold tracking-tight text-slate-900 md:text-4xl">
                         Pilihan Armada
                     </h1>
-
-                    <p class="mt-2 text-sm text-slate-500">
-                        Kendaraan terawat dengan standar servis berkala, driver ramah,
-                        dan proteksi perjalanan lengkap untuk rute Jawa Timur.
-                    </p>
                 </div>
 
                 {{-- FILTER KATEGORI CEPAT --}}

@@ -345,19 +345,20 @@
                 paxInput.max = Math.max(1, quota);
 
                 if (quotaStatusBadge) {
+                    const quotaBatchDot = document.getElementById('quotaBatchDot');
+                    quotaStatusBadge.className =
+                        'mt-2.5 flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-semibold text-slate-800';
+
                     if (quota <= 0) {
-                        quotaStatusBadge.className =
-                            'mt-2.5 flex items-center justify-between rounded-xl bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-900 border border-rose-200';
+                        if (quotaBatchDot) quotaBatchDot.className = 'inline-flex h-2 w-2 rounded-full bg-rose-600';
                         quotaSeatsText.className = 'text-rose-700 font-extrabold text-sm';
                         quotaSeatsText.textContent = 'Sold Out (0 Seats)';
                     } else if (quota <= 5) {
-                        quotaStatusBadge.className =
-                            'mt-2.5 flex items-center justify-between rounded-xl bg-amber-50 px-3.5 py-2.5 text-xs font-semibold text-amber-900 border border-amber-200';
+                        if (quotaBatchDot) quotaBatchDot.className = 'inline-flex h-2 w-2 rounded-full bg-amber-600';
                         quotaSeatsText.className = 'text-amber-700 font-extrabold text-sm';
                         quotaSeatsText.textContent = 'Only ' + quota + ' Seats Left!';
                     } else {
-                        quotaStatusBadge.className =
-                            'mt-2.5 flex items-center justify-between rounded-xl bg-teal-50 px-3.5 py-2.5 text-xs font-semibold text-teal-900 border border-teal-200';
+                        if (quotaBatchDot) quotaBatchDot.className = 'inline-flex h-2 w-2 rounded-full bg-teal-700';
                         quotaSeatsText.className = 'text-teal-700 font-extrabold text-sm';
                         quotaSeatsText.textContent = quota + ' Seats';
                     }

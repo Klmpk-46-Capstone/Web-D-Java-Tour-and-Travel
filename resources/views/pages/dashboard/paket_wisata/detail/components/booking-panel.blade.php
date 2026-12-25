@@ -202,10 +202,10 @@
                 {{-- BADGE STATUS SISA KUOTA DINAMIS --}}
                 <div
                     id="quotaStatusBadge"
-                    class="mt-2.5 flex items-center justify-between rounded-xl bg-teal-50 px-3.5 py-2.5 text-xs font-semibold text-teal-900 border border-teal-200"
+                    class="mt-2.5 flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-semibold text-slate-800"
                 >
                     <div class="flex items-center gap-2">
-                        <span class="inline-flex h-2 w-2 rounded-full bg-teal-600"></span>
+                        <span id="quotaBatchDot" class="inline-flex h-2 w-2 rounded-full bg-teal-700"></span>
                         <span id="quotaBatchText">Batch {{ $firstTrip->batch_name ?? 'B1' }}</span>
                     </div>
 

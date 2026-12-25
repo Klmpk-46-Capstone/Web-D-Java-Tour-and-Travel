@@ -35,11 +35,6 @@
                 <h1 class="text-3xl font-extrabold tracking-tight text-slate-900 md:text-4xl">
                     Tour Package &amp; Open Trip Catalog
                 </h1>
-
-                <p class="mt-2 text-sm text-slate-500">
-                    The most complete selection of holiday packages in Karimunjawa, Mount Bromo,
-                    Ijen Crater, Dieng Plateau, and Yogyakarta Heritage.
-                </p>
             </div>
 
             {{-- PENCARIAN DAN FILTER KATEGORI --}}

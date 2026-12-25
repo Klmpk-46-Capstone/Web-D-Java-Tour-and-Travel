@@ -24,7 +24,7 @@
 
         <span
             id="overall-rating-label"
-            class="rounded-full bg-orange-100 px-4 py-2 text-sm font-bold text-slate-800"
+            class="rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-700"
         >
             Not rated yet
         </span>
