@@ -105,7 +105,7 @@ return [
         'security_title' => 'Keamanan & Sandi',
         'security_subtitle' => 'Kelola password dan lindungi akun D\'Java Tour & Travel kamu.',
         'security_protected_title' => 'Akun Dilindungi',
-        'security_protected_desc' => 'Password disimpan menggunakan mekanisme hashing Laravel.',
+        'security_protected_desc' => 'Kata sandi Anda tersimpan aman dengan enkripsi satu arah.',
         'google_account_title' => 'Akun Terhubung via Google',
         'google_account_desc' => 'Anda masuk menggunakan Google OAuth. Kata sandi lokal belum diatur.',
         'current_password' => 'Password Saat Ini',

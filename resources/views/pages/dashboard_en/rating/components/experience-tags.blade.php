@@ -31,7 +31,7 @@
                     @checked(in_array($value, $selectedTags, true))
                 >
 
-                <span class="inline-flex rounded-full border border-slate-200 bg-blue-50 px-4 py-2 text-sm font-medium text-slate-700 transition peer-checked:border-teal-700 peer-checked:bg-teal-700 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-teal-600">
+                <span class="inline-flex rounded-full border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 peer-checked:border-teal-700 peer-checked:bg-teal-700 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-teal-600">
                     {{ $label }}
                 </span>
             </label>

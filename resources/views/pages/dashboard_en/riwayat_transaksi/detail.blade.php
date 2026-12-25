@@ -576,7 +576,7 @@
                                 <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
                                     <p class="font-bold text-slate-900">Online Payment</p>
                                     <p class="mt-1 text-sm leading-5 text-slate-600">
-                                        Choose an available payment method on the Xendit payment page.
+                                        Choose an available payment method on the payment page.
                                     </p>
                                 </div>
 
@@ -605,9 +605,9 @@
                             </p>
                         </section>
                     @elseif (!empty($isBlockedByScheduleApproval))
-                        <section class="rounded-xl border border-amber-300 bg-amber-50/70 p-4 sm:p-5">
+                        <section class="rounded-xl border border-slate-200 bg-slate-50 p-4 sm:p-5">
                             <div class="flex items-start gap-3">
-                                <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-800">
+                                <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-amber-600 text-white">
                                     <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                                         <circle cx="12" cy="12" r="9"></circle>
                                         <path d="M12 7v5l3 2"></path>
@@ -621,7 +621,7 @@
 
                                     <p class="mt-1 text-sm leading-6 text-slate-700">
                                         Awaiting admin schedule approval before you can pay the 30% DP (
-                                        <span class="font-bold text-amber-900">Rp {{ number_format($billAmount, 0, ',', '.') }}</span>).
+                                        <span class="font-bold text-slate-900">Rp {{ number_format($billAmount, 0, ',', '.') }}</span>).
                                         Once the schedule is approved, the Pay DP button will be enabled automatically.
                                     </p>
                                 </div>
@@ -630,24 +630,24 @@
                             <button
                                 type="button"
                                 disabled
-                                class="mt-4 inline-flex h-12 w-full cursor-not-allowed items-center justify-center gap-2 rounded-lg bg-slate-200 px-5 py-3 text-base font-bold text-slate-500"
+                                class="mt-4 inline-flex h-12 w-full cursor-not-allowed items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-5 py-3 text-base font-bold text-slate-500"
                             >
                                 Pay DP Unavailable (Awaiting Admin Approval)
                             </button>
                         </section>
                     @elseif ($isPaid && !$isCancelled && !$isRefundRequested)
-                        <section class="rounded-xl border border-teal-200 bg-teal-50 p-5 sm:p-6">
+                        <section class="rounded-xl border border-slate-200 bg-slate-50 p-5 sm:p-6">
                             <h2 class="text-xl font-bold text-slate-900">
                                 Thank you for choosing D’Java Tour!
                             </h2>
 
-                            <p class="mt-2 text-base leading-7 text-slate-600">
+                            <p class="mt-2 text-base leading-7 text-slate-700">
                                 Your payment is fully settled. Share your experience
                                 by rating this booking.
                             </p>
 
                             @if ($hasReviewed)
-                                <p class="mt-4 rounded-lg bg-white p-4 font-semibold text-teal-800">
+                                <p class="mt-4 rounded-lg border border-slate-200 bg-white p-4 font-semibold text-teal-800">
                                     Your rating for this booking has been submitted. Thank you!
                                 </p>
                             @elseif ($hasTravelEnded)
@@ -665,7 +665,7 @@
                                     <button
                                         type="button"
                                         disabled
-                                        class="inline-flex h-12 cursor-not-allowed items-center justify-center gap-2 rounded-lg bg-slate-200 px-6 py-3 text-base font-bold text-slate-500"
+                                        class="inline-flex h-12 cursor-not-allowed items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-6 py-3 text-base font-bold text-slate-500"
                                     >
                                         <span aria-hidden="true">★</span>
                                         Write a Rating

@@ -39,17 +39,6 @@
                     <h1 class="text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
                         Riwayat Transaksi
                     </h1>
-
-                    <p class="mt-1 text-base leading-7 text-slate-600 sm:text-lg">
-                        Kelola pemesanan armada sewa mobil dan paket tour wisata Anda.
-                    </p>
-                </div>
-
-                <div class="inline-flex w-fit items-center gap-2 rounded-full bg-blue-100 px-4 py-2 text-sm font-semibold text-slate-800">
-                    <span class="h-2 w-2 rounded-full bg-teal-700"></span>
-
-                    {{ number_format($counts['all'] ?? 0, 0, ',', '.') }}
-                    Total Reservasi
                 </div>
             </header>
 

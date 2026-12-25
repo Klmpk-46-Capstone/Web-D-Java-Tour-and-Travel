@@ -39,11 +39,6 @@
             <h1 class="mt-4 text-3xl font-extrabold leading-tight tracking-tight text-slate-900 sm:text-4xl lg:text-5xl">
                 Bagaimana Pengalaman Trip Anda?
             </h1>
-
-            <p class="mt-3 max-w-3xl text-base leading-7 text-slate-600 sm:text-lg">
-                Bantu wisatawan lain dengan memberikan ulasan jujur untuk perjalanan Anda
-                serta kenyamanan layanan D'Java Tour & Travel.
-            </p>
         </section>
 
         @if ($errors->any())
@@ -128,7 +123,7 @@
                             @include('pages.dashboard.rating.components.photo-upload')
                         </div>
 
-                        <div class="mt-8 space-y-3 rounded-xl bg-blue-50 p-4">
+                        <div class="mt-8 space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
                             <label class="flex cursor-pointer items-start gap-3">
                                 <input
                                     type="checkbox"
@@ -172,7 +167,7 @@
             <aside class="space-y-6">
                 <section class="rounded-2xl bg-white p-5 shadow-sm">
                     <h2 class="font-bold text-slate-900">
-                        ◆ Informasi Perjalanan
+                        Bantu wisatawan lain Informasi Perjalanan
                     </h2>
 
                     <p class="mt-3 text-sm leading-6 text-slate-600">
@@ -180,7 +175,7 @@
                         pengalaman pelanggan yang benar-benar melakukan pemesanan.
                     </p>
 
-                    <div class="mt-4 rounded-xl bg-blue-50 p-4">
+                    <div class="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
                         <p class="text-sm font-semibold text-slate-900">
                             Booking terverifikasi
                         </p>
@@ -193,7 +188,7 @@
 
                 <section class="rounded-2xl bg-white p-5 shadow-sm">
                     <h2 class="font-bold text-slate-900">
-                        ♢ Standar Komunitas & Kejujuran
+                        Standar Komunitas & Kejujuran
                     </h2>
 
                     <ul class="mt-4 space-y-3 text-sm leading-6 text-slate-600">
@@ -204,7 +199,7 @@
                     </ul>
                 </section>
 
-                <section class="rounded-2xl bg-blue-100 p-5">
+                <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                     <p class="font-bold text-slate-900">
                         Ada kritik langsung?
                     </p>
@@ -215,7 +210,7 @@
 
                     <a
                         href="{{ route('customer.bookings.index') }}"
-                        class="mt-4 inline-flex rounded-xl bg-green-600 px-4 py-2 text-sm font-bold text-white hover:bg-green-700"
+                        class="mt-4 inline-flex rounded-xl bg-teal-700 px-4 py-2 text-sm font-bold text-white transition hover:bg-teal-800"
                     >
                         Hubungi CS
                     </a>

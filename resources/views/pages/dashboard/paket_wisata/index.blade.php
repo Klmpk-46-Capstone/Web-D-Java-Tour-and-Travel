@@ -35,11 +35,6 @@
                 <h1 class="text-3xl font-extrabold tracking-tight text-slate-900 md:text-4xl">
                     Katalog Paket Wisata &amp; Open Trip
                 </h1>
-
-                <p class="mt-2 text-sm text-slate-500">
-                    Pilihan paket liburan terlengkap di Karimunjawa, Gunung Bromo,
-                    Kawah Ijen, Dieng Plateau, dan Yogyakarta Heritage.
-                </p>
             </div>
 
             {{-- PENCARIAN DAN FILTER KATEGORI --}}
