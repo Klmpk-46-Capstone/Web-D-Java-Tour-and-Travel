@@ -679,10 +679,26 @@
 
     #print-report {
         display: block !important;
-        padding: 12mm 14mm !important;
+        padding: 0 14mm !important;
         font-family: Arial, Helvetica, sans-serif !important;
         color: #000000 !important;
         background: #ffffff !important;
+    }
+
+    .print-page-shell {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    .print-page-shell > thead > tr > td,
+    .print-page-shell > tfoot > tr > td,
+    .print-page-shell > tbody > tr > td {
+        padding: 0;
+        border: none;
+    }
+
+    .print-page-gap {
+        height: 12mm;
     }
 
     .report-table {
@@ -713,6 +729,16 @@
 
 {{-- TEMPLATE KHUSUS CETAK PDF --}}
 <section id="print-report" class="hidden print:block bg-white text-black">
+    <table class="print-page-shell">
+        <thead>
+            <tr><td><div class="print-page-gap"></div></td></tr>
+        </thead>
+        <tfoot>
+            <tr><td><div class="print-page-gap"></div></td></tr>
+        </tfoot>
+        <tbody>
+            <tr>
+                <td>
     {{-- KOP LAPORAN --}}
     <div style="border-bottom: 1.5px solid #9ca3af; padding-bottom: 8px; margin-bottom: 12px;">
         <p style="margin: 0; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px;">
@@ -868,6 +894,10 @@
     <div style="margin-top: 40px; text-align: center; font-size: 9px; font-weight: 600; letter-spacing: 0.2px;">
         D&rsquo;JAVA TOUR &amp; TRAVEL | LAPORAN TRANSAKSI &amp; KEUANGAN
     </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
 </section>
 @push('scripts')
 @include('admin.partials.menu-js')

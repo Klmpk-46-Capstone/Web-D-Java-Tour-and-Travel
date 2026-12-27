@@ -95,6 +95,19 @@
             text-align: left;
         }
 
+        .print-page-shell {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .print-page-shell > thead > tr > td,
+        .print-page-shell > tfoot > tr > td,
+        .print-page-shell > tbody > tr > td {
+            padding: 0;
+            border: none;
+        }
+        .print-page-gap {
+            display: none;
+        }
         @media print {
             @page {
                 size: A4 portrait;
@@ -108,10 +121,14 @@
             .doc-sheet {
                 box-shadow: none !important;
                 border: none !important;
-                padding: 14mm 16mm !important;
+                padding: 0 16mm !important;
                 margin: 0 !important;
                 max-width: 100% !important;
                 width: 100% !important;
+            }
+            .print-page-gap {
+                display: block !important;
+                height: 14mm;
             }
             .doc-watermark {
                 position: fixed !important;
@@ -144,6 +161,16 @@
             <img src="{{ asset('images/logo.png') }}" alt="">
         </div>
         <div class="doc-content">
+        <table class="print-page-shell">
+            <thead>
+                <tr><td><div class="print-page-gap"></div></td></tr>
+            </thead>
+            <tfoot>
+                <tr><td><div class="print-page-gap"></div></td></tr>
+            </tfoot>
+            <tbody>
+                <tr>
+                    <td>
 
         {{-- Kop Judul --}}
         <header class="text-center mb-5">
@@ -285,6 +312,10 @@ Rombongan ({{ $paxCount }} Pax):
         <footer class="mt-8 text-center text-[11px]">
             D'JavaTour
         </footer>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
         </div>
 
     </main>

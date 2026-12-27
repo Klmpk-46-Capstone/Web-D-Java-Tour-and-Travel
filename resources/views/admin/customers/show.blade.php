@@ -369,7 +369,7 @@
                 </p>
             </div>
 
-            <div class="space-y-4 max-h-[460px] overflow-y-auto pr-2">
+            <div class="space-y-4 max-h-[460px] overflow-y-auto px-2 pt-1">
                 @forelse($activities as $act)
                     <div class="relative pl-6 pb-4 border-l-2 border-slate-100 last:border-transparent last:pb-0">
                         <span class="absolute -left-1.5 top-0.5 w-3 h-3 rounded-full bg-teal-600 ring-4 ring-white"></span>

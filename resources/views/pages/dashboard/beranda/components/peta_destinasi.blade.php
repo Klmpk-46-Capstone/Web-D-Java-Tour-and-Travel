@@ -355,7 +355,6 @@
             {{-- Modal Footer --}}
             <div class="p-3 sm:p-4 bg-slate-50 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
                 <span class="flex items-center gap-1.5">
-                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                     <span>D'Java Tour &amp; Travel</span>
                 </span>
                 <button
