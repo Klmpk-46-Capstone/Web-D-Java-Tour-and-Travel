@@ -84,11 +84,11 @@
                 <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-slate-400">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
                 </span>
-                <input 
-                    type="text" 
-                    name="q" 
+                <input
+                    type="text"
+                    name="q"
                     value="{{ request('q') }}"
-                    placeholder="Cari paket wisata, booking ID, atau nama customer..." 
+                    placeholder="Cari paket wisata, booking ID, atau nama customer..."
                     class="w-full bg-slate-100 hover:bg-slate-50 focus:bg-white text-xs sm:text-sm text-slate-800 pl-10 pr-4 py-2 rounded-xl border border-transparent focus:border-teal-500 focus:outline-none transition"
                 >
             </form>
@@ -385,8 +385,8 @@
                     </div>
                     <nav class="space-y-1">
                         {{-- Dashboard Analitik --}}
-                        <a 
-                            href="{{ route('admin.dashboard') }}" 
+                        <a
+                            href="{{ route('admin.dashboard') }}"
                             class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold transition {{ request()->routeIs('admin.dashboard') ? 'bg-teal-50 text-teal-800' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}"
                         >
                             <svg class="w-4 h-4 {{ request()->routeIs('admin.dashboard') ? 'text-teal-700' : 'text-slate-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
@@ -394,8 +394,8 @@
                         </a>
 
                         {{-- Paket & Itinerary --}}
-                        <a 
-                            href="{{ route('admin.packages.index') }}" 
+                        <a
+                            href="{{ route('admin.packages.index') }}"
                             class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold transition {{ request()->routeIs('admin.packages.index*') && !request()->routeIs('admin.packages.featured') ? 'bg-teal-50 text-teal-800' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}"
                         >
                             <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
@@ -430,8 +430,8 @@
                         </a>
 
                         {{-- Rekomendasi Utama (Featured) --}}
-                        <a 
-                            href="{{ route('admin.packages.featured') }}" 
+                        <a
+                            href="{{ route('admin.packages.featured') }}"
                             class="flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold transition {{ request()->routeIs('admin.packages.featured') ? 'bg-teal-50 text-teal-800' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}"
                         >
                             <div class="flex items-center gap-3">
@@ -441,8 +441,8 @@
                         </a>
 
                         {{-- Jadwal & Detail Trip --}}
-                        <a 
-                            href="{{ route('admin.trips.index') }}" 
+                        <a
+                            href="{{ route('admin.trips.index') }}"
                             class="flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold transition {{ request()->routeIs('admin.trips.*') ? 'bg-teal-50 text-teal-800' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}"
                         >
                             <div class="flex items-center gap-3">
@@ -452,8 +452,8 @@
                         </a>
 
                         {{-- Manifes Penumpang (admin_ops & super_admin) --}}
-                        <a 
-                            href="{{ route('admin.manifest.index') }}" 
+                        <a
+                            href="{{ route('admin.manifest.index') }}"
                             class="flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold transition {{ request()->routeIs('admin.manifest.*') ? 'bg-teal-50 text-teal-800' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}"
                         >
                             <div class="flex items-center gap-3">
@@ -471,8 +471,8 @@
                     </div>
                     <nav class="space-y-1">
                         {{-- Akun Customer --}}
-                        <a 
-                            href="{{ route('admin.customers.index') }}" 
+                        <a
+                            href="{{ route('admin.customers.index') }}"
                             class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold transition {{ request()->routeIs('admin.customers.*') ? 'bg-teal-50 text-teal-800' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}"
                         >
                             <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="10" r="3"/><path d="M7 20.662V19a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1.662"/></svg>
@@ -480,8 +480,8 @@
                         </a>
 
                         {{-- Laporan Transaksi & Keuangan --}}
-                        <a 
-                            href="{{ route('admin.reports.index') }}" 
+                        <a
+                            href="{{ route('admin.reports.index') }}"
                             class="flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold transition {{ request()->routeIs('admin.reports.*') || request()->routeIs('admin.transactions.*') ? 'bg-teal-50 text-teal-800 ring-1 ring-teal-600/20' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}"
                         >
                             <div class="flex items-center gap-3">
@@ -491,8 +491,8 @@
                         </a>
 
                         {{-- Refund & Pembatalan --}}
-                        <a 
-                            href="{{ route('admin.refunds.index') }}" 
+                        <a
+                            href="{{ route('admin.refunds.index') }}"
                             class="flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold transition {{ request()->routeIs('admin.refunds.*') ? 'bg-teal-50 text-teal-800' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}"
                         >
                             <div class="flex items-center gap-3">
@@ -507,8 +507,8 @@
                         </a>
 
                         {{-- Moderasi Ulasan --}}
-                        <a 
-                            href="{{ route('admin.reviews.index') }}" 
+                        <a
+                            href="{{ route('admin.reviews.index') }}"
                             class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold transition {{ request()->routeIs('admin.reviews.*') ? 'bg-teal-50 text-teal-800' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}"
                         >
                             <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
@@ -521,12 +521,9 @@
             {{-- BOTTOM STATUS & CONTROLS --}}
             <div class="p-3.5 border-t border-slate-200/80 space-y-3 bg-slate-50/50">
 
-                <div class="flex items-center justify-between px-2 text-xs">
-                    <a href="https://laravel.com/docs" target="_blank" class="flex items-center gap-1.5 text-slate-500 hover:text-slate-800 transition">
-                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-                        <span>Docs</span>
-                    </a>
-                    
+                <div class="flex items-center justify-end px-2 text-xs">
+
+
                     <form action="{{ route('admin.logout') }}" method="POST">
                         @csrf
                         <button type="submit" class="flex items-center gap-1.5 text-slate-500 hover:text-rose-600 transition font-medium cursor-pointer">
