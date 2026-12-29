@@ -43,6 +43,15 @@
             </div>
         </div>
 
+        {{-- URGENCY & SCARCITY CUE (DARK PATTERN ALA OTA) --}}
+        <div class="mb-4 flex items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50/90 px-3 py-2 text-xs font-bold text-amber-900">
+            <span class="inline-flex items-center gap-1.5">
+                <span class="h-2 w-2 rounded-full bg-rose-500 animate-pulse"></span>
+                14 wisatawan menyukai paket ini
+            </span>
+            <span class="rounded-full bg-amber-200/80 px-2 py-0.5 text-[10px] font-extrabold uppercase text-amber-950">Promo Aktif</span>
+        </div>
+
         {{-- HARGA PAKET --}}
         <div class="mb-5">
             <p id="priceModeLabel" class="text-xs font-bold uppercase tracking-wide text-slate-500">
@@ -449,7 +458,7 @@
             <div class="flex items-start justify-center gap-2 pt-1 text-center text-xs leading-relaxed text-slate-500">
                 <span class="text-teal-700" aria-hidden="true">♙</span>
                 <p>
-                    Garansi Reschedule H-3 • Konfirmasi Instan • Tanpa Biaya Tersembunyi
+                    Garansi Reschedule H-3 • Konfirmasi Instan • *Biaya layanan &amp; opsional dihitung saat checkout
                 </p>
             </div>
 

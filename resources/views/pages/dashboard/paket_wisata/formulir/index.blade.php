@@ -506,6 +506,14 @@
                                 </p>
                             </div>
                         </div>
+
+                        <x-promo.hidden-cost-breakdown
+                            :total-price="$totalPrice"
+                            :tour-guide-fee="$tourGuideFee"
+                            :is-private-trip="$isPrivateTrip"
+                            :include-tour-guide="$includeTourGuide"
+                            :package-subtotal="$packageSubtotal"
+                        />
                     </div>
 
                     {{-- Komponen Metode Pembayaran dihilangkan sesuai permintaan. --}}

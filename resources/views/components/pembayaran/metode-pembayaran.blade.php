@@ -154,6 +154,15 @@
                                 ? ($isEnglish ? 'Pay the down payment to lock in your reservation.' : 'Bayar uang muka untuk mengunci jadwal reservasi Anda.')
                                 : ($isEnglish ? 'Pay the remaining balance after the DP has been verified.' : 'Bayar sisa tagihan setelah pembayaran DP terverifikasi.') }}
                         </p>
+
+                        @if ($booking->package_id)
+                            <x-promo.hidden-cost-breakdown
+                                :total-price="(int) $booking->total_price"
+                                :tour-guide-fee="(int) ($booking->tour_guide_fee ?? 0)"
+                                :is-private-trip="$booking->isPrivateTrip()"
+                                :include-tour-guide="(bool) ($booking->include_tour_guide ?? false)"
+                            />
+                        @endif
                     </div>
                 </div>
             </section>

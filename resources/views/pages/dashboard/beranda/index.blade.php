@@ -46,6 +46,7 @@
                 @include('pages.dashboard.beranda.components.armada')
             @endif
         @else
+            <x-promo.banners variant="home" />
             @include('pages.dashboard.beranda.components.peta_destinasi')
             @include('pages.dashboard.beranda.components.rekomendasi_utama')
             @include('pages.dashboard.beranda.components.destinasi')
@@ -171,5 +172,8 @@
     </main>
 
     @include('components.footer.footer')
+    <x-promo.popup-modal />
+    <x-promo.sticky-bar />
+    @stack('scripts')
 </body>
 </html>

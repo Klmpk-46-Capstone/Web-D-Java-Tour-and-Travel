@@ -37,6 +37,8 @@
                 </h1>
             </div>
 
+            <x-promo.banners variant="catalog" />
+
             {{-- PENCARIAN DAN FILTER KATEGORI --}}
             @php
                 $sortOptions = [
@@ -174,12 +176,16 @@
                         {{-- HARGA DAN DETAIL --}}
                         <div class="mt-2 flex items-center justify-between gap-3 border-t border-slate-100 p-5 pt-4">
                             <div class="min-w-0">
-                                <small class="mb-1 block text-xs font-bold uppercase text-slate-400">
+                                <small class="mb-0.5 block text-xs font-bold uppercase text-slate-400">
                                     Starting From
                                 </small>
 
+                                <span class="block text-[11px] font-semibold text-slate-400 line-through">
+                                    Rp {{ number_format((int) round((float) $pkg->price * 1.25), 0, '.', ',') }}
+                                </span>
+
                                 <span class="text-lg font-black text-teal-700">
-                                    Rp {{ number_format((float) $pkg->price, 0, '.', ',') }}
+                                    Rp {{ number_format((float) $pkg->price, 0, '.', ',') }}*
                                 </span>
 
                                 <span class="text-xs text-slate-500">/pax</span>

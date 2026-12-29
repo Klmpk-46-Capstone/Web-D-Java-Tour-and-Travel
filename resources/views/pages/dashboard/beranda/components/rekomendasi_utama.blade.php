@@ -81,7 +81,10 @@
                                 <div class="p-5 pt-0 flex items-center justify-between border-t border-slate-100 mt-2">
                                     <div>
                                         <small class="block text-[11px] font-bold text-slate-400 uppercase">Harga Mulai</small>
-                                        <span class="text-lg font-black text-teal-700">Rp {{ number_format($pkg->price, 0, ',', '.') }}</span>
+                                        <span class="block text-[11px] font-semibold text-slate-400 line-through">
+                                            Rp {{ number_format((int) round($pkg->price * 1.25), 0, ',', '.') }}
+                                        </span>
+                                        <span class="text-lg font-black text-teal-700">Rp {{ number_format($pkg->price, 0, ',', '.') }}*</span>
                                         <span class="text-xs text-slate-500">/pax</span>
                                     </div>
 
