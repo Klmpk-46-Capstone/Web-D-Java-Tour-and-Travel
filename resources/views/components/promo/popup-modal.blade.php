@@ -17,10 +17,10 @@
     id="djavaPromoPopup"
     role="dialog"
     aria-modal="true"
-    aria-labelledby="djavaPromoPopupTitle"
+    aria-label="{{ $isEnglish ? 'Promo' : 'Promo' }}"
     class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/70 p-4 backdrop-blur-xs transition-opacity duration-200"
 >
-    <div class="relative w-full max-w-[360px] sm:max-w-[420px] max-h-[92vh] overflow-y-auto rounded-3xl border border-amber-300/60 bg-slate-950 shadow-2xl">
+    <div class="relative overflow-hidden rounded-3xl shadow-2xl" style="width:fit-content;max-width:92vw;">
         {{-- Tombol Tutup (X) --}}
         <button
             type="button"
@@ -31,46 +31,19 @@
             &times;
         </button>
 
-        {{-- Header Urgency (Dark Pattern: Scarcity & Time Pressure) --}}
-        <div class="flex flex-wrap items-center justify-between gap-2 bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 px-4 py-2.5 pr-14 text-slate-950">
-            <span id="djavaPromoPopupTitle" class="text-xs font-black uppercase tracking-wider">
-                {{ $isEnglish ? 'TODAY ONLY! D\'JAVA FLASH PROMO' : 'CUMA HARI INI! PROMO D\'JAVA' }}
-            </span>
-            <span class="inline-flex items-center gap-1 rounded-full bg-slate-950 px-2.5 py-0.5 font-mono text-[11px] font-bold text-amber-300">
-                <span>&#9201;</span>
-                <span data-promo-countdown>02:14:59</span>
-            </span>
-        </div>
 
         {{-- Poster Iklan D'Java Bromo --}}
         <a
             href="{{ $bromoUrl }}"
-            class="group block overflow-hidden bg-slate-900 focus:outline-none"
+            class="block overflow-hidden rounded-3xl focus:outline-none"
         >
             <img
                 src="{{ asset('images/promo/iklan-sunrise-bromo.jpg') }}"
                 alt="{{ $isEnglish ? 'D\'Java Tour & Travel Sunrise Bromo Promo starting from Rp 780,000' : 'Promo Sunrise Bromo D\'Java Tour & Travel mulai Rp 780.000' }}"
-                class="w-full h-auto object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                class="block" style="width:auto;height:auto;max-width:min(92vw,380px);max-height:82vh;object-fit:contain;"
             >
         </a>
 
-        {{-- Footer Confirmshaming + Fine Print --}}
-        <div class="bg-slate-950 px-4 py-3 text-center">
-            <p class="text-[11px] leading-snug text-slate-400">
-                {{ $isEnglish
-                    ? '*Promo base rate excludes platform service & optional add-on fees calculated at checkout.'
-                    : '*Harga promo dasar belum termasuk biaya layanan platform & add-on opsional saat checkout.' }}
-            </p>
-            <button
-                type="button"
-                data-promo-popup-close
-                class="mt-2 inline-block text-xs font-medium text-slate-400 underline underline-offset-4 transition hover:text-slate-200 cursor-pointer"
-            >
-                {{ $isEnglish
-                    ? 'No thanks, I prefer paying normal price'
-                    : 'Nanti saja, saya lewatkan harga spesial ini' }}
-            </button>
-        </div>
     </div>
 </div>
 
